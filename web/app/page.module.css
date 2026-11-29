@@ -11,3 +11,30 @@
   gap: var(--spacing-1);
   color: var(--colors-ink-muted);
 }
+
+/* Story 3.1: the Note rows (DESIGN.md › Note row: `line` dividers, so a top line over the first row). */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--colors-line);
+  min-width: 0;
+}
+
+/* 'Legg til et notat' and the Start content under it, spaced as on the empty screen. */
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  min-width: 0;
+}
+
+/* As the Notatoversikt h2s: the headline family at body size (mockup key-start: serif, a step above body). */
+.h2 {
+  margin-top: var(--spacing-4);
+  font-family: var(--typography-headline-font-family);
+  font-size: var(--typography-body-font-size);
+  font-weight: 600;
+  line-height: var(--typography-headline-line-height);
+  color: var(--colors-ink);
+}

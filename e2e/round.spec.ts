@@ -3,6 +3,7 @@
 // Story 2.3: answer Quiz Questions (FR-12, FR-14, FR-17, AD-11, AD-21, NFR-6, UX-DR11, UX-DR12, UX-DR14, UX-DR15).
 // Story 2.4: Resultat with score and sources (FR-12, FR-14, AD-3, AD-21, NFR-6, UX-DR11, UX-DR17, UX-DR19).
 // Story 2.5: the next Round from Resultat ('Ny runde') targets the weak spots (FR-18, AD-11, AD-21, UX-DR15).
+// Story 3.1: the answer that completes a Round sets the Note's lastPractisedAt; 'Dine notater' lists it first (FR-25).
 // Records are seeded straight into IndexedDB; nothing is POSTed, so nothing reaches
 // the provider.
 import { createHash } from "node:crypto";
@@ -1205,4 +1206,31 @@ test("'Ny runde' pending: aria-disabled, focus stays, one Round stored; a failed
   await releaseRoundPuts(page);
   await expect(roundH1(page, 2)).toBeFocused();
   expect(await readStore(page, "rounds")).toHaveLength(2);
+});
+
+// ---- Story 3.1: 'Dine notater' after a Round (FR-25, AD-21) ----
+
+test("Story 3.1: completing a Round sets the Note's lastPractisedAt; the brand link lists it first with 'Sist øvd i dag'", async ({ page }) => {
+  await startRound(page);
+  // Another Note, practised yesterday and with a title that sorts first, so the order comes from lastPractisedAt.
+  const otherKey = "f".repeat(64);
+  // Yesterday by the local calendar (not now − 24 h, which can stay on the same day across a DST change).
+  const day = new Date();
+  day.setDate(day.getDate() - 1);
+  const yesterday = day.toISOString();
+  const { note } = records(otherKey);
+  await seedNoteRecords(page, { ...note, title: "Arkitektur", lastPractisedAt: yesterday }, null);
+  await playToResult(page);
+
+  const [round] = await readStore(page, "rounds");
+  expect(round.status).toBe("complete");
+  const notes = await readStore(page, "notes");
+  expect(notes.find((n) => n.noteHash === BARE_HASH)?.lastPractisedAt).toBe(round.completedAt);
+  expect(notes.find((n) => n.noteHash === otherKey)?.lastPractisedAt).toBe(yesterday);
+
+  await page.getByRole("link", { name: BRAND }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Dine notater", exact: true })).toBeFocused();
+  const rows = page.locator("main ul").first().getByRole("listitem");
+  await expect(rows.getByRole("link")).toHaveText([TITLE, "Arkitektur"]);
+  await expect(rows.locator("p")).toHaveText(["Sist øvd i dag", "Sist øvd i går"]);
 });

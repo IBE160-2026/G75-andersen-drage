@@ -38,6 +38,11 @@ export function demoKey(key: string): string {
   return `${DEMO_PREFIX}${key}`;
 }
 
+/** Story 3.1: whether a Note key (or cache key) is a Demo record's (`demo:` prefix). */
+export function isDemoKey(key: string): boolean {
+  return key.startsWith(DEMO_PREFIX);
+}
+
 /** The bare Note Hash of a Note key (live or `demo:`), as sent in a POST. */
 export function bareNoteHash(noteKey: string): string {
   return noteKey.startsWith(DEMO_PREFIX) ? noteKey.slice(DEMO_PREFIX.length) : noteKey;

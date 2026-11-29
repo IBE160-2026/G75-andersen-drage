@@ -1,5 +1,5 @@
 // Story 1.11: Notatoversikt with summary, Key Concepts and source panel (spec I/O & Edge-Case Matrix;
-// FR-6, FR-10–12, NFR-6, NFR-7). Story 1.12's reference jump (FR-12, UX-DR10, UX-DR11) is at the end. Records are seeded straight into IndexedDB; the only POST ('Prøv igjen'
+// FR-6, FR-10–12, NFR-6, NFR-7). Story 1.12's reference jump (FR-12, UX-DR10, UX-DR11) is at the end, then Story 3.1's 'Dine notater' (FR-25, FR-11). Records are seeded straight into IndexedDB; the only POST ('Prøv igjen'
 // after err.noConcepts) is stubbed, so nothing reaches the provider.
 import { createHash } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
@@ -613,4 +613,139 @@ test("'Prøv igjen' before /api/status answers (Epic 1 retrospective R5): Genere
   await expect(page.getByRole("button", { name: MSG.start })).toBeVisible();
   await expect(h1(page)).toBeFocused();
   expect(posts).toHaveLength(1);
+});
+
+// ---- Story 3.1: 'Dine notater' (FR-25, FR-11, NFR-6, NFR-7, UX-DR3, UX-DR5, UX-DR24, UX-DR29) ----
+
+test.describe("'Dine notater' (Story 3.1)", () => {
+  const LIST_H1 = "Dine notater";
+  const EMPTY_H1 = "Dine notater: ingen ennå";
+  const ADD_H2 = "Legg til et notat";
+  const LONG_TITLE = "Oppsummering av hele pensum i databaser med normalisering, indekser, transaksjoner og B-trær";
+  /** A seeded Note without a Study Set (only the clicked row needs one). */
+  const other = (c: string, title: string, lastPractisedAt: string | null, extra: Partial<SeedNote> = {}): SeedNote => ({
+    ...NOTE,
+    noteHash: c.repeat(64),
+    title,
+    currentCacheKey: `${c.repeat(64)}:${PROMPT_VERSION}:${MODEL}`,
+    lastPractisedAt,
+    ...extra,
+  });
+
+  /** NOTE practised yesterday, B today, C (long title) never; plus an archived and a demo: Note, not listed. */
+  async function openList(page: Page, width = 1280) {
+    await page.setViewportSize({ width, height: 800 });
+    await seedConsent(page, "accepted");
+    await page.goto("/innstillinger");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const now = new Date();
+    // Yesterday by the local calendar (not now − 24 h, which can stay on the same day across a DST change).
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    await seedNoteRecords(page, { ...NOTE, lastPractisedAt: yesterday.toISOString() }, studySet());
+    await seedNoteRecords(page, other("b", "B-trær og indekser", now.toISOString()), null);
+    await seedNoteRecords(page, other("c", LONG_TITLE, null), null);
+    await seedNoteRecords(page, other("d", "Arkivert notat", now.toISOString(), { archived: true }), null);
+    await seedNoteRecords(page, other("e", "Demonotat", null, {
+        noteHash: `demo:${"e".repeat(64)}`,
+        currentCacheKey: `demo:${"e".repeat(64)}:${PROMPT_VERSION}:${MODEL}`,
+      }), null);
+    await page.getByRole("link", { name: BRAND }).click();
+    await expect(listH1(page)).toBeFocused();
+  }
+
+  const listH1 = (page: Page) => page.getByRole("heading", { level: 1, name: LIST_H1, exact: true });
+  const list = (page: Page) => page.locator("main ul").first();
+  const rows = (page: Page) => list(page).getByRole("listitem");
+  const rowLink = (page: Page, i: number) => rows(page).nth(i).getByRole("link");
+
+  test("seeded Notes: h1, title, order, meta, 'Legg til et notat' under the list; axe clean at 1280 and 320 px", async ({ page }) => {
+    await openList(page);
+    await expect(page).toHaveTitle(`${LIST_H1} · ${BRAND}`);
+    await expect(rows(page)).toHaveCount(3);
+    await expect(rows(page).getByRole("link")).toHaveText(["B-trær og indekser", TITLE, LONG_TITLE]);
+    await expect(rows(page).locator("p")).toHaveText(["Sist øvd i dag", "Sist øvd i går", "Ikke øvd ennå"]);
+    await expect(rowLink(page, 1)).toHaveAttribute("href", `/notat/${NOTE_HASH}`);
+    await expect(rowLink(page, 2)).toHaveAttribute("title", LONG_TITLE);
+    const h2 = page.getByRole("heading", { level: 2, name: ADD_H2 });
+    await expect(h2).toBeVisible();
+    const listBox = (await list(page).boundingBox())!;
+    const h2Box = (await h2.boundingBox())!;
+    const zoneBox = (await page.getByText("Slipp en fil her eller").boundingBox())!;
+    expect(h2Box.y).toBeGreaterThan(listBox.y + listBox.height - 1);
+    expect(zoneBox.y).toBeGreaterThan(h2Box.y);
+    await expect(page.getByRole("link", { name: "Prøv demomodus" })).toBeVisible();
+    expect(await axeBlocking(page)).toEqual([]);
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect(rows(page)).toHaveCount(3);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // The long title is cut to one line with an ellipsis; every row is at least 44 px tall.
+    const cut = await rowLink(page, 2).evaluate((el) => ({
+      ellipsis: getComputedStyle(el).textOverflow,
+      clipped: el.scrollWidth > el.clientWidth,
+    }));
+    expect(cut).toEqual({ ellipsis: "ellipsis", clipped: true });
+    for (let i = 0; i < 3; i++) expect((await rows(page).nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await axeBlocking(page)).toEqual([]);
+  });
+
+  for (const width of [1280, 320]) {
+    test(`keyboard at ${width} px: each row is one Tab stop with the focus ring around the row; Enter opens Notatoversikt`, async ({ page }) => {
+      await openList(page, width);
+      // Skip link → brand → 'Innstillinger' (or 'Mer' below 768 px) → the rows.
+      for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press("Tab");
+        await expect(rowLink(page, i)).toBeFocused();
+        const ring = await rowLink(page, i).evaluate((el) => {
+          const after = getComputedStyle(el, "::after");
+          const row = el.closest("li")!.getBoundingClientRect();
+          const link = el.getBoundingClientRect();
+          return { style: after.outlineStyle, width: after.outlineWidth, rowTallerThanLink: row.height > link.height };
+        });
+        expect(ring).toEqual({ style: "solid", width: "3px", rowTallerThanLink: true });
+      }
+      await page.keyboard.press("Tab");
+      await expect(page.getByLabel("Slipp en fil her eller velg fil")).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: "Prøv demomodus" })).toBeFocused();
+
+      await rowLink(page, 1).focus();
+      await page.keyboard.press("Enter");
+      await expect(h1(page)).toBeFocused();
+    });
+  }
+
+  test("click a row: Notatoversikt reads only IndexedDB (zero /api/ requests); the brand link comes back to the list", async ({ page }) => {
+    await openList(page);
+    const api: string[] = [];
+    page.on("request", (req) => {
+      if (new URL(req.url()).pathname.startsWith("/api/")) api.push(req.url());
+    });
+    await rows(page).nth(1).click();
+    await expect(page).toHaveURL(new RegExp(`/notat/${NOTE_HASH}$`));
+    await expect(h1(page)).toBeFocused();
+    await expect(page.getByRole("heading", { level: 2, name: MSG.summary })).toBeVisible();
+    expect(api).toEqual([]);
+
+    await page.getByRole("link", { name: BRAND }).click();
+    await expect(listH1(page)).toBeFocused();
+    await expect(page).toHaveTitle(`${LIST_H1} · ${BRAND}`);
+    await expect(rows(page)).toHaveCount(3);
+    expect(api).toEqual([]);
+  });
+
+  test("empty DB, or only an archived Note: start.empty as the h1, no 'Legg til et notat'", async ({ page }) => {
+    await seedConsent(page, "accepted");
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: EMPTY_H1 })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 2, name: ADD_H2 })).toHaveCount(0);
+
+    await seedNoteRecords(page, { ...NOTE, archived: true }, studySet());
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: EMPTY_H1 })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 2, name: ADD_H2 })).toHaveCount(0);
+    await expect(page.locator("main li")).toHaveCount(0);
+  });
 });

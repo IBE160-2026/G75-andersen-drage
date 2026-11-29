@@ -239,6 +239,21 @@ export function readNote(noteHash: string): Promise<StorageResult<NoteRecord>> {
   });
 }
 
+/**
+ * Story 3.1 ('Dine notater'): every valid, non-archived stored Note, live and `demo:` alike, in store order.
+ * A record that fails validation is left out. Unreadable storage → not ok.
+ */
+export function listNotes(): Promise<StorageResult<NoteRecord[]>> {
+  return withDb(async (db) => {
+    const rows = await db.getAll("notes");
+    const notes = rows.flatMap((row) => {
+      const parsed = NoteRecordSchema.safeParse(row);
+      return parsed.success && !parsed.data.archived ? [parsed.data] : [];
+    });
+    return { ok: true, value: notes };
+  });
+}
+
 /** The stored Study Set for `cacheKey`, validated. Missing, invalid or unreadable → not ok. */
 export function readStudySet(cacheKey: string): Promise<StorageResult<StudySetRecord>> {
   return withDb(async (db) => {
@@ -374,7 +389,8 @@ type AnswerWrite = {
  * The shared answer transaction (AD-21 › Answering): appends `answer` to the Round's `answers` and puts
  * the concept's `conceptProgress` row with `state` (its other fields kept; a missing or invalid row is
  * created), in one `readwrite` transaction. When the answer is the Round's last Item, the Round becomes
- * `complete` with `completedAt` = `answeredAt` in the same transaction. Not ok, with nothing written,
+ * `complete` with `completedAt` = `answeredAt` in the same transaction, and the Note's `lastPractisedAt`
+ * becomes `answeredAt` (Story 3.1; a missing or invalid Note record is skipped, never failing the answer). Not ok, with nothing written,
  * unless the Round is valid and `active`, `itemId` is its next unanswered Item and an Item of `kind` of
  * `keyConceptId`, an included concept, and `valid` holds. A repeat of the last answered Item (a double
  * press, also on the answer that just completed the Round) writes nothing and resolves to the stored
@@ -382,10 +398,11 @@ type AnswerWrite = {
  */
 function recordAnswer(write: AnswerWrite): Promise<StorageResult<MarkResult>> {
   return withDb(async (db) => {
-    const tx = db.transaction(["conceptProgress", "rounds"], "readwrite");
+    const tx = db.transaction(["notes", "conceptProgress", "rounds"], "readwrite");
     const done = tx.done;
     const writes: Promise<unknown>[] = [];
     try {
+      const noteStore = tx.objectStore("notes");
       const progressStore = tx.objectStore("conceptProgress");
       const roundStore = tx.objectStore("rounds");
       const parsed = RoundRecordSchema.safeParse(await roundStore.get(write.roundId));
@@ -423,8 +440,10 @@ function recordAnswer(write: AnswerWrite): Promise<StorageResult<MarkResult>> {
         answers,
         ...(finished ? { status: "complete" as const, completedAt: write.answeredAt } : {}),
       };
+      const note = finished ? NoteRecordSchema.safeParse(await noteStore.get(round.noteHash)) : null;
       writes.push(progressStore.put(progress));
       writes.push(roundStore.put(updated));
+      if (note?.success) writes.push(noteStore.put({ ...note.data, lastPractisedAt: write.answeredAt }));
       await Promise.all([...writes, done]);
       return { ok: true, value: { round: updated, progress } };
     } catch {
