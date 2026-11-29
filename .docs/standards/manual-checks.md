@@ -4,6 +4,13 @@ Source: epic-1 retro, action item 3 (finding A8). Applies from Story 2.1 onward.
 
 **Rule.** Every story spec that adds or changes UI must carry a filled `**Manual checks:**` list under `## Verification`. A story changes UI when it touches `web/app/`, `web/components/`, `web/styles/`, or adds or changes a Microcopy key. A spec with no UI change leaves the list out.
 
+**Every route, not only story specs.** Source: epic-2 retro, action item 5 (finding F6). The rule covers every spec that changes UI, whatever route wrote it: story specs, fix specs (`spec-fix-*.md`) and oneshot specs. Such a spec keeps both sections a story spec has:
+
+- `**Manual checks:**` under `## Verification`, not under Implementation Notes or only in the session log.
+- `## Carried items` ([carry-forward.md](carry-forward.md)). A fix or oneshot spec has no story number, so search for the FR, AD, screen or files it touches; write "None found" when the searches find nothing.
+
+The gates below apply the same way: the fix is not finished until the checks are logged P or F.
+
 **What the list names**, one bullet per screen or state the story adds or changes:
 
 - Keyboard: Tab order, visible focus on every control, and Esc / focus return for dialogs, panels and menus.

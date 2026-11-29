@@ -10,6 +10,8 @@ Source: epic-1 retro, action item 6 (finding A6). Applies from Story 2.1 onward.
 - `.logs/<user>/issues.md`, open items only (`- [ ]`)
 - `action_items` in `.docs/implementation-artifacts/sprint-status.yaml` with `status: open`
 
+A fix or oneshot spec that changes UI also carries this section; see [manual-checks.md](manual-checks.md) › Every route.
+
 An item names a story when it gives the story number, or gives the epic and the feature and this is the first story in that epic that touches it.
 
 **How to carry an item.** For each item found, the spec does one of these:
