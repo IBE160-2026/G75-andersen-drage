@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from pydantic_ai.exceptions import ModelHTTPError
 
 from app import llm, main
-from app.config import PROMPT_VERSION, SIMPLER_PROMPT_VERSION, Settings
+from app.config import PROMPT_VERSION, SIMPLER_PROMPT_VERSION, Settings, load_settings
 from app.main import app
 from app.schemas import Passage, SimplerItem, SimplerRequest
 from app.simpler import SimplerError, explain, validate_simpler
@@ -149,6 +149,19 @@ def test_timeout_is_504_after_one_call():
     result = asyncio.run(explain(request, Settings(simpler_timeout_s=0.05), agent=agent))
     assert result == SimplerError(504)
     assert stub.calls == 1
+
+
+def test_simpler_timeout_defaults_to_15_s(monkeypatch):
+    """Epic-3 retro item 19 (V1): with SIMPLER_TIMEOUT_S unset, both defaults are 15 s."""
+    monkeypatch.delenv("SIMPLER_TIMEOUT_S", raising=False)
+    assert load_settings().simpler_timeout_s == 15
+    assert Settings().simpler_timeout_s == 15
+
+
+def test_empty_simpler_timeout_defaults_to_15_s(monkeypatch):
+    """.env.example ships `SIMPLER_TIMEOUT_S=` (empty), the path Docker runs: still 15 s."""
+    monkeypatch.setenv("SIMPLER_TIMEOUT_S", "")
+    assert load_settings().simpler_timeout_s == 15
 
 
 def test_route_maps_a_timeout_to_504(client, monkeypatch):

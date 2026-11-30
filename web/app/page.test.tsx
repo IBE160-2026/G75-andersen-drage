@@ -365,6 +365,8 @@ describe("Paste (Story 3.4)", () => {
     ["whitespace only", "  ", "err.noText.paste"],
     ["10 words", words(10), "err.tooShort"],
     ["15 001 words", words(15_001), "err.tooLong"],
+    // Epic-3 retro item 19 (F5): over MAX_PASTE_CHARS, rejected before any extraction runs.
+    ["300 001 characters", "x".repeat(300_001), "err.tooLong"],
   ] as const)("%s: %s under the text area only, focused; text kept; no lookup, no request", async (_name, text, key) => {
     await paste(text);
     const error = container.querySelector<HTMLElement>("#note-paste-error")!;

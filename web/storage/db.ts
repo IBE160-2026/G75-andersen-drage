@@ -272,6 +272,8 @@ export function checkStorage(): Promise<StorageResult<void>> {
  * Writes the Note and its Study Set in one `readwrite` transaction (AD-21). A first save writes both as
  * given. When a valid Note is already stored under the same key, the Study Set is replaced (AD-21 ›
  * "Replacing a Study Set"): the stored `title`, `importanceLevel` and `lastPractisedAt` are kept,
+ * and `sourceType` with the title (epic-3 retro item 19: a file Note re-supplied by paste, or the reverse,
+ * keeps its file name whole),
  * `archived` becomes false (Story 3.3: re-supplying an archived Note restores it), and everything else
  * comes from `note`; every other `studySets` record of the Note (the old set
  * when the cache key changed, and any earlier orphan) is deleted; the Note's `conceptProgress` rows for
@@ -308,13 +310,13 @@ export function saveGeneratedNote(note: Note, set: VerifiedStudySet): Promise<St
         for (const key of roundKeys) writes.push(roundStore.delete(key));
         writes.push(noteStore.put(fresh));
       } else {
-        const { title, importanceLevel, lastPractisedAt } = parsed.data;
+        const { title, sourceType, importanceLevel, lastPractisedAt } = parsed.data;
         const [setKeys, progressKeys, noteRounds] = await Promise.all([
           setStore.index("noteHash").getAllKeys(note.noteHash),
           progressStore.index("noteHash").getAllKeys(note.noteHash),
           roundStore.index("noteHash").getAll(note.noteHash),
         ]);
-        writes.push(noteStore.put({ ...fresh, title, archived: false, importanceLevel, lastPractisedAt }));
+        writes.push(noteStore.put({ ...fresh, title, sourceType, archived: false, importanceLevel, lastPractisedAt }));
         for (const key of setKeys) {
           if (key !== set.cacheKey) writes.push(setStore.delete(key));
         }

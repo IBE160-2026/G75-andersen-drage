@@ -622,7 +622,7 @@ describe("saveGeneratedNote on a stored Note (AD-21)", () => {
     expect(keys).toEqual([KEY_B, DEMO_KEY_A].sort());
   });
 
-  it("user fields: importanceLevel, lastPractisedAt and title kept; the new title is ignored; archived becomes false (Story 3.3)", async () => {
+  it("user fields: importanceLevel, lastPractisedAt, title and sourceType kept; the new ones are ignored; archived becomes false (Story 3.3, item 19)", async () => {
     await seed();
     await saveGeneratedNote(NEW_FILE, setWith(KEY_B, ["k-a", "k-b"]));
     const note = await readNote(HASH);
@@ -630,10 +630,28 @@ describe("saveGeneratedNote on a stored Note (AD-21)", () => {
       ...NEW_FILE,
       schemaVersion: 1,
       title: "A",
+      sourceType: "md",
       archived: false,
       importanceLevel: 3,
       lastPractisedAt: T1,
     });
+  });
+
+  it("replace file → paste (item 19): the stored file Note keeps title and sourceType together", async () => {
+    await seed();
+    const pasted: Note = { ...NOTE, title: "Første linje", sourceType: "paste", currentCacheKey: KEY_B };
+    expect((await saveGeneratedNote(pasted, setWith(KEY_B, ["k-a"]))).ok).toBe(true);
+    const note = await readNote(HASH);
+    expect(note.ok && note.value).toMatchObject({ title: "A", sourceType: "md", currentCacheKey: KEY_B });
+  });
+
+  it("replace paste → file (item 19): the stored pasted Note keeps sourceType paste and its bare title", async () => {
+    const stored: Note = { ...STORED, title: "Første linje", sourceType: "paste" };
+    expect((await saveGeneratedNote(stored, setWith(KEY_A, ["k-a"]))).ok).toBe(true);
+    const file: Note = { ...NOTE, title: "notat", sourceType: "txt", currentCacheKey: KEY_B };
+    expect((await saveGeneratedNote(file, setWith(KEY_B, ["k-a"]))).ok).toBe(true);
+    const note = await readNote(HASH);
+    expect(note.ok && note.value).toMatchObject({ title: "Første linje", sourceType: "paste", currentCacheKey: KEY_B });
   });
 
   it("prune: the row for a vanished concept is deleted, the others unchanged, none created", async () => {
@@ -764,7 +782,7 @@ describe("saveGeneratedNote on a stored Note (AD-21)", () => {
     expect(live(after.rounds).map((r) => [r.roundId, r.status])).toEqual([["live-old", "abandoned"]]);
     expect(await readNote(HASH)).toEqual({
       ok: true,
-      value: { ...NEW_FILE, schemaVersion: 1, title: "A", archived: false, importanceLevel: 3, lastPractisedAt: T1 },
+      value: { ...NEW_FILE, schemaVersion: 1, title: "A", sourceType: "md", archived: false, importanceLevel: 3, lastPractisedAt: T1 },
     });
   });
 });
