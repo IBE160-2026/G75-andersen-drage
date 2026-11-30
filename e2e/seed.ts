@@ -22,7 +22,7 @@ export type SeedPassage = { id: string; text: string };
 export type SeedNote = {
   noteHash: string;
   title: string;
-  sourceType: "txt" | "md" | "docx" | "pdf";
+  sourceType: "txt" | "md" | "docx" | "pdf" | "paste";
   wordCount: number;
   passages: SeedPassage[];
   normalizationVersion: number;

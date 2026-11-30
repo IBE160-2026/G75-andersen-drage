@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { NORMALIZATION_VERSION } from "../core/passages";
 import { pdfPages, type PdfItem } from "./pdf";
-import { decodeText, extractNote, fileType } from "./text";
+import { decodeText, extractNote, extractPastedText, fileType } from "./text";
 
 // pdfPages stays real unless a test stubs one call (0 pages, the scanned threshold).
 vi.mock("./pdf", async (importOriginal) => {
@@ -204,5 +204,62 @@ describe("extractNote", () => {
     expect(be.noteHash).toBe(modern.noteHash);
     expect(le.note.encodingFallback).toBe(false);
     expect(be.note.encodingFallback).toBe(false);
+  });
+});
+
+// Story 3.4 (spec I/O & Edge-Case Matrix): pasted text runs the .txt pipeline on the main thread.
+describe("extractPastedText", () => {
+  const BOM = String.fromCharCode(0xfeff);
+  const valid = `Kapittel 3.   Normalformer\n\n${words(200)}.`;
+
+  it("returns the .txt Passages and Note Hash, titled from the first line, sourceType paste", async () => {
+    const pasted = extractPastedText(valid);
+    const file = await extractNote("x.txt", utf8(valid));
+    if (!pasted.ok || !file.ok) throw new Error("expected ok");
+    expect(pasted.noteHash).toBe(file.noteHash);
+    expect(pasted.note).toEqual({
+      ...file.note,
+      fileName: "Kapittel 3. Normalformer",
+      title: "Kapittel 3. Normalformer",
+      sourceType: "paste",
+    });
+  });
+
+  it("gives the same Note Hash as the .txt file with CRLF line endings and with a leading BOM", async () => {
+    const file = await extractNote("x.txt", utf8(valid));
+    const crlf = extractPastedText(valid.replace(/\n/g, "\r\n"));
+    const bom = extractPastedText(`${BOM}${valid}`);
+    const bomFile = await extractNote("x.txt", new Uint8Array([0xef, 0xbb, 0xbf, ...utf8(valid)]));
+    if (!file.ok || !crlf.ok || !bom.ok || !bomFile.ok) throw new Error("expected ok");
+    expect(crlf.noteHash).toBe(file.noteHash);
+    expect(bom.noteHash).toBe(file.noteHash);
+    expect(bomFile.noteHash).toBe(file.noteHash);
+    expect(bom.note.title).toBe("Kapittel 3. Normalformer");
+  });
+
+  it.each([
+    ["empty", "", "err.noText.paste"],
+    ["whitespace only", "  \n\t\r\n  ", "err.noText.paste"],
+    ["a BOM only", BOM, "err.noText.paste"],
+    ["10 words", words(10), "err.tooShort"],
+    ["149 words", words(149), "err.tooShort"],
+    ["15 001 words", words(15_001), "err.tooLong"],
+  ])("%s: %s", (_name, text, error) => {
+    expect(extractPastedText(text)).toEqual({ ok: false, error });
+  });
+
+  it.each([
+    ["a Markdown heading", `# Heading\n\n${words(200)}.`, "Heading"],
+    ["a thematic break first", `---\n\nTittel\n\n${words(200)}.`, "Tittel"],
+  ])("titles %s from the first Passage, without Markdown markers", (_name, text, title) => {
+    const result = extractPastedText(text);
+    if (!result.ok) throw new Error("expected ok");
+    expect(result.note.title).toBe(title);
+    expect(result.note.fileName).toBe(title);
+  });
+
+  it("accepts the limits themselves: 150 and 15 000 words", () => {
+    expect(extractPastedText(words(150)).ok).toBe(true);
+    expect(extractPastedText(words(15_000)).ok).toBe(true);
   });
 });

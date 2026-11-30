@@ -713,6 +713,11 @@ test.describe("'Dine notater' (Story 3.1)", () => {
       }
       await page.keyboard.press("Tab");
       await expect(page.getByLabel("Slipp en fil her eller velg fil")).toBeFocused();
+      // Story 3.4: the paste text area and its button come after the drop zone.
+      await page.keyboard.press("Tab");
+      await expect(page.getByLabel("Lim inn tekst")).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name: "Lag kort og quiz" })).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(page.getByRole("link", { name: "Prøv demomodus" })).toBeFocused();
 

@@ -1,0 +1,39 @@
+/* DESIGN.md › Text area (components.text-area): surface, 1px ink-muted border, rounded.sm, body type,
+   visible label; the button under it (mockup key-start `.field` / `.under-field`). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--typography-body-font-size);
+}
+
+.area {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  font-family: var(--typography-body-font-family);
+  font-size: var(--typography-body-font-size);
+  line-height: var(--typography-body-line-height);
+  color: var(--colors-ink);
+  background: var(--colors-surface);
+  border: 1px solid var(--colors-ink-muted);
+  border-radius: var(--rounded-sm);
+  resize: vertical;
+}
+
+.area[aria-disabled="true"] {
+  cursor: progress;
+  color: var(--colors-ink-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  align-items: center;
+}

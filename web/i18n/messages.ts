@@ -48,6 +48,9 @@ export const messages = {
   // Drop zone (spec 1.4, Decisions). [..] marks the link-styled part; start.dropzone.types is the second line.
   "start.dropzone": "Slipp en fil her eller [velg fil]",
   "start.dropzone.types": ".txt .md .docx .pdf · maks 10 MB",
+  // Paste text area under the drop zone (Story 3.4, D-31): its visible label and its button (approved).
+  "start.paste.label": "Lim inn tekst",
+  "start.paste.submit": "Lag kort og quiz",
   // Note meta after a successful extraction (role="status"); Story 1.9 reuses it.
   "note.meta": "{filnavn} · {ord} ord · {avsnitt} avsnitt",
   // Link to Demovelger (EXPERIENCE.md › Screen inventory, Story 1.14, D-16).
@@ -65,10 +68,12 @@ export const messages = {
   "demo.lang.nb": "Norsk",
   "demo.lang.en": "Engelsk",
 
-  // Input rejected (FR-3), inline at the drop zone
+  // Input rejected (FR-3), inline at the drop zone or, for a paste, at the text area (Story 3.4)
   "err.type": "Denne filtypen støttes ikke. Bruk .txt, .md, .docx eller .pdf.",
   "err.size": "Filen er større enn 10 MB. Velg en mindre fil.",
   "err.noText": "Fant ingen tekst i filen. Prøv en annen fil, eller lim inn teksten.",
+  // Empty or whitespace-only paste (Story 3.4, D-31; Tor 2026-11-30), inline at the text area.
+  "err.noText.paste": "Feltet er tomt. Lim inn teksten du vil øve på.",
   "err.scanned": "Skannede PDF-er støttes ikke. Bruk en PDF med tekst, eller lim inn teksten.",
   "err.unreadable": "Filen kunne ikke leses. Prøv å lagre den på nytt, eller lim inn teksten.",
   "err.tooShort": "Notatet er for kort. Det trengs minst 150 ord.",
@@ -91,7 +96,7 @@ export const messages = {
   // Notatoversikt empty state: the Note or its Study Set is missing or invalid in this browser (D-11, Story 1.11).
   "note.missing": "Fant ikke notatet",
 
-  // Notatoversikt (Story 1.11, D-13). {id} is the Passage label "P4"; {filnavn} is "{title}.{sourceType}".
+  // Notatoversikt (Story 1.11, D-13). {id} is the Passage label "P4"; {filnavn} is "{title}.{sourceType}" (a paste: the bare title, Story 3.4).
   "overview.summary": "Sammendrag",
   "overview.concepts": "Nøkkelbegreper",
   "overview.notCovered": "ingen verifiserte elementer",

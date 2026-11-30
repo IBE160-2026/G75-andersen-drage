@@ -1,11 +1,12 @@
 // Stories 1.4 and 1.5: upload a text, Markdown, .docx or PDF Note and reject unusable input
 // (spec I/O & Edge-Case Matrix, FR-1, FR-3). The worker hang (15 s timeout) is covered by Vitest
 // (web/extract/client.test.ts), not here. The .docx/PDF tests run the parsers in the production bundle.
+// Story 3.4: paste text as a Note (FR-2) — the same pipeline, errors under the text area, cache reconnect.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { seedConsent } from "./seed";
+import { readStore, seedConsent } from "./seed";
 
 const MSG = {
   type: "Denne filtypen støttes ikke. Bruk .txt, .md, .docx eller .pdf.",
@@ -80,9 +81,12 @@ async function countWorkers(page: Page) {
 const workersCreated = (page: Page) => page.evaluate(() => (window as unknown as WorkerHooks).workersCreated);
 
 let studySetRequests: string[];
+/** Story 3.4's generation tests stub a keyed status and the endpoint, and count the POSTs themselves. */
+let studySetStubbed: boolean;
 
 test.beforeEach(async ({ page }) => {
   studySetRequests = [];
+  studySetStubbed = false;
   page.on("request", (req) => {
     if (req.url().includes("/api/study-set")) studySetRequests.push(req.url());
   });
@@ -96,7 +100,7 @@ test.afterEach(() => {
   // No row of the matrix ever reaches the generation endpoint: the keyless proxy-test answers
   // keyConfigured: false, so the send gate (Story 1.9) holds every accepted file at Start with
   // err.noKey. e2e/generate.spec.ts covers the request itself.
-  expect(studySetRequests).toEqual([]);
+  if (!studySetStubbed) expect(studySetRequests).toEqual([]);
 });
 
 async function upload(page: Page, f: Upload) {
@@ -394,3 +398,164 @@ for (const width of [1280, 320]) {
     expect(blocking).toEqual([]);
   });
 }
+
+test.describe("Story 3.4", () => {
+  const MODEL = "anthropic/claude-haiku-5.5";
+  const BRAND = "Torsas læringsassistent";
+  const NO_TEXT_PASTE = "Feltet er tomt. Lim inn teksten du vil øve på.";
+  // The Scrum reference note as pasted Markdown: the title comes from its "# …" heading, without the marker.
+  const TEXT = readFileSync(join(__dirname, "..", "reference-notes", "nb-smidig-scrum.md"), "utf8");
+  const TITLE = "Smidig utvikling og Scrum – mine notater";
+
+  const area = (page: Page) => page.getByLabel("Lim inn tekst");
+  const submit = (page: Page) => page.getByRole("button", { name: "Lag kort og quiz" });
+
+  async function paste(page: Page, text: string) {
+    await area(page).fill(text);
+    await submit(page).click();
+  }
+
+  type Passage = { id: string; text: string };
+  /** A StudySet whose Quotes open the Note's own long Passages, so each passes the Quote Check (as generate.spec.ts). */
+  function studySetFor(passages: Passage[]) {
+    const usable = passages.filter((p) => [...p.text].length >= 80).slice(0, 5);
+    const quote = (p: Passage) => p.text.slice(0, 60);
+    return {
+      concepts: usable.map((p, i) => ({
+        name: `Begrep ${i + 1}`,
+        centralityRank: i + 1,
+        flashcards: [{ front: `Hva er begrep ${i + 1}?`, back: "Se kilden.", passageId: p.id, quote: quote(p) }],
+        quizQuestions: [
+          {
+            question: `Hva gjelder begrep ${i + 1}?`,
+            options: ["Alternativ A", "Alternativ B", "Alternativ C", "Alternativ D"],
+            correctIndex: 0,
+            passageId: p.id,
+            quote: quote(p),
+          },
+        ],
+      })),
+      summaryPoints: usable.map((p, i) => ({ text: `Punkt ${i + 1}.`, passageId: p.id, quote: quote(p) })),
+      language: "nb",
+      model: MODEL,
+      promptVersion: "2",
+    };
+  }
+
+  /** A keyed /api/status and a stubbed study-set endpoint (held until `release`), then Start once the status answered. */
+  async function stubGeneration(page: Page) {
+    studySetStubbed = true;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/api/status", (route) =>
+      route.fulfill({ json: { keyConfigured: true, model: MODEL, provider: "OpenRouter", promptVersion: "2" } }),
+    );
+    await page.route("**/api/study-set", async (route) => {
+      await held;
+      await route.fulfill({ json: studySetFor((route.request().postDataJSON() as { passages: Passage[] }).passages) });
+    });
+    const status = page.waitForResponse("**/api/status");
+    await page.goto("/");
+    await status;
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    return release;
+  }
+
+  test("paste → Genererer with the bare title → Notatoversikt titled from the first line; stored as paste", async ({ page }) => {
+    const release = await stubGeneration(page);
+    await paste(page, TEXT);
+    await expect(page.getByRole("heading", { level: 1, name: "Lager kort og quiz" })).toBeFocused();
+    await expect(page).toHaveTitle(`Lager kort og quiz · ${TITLE} · ${BRAND}`);
+    await expect(page.getByText(new RegExp(`^${TITLE} · \\d[\\d\\s]* ord · \\d[\\d\\s]* avsnitt$`))).toBeVisible();
+    // Both inputs are gone while Genererer shows: no second submit.
+    await expect(area(page)).toHaveCount(0);
+    await expect(input(page)).toHaveCount(0);
+
+    release();
+    await expect(page).toHaveURL(/\/notat\/[0-9a-f]{64}$/);
+    await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+    await expect(page.getByRole("region", { name: `Kilde · ${TITLE}` })).toBeVisible();
+    expect(studySetRequests).toHaveLength(1);
+    const [note] = await readStore(page, "notes");
+    expect(note).toMatchObject({ title: TITLE, sourceType: "paste" });
+  });
+
+  test("a .txt, then the same text pasted: the stored Note opens with 0 new POSTs and keeps its file title", async ({ page }) => {
+    const release = await stubGeneration(page);
+    release();
+    await upload(page, file("notat.txt", utf8(TEXT)));
+    await expect(page.getByRole("heading", { level: 1, name: "notat", exact: true })).toBeFocused();
+    const url = page.url();
+    expect(studySetRequests).toHaveLength(1);
+
+    const status = page.waitForResponse("**/api/status");
+    await page.goto("/");
+    await status;
+    await expect(page.getByRole("heading", { level: 1, name: "Dine notater" })).toBeFocused();
+    await paste(page, TEXT);
+    await expect(page).toHaveURL(url);
+    await expect(page.getByRole("heading", { level: 1, name: "notat", exact: true })).toBeFocused();
+    expect(studySetRequests).toHaveLength(1);
+    const notes = await readStore(page, "notes");
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ title: "notat", sourceType: "txt" });
+  });
+
+  test("errors under the text area only: aria-invalid on it alone, focused, text kept; err.noKey not invalid", async ({ page }) => {
+    await paste(page, "   ");
+    await expect(alert(page)).toHaveText(`Feil: ${NO_TEXT_PASTE}`);
+    await expect(page.locator("#note-paste-error")).toBeFocused();
+    await expect(area(page)).toHaveAttribute("aria-invalid", "true");
+    await expect(area(page)).toHaveAttribute("aria-describedby", "note-paste-error");
+    await expect(input(page)).not.toHaveAttribute("aria-invalid");
+    await expect(page.locator("#note-file-error")).toHaveCount(0);
+
+    await paste(page, words(10));
+    await expect(alert(page)).toHaveText(`Feil: ${MSG.tooShort}`);
+    await expect(page.locator("#note-paste-error")).toBeFocused();
+    await expect(area(page)).toHaveValue(words(10));
+    await expect(input(page)).not.toHaveAttribute("aria-invalid");
+
+    // A valid paste on the keyless stack: accepted, then held by the gate under the text area, not invalid.
+    await paste(page, TEXT);
+    await expect(status(page)).toContainText(new RegExp(`^${TITLE} · `));
+    await expect(alert(page)).toHaveText(`Feil: ${MSG.noKey}`);
+    await expect(page.locator("#note-paste-error")).toBeFocused();
+    await expect(area(page)).not.toHaveAttribute("aria-invalid");
+    await expect(input(page)).not.toHaveAttribute("aria-invalid");
+    expect(await workersCreated(page)).toBe(0);
+  });
+
+  test("keyboard: Tab goes file input → text area → button, each with a visible focus ring", async ({ page }) => {
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press("Tab");
+      if (await input(page).evaluate((el) => el === document.activeElement)) break;
+    }
+    await expect(input(page)).toBeFocused();
+    const ring = (el: Element) => {
+      const s = getComputedStyle(el);
+      return { width: s.outlineWidth, style: s.outlineStyle };
+    };
+    await page.keyboard.press("Tab");
+    await expect(area(page)).toBeFocused();
+    expect(await area(page).evaluate(ring)).toEqual({ width: "3px", style: "solid" });
+    await page.keyboard.press("Tab");
+    await expect(submit(page)).toBeFocused();
+    expect(await submit(page).evaluate(ring)).toEqual({ width: "3px", style: "solid" });
+  });
+
+  for (const width of [1280, 320]) {
+    test(`paste error at ${width} px: axe has no serious/critical, no horizontal scroll`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await paste(page, words(10));
+      await expect(page.locator("#note-paste-error")).toBeFocused();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+      const results = await new AxeBuilder({ page }).analyze();
+      const blocking = results.violations
+        .filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+      expect(blocking).toEqual([]);
+    });
+  }
+});

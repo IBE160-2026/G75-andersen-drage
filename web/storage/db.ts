@@ -36,7 +36,7 @@ export const NoteRecordSchema = z.looseObject({
   schemaVersion: z.literal(RECORD_SCHEMA_VERSION),
   noteHash: z.string().min(1),
   title: z.string(),
-  sourceType: z.enum(["txt", "md", "docx", "pdf"]),
+  sourceType: z.enum(["txt", "md", "docx", "pdf", "paste"]),
   wordCount: z.number().int().nonnegative(),
   passages: z.array(PassageSchema),
   normalizationVersion: z.number().int(),

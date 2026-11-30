@@ -2,6 +2,7 @@
 // Runs inside the extraction Web Worker; .txt/.md is pure apart from TextDecoder, .docx/PDF use their parsers,
 // and Vitest runs all of it in Node.
 import { noteHash } from "../core/noteHash";
+import { pasteTitle } from "../core/noteRecord";
 import { countWords, MAX_WORDS, MIN_WORDS, NORMALIZATION_VERSION, toParagraphs, toPassages } from "../core/passages";
 import type { ExtractedNote, Passage } from "../core/types";
 import { fileType, type ExtractErrorKey, type ExtractResult, type FileType } from "./types";
@@ -79,4 +80,32 @@ export async function extractNote(fileName: string, bytes: Uint8Array): Promise<
   } catch {
     return { ok: false, error: "err.unreadable" };
   }
+}
+
+/**
+ * Story 3.4 (FR-2): pasted text through the same `.txt` pipeline, on the main thread (no bytes, no
+ * decoding, no worker). A leading BOM is stripped as `decodeText` does, so text that was uploaded as
+ * `.txt` gets the same Note Hash. Rejections: noText (`err.noText.paste`) → tooShort → tooLong.
+ * The Note's title is the first line of its first Passage (`pasteTitle`); it is also the `fileName` shown in `note.meta`.
+ */
+export function extractPastedText(text: string): ExtractResult {
+  const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const passages = toPassages(toParagraphs(body));
+  const wordCount = countWords(passages);
+  if (wordCount === 0) return { ok: false, error: "err.noText.paste" };
+  if (wordCount < MIN_WORDS) return { ok: false, error: "err.tooShort" };
+  if (wordCount > MAX_WORDS) return { ok: false, error: "err.tooLong" };
+
+  // From the first Passage, not the raw line: Markdown markers, breaks and table delimiters are already gone.
+  const title = pasteTitle(passages[0].text);
+  const note: ExtractedNote = {
+    fileName: title,
+    title,
+    sourceType: "paste",
+    passages,
+    wordCount,
+    normalizationVersion: NORMALIZATION_VERSION,
+    encodingFallback: false,
+  };
+  return { ok: true, note, noteHash: noteHash(passages) };
 }

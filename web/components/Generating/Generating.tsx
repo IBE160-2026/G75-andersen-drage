@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { gateNeedsStatus, requestStudySet } from "../../api/studySet";
 import { buildNoteRecord, recordsForMode } from "../../core/noteRecord";
 import { notePath } from "../../core/routes";
-import type { ExtractedNote } from "../../core/types";
+import type { ExtractedNote, SourceType } from "../../core/types";
 import { verifyStudySet } from "../../core/verifyStudySet";
 import { fileType } from "../../extract/types";
 import { t } from "../../i18n/messages";
@@ -36,6 +36,14 @@ export type FailureCode = "err.generation" | "err.tooFewItems" | "err.noKey" | "
 /** 'Prøv igjen' only where a fresh request can help; no key or no Consent needs the student to act first. */
 export function canRetry(code: FailureCode): boolean {
   return code === "err.generation" || code === "err.tooFewItems";
+}
+
+/**
+ * The stored Note's `sourceType`. A paste (Story 3.4) and a stored Note rebuilt for 'Prøv igjen' carry
+ * their own (a pasted title has no extension); a file has it from its name. Null: not an accepted file.
+ */
+export function sourceTypeOf(note: Pick<ExtractedNote, "fileName" | "sourceType">): SourceType | null {
+  return note.sourceType ?? fileType(note.fileName);
 }
 
 export function progressAt(elapsedMs: number): number {
@@ -123,7 +131,7 @@ export function Generating({
       clearTimeout(cards);
       setStep("gen.status.sources");
       const verified = verifyStudySet(result.studySet, note.passages);
-      const sourceType = fileType(note.fileName);
+      const sourceType = sourceTypeOf(note);
       if (!verified.ok) return fail(verified.code);
       if (!sourceType) return fail("err.generation");
       const records = recordsForMode(
