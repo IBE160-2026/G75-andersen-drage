@@ -186,6 +186,12 @@ export const messages = {
   "settings.demo.desc": "Bruk bare eksempelnotatene, uten kall til {leverandør}.",
   "toggle.on": "På",
   "toggle.off": "Av",
+  // Storage (Story 3.7, FR-21; EXPERIENCE.md › Microcopy storage.*, approved). settings.storage.h2: D-32.
+  "storage.warning":
+    "Noen nettlesere sletter lagrede data etter en tid, eller når et privat vindu lukkes. Eksporter fremgangen din hvis du vil være sikker.",
+  "storage.unavailable": "Fremgangen din lagres ikke.",
+  "storage.reset": "Lagrede data kunne ikke leses og er tilbakestilt.",
+  "settings.storage.h2": "Lagring",
 } as const;
 
 export type MessageKey = keyof typeof messages;

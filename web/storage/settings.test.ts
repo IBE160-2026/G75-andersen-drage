@@ -36,6 +36,15 @@ describe("settings storage", () => {
     expect(JSON.parse(s.data.get(SETTINGS_KEY)!)).toEqual({ schemaVersion: 1, consent: "accepted", theme: "dark" });
   });
 
+  it("round-trips storageWarningShown (Story 3.7), keeps other fields, rejects a non-boolean value", () => {
+    const s = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ schemaVersion: 1, consent: "accepted", theme: "dark" }) });
+    const store = createSettingsStore(() => s);
+    store.write({ ...store.read(), storageWarningShown: true });
+    expect(store.read()).toEqual({ schemaVersion: 1, consent: "accepted", theme: "dark", storageWarningShown: true });
+    s.data.set(SETTINGS_KEY, JSON.stringify({ schemaVersion: 1, storageWarningShown: "yes" }));
+    expect(store.read()).toEqual(DEFAULT_SETTINGS);
+  });
+
   it("round-trips demoMode (Story 1.14) and rejects a non-boolean value", () => {
     const s = fakeStorage();
     const store = createSettingsStore(() => s);

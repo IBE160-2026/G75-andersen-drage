@@ -38,3 +38,12 @@
   line-height: var(--typography-headline-line-height);
   color: var(--colors-ink);
 }
+
+/* Story 3.7: `storage.reset` and `storage.warning`, plain text under the h1 (no box, no live region). */
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  max-width: 40rem;
+  color: var(--colors-ink-muted);
+}

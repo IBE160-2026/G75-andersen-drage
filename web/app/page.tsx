@@ -48,7 +48,7 @@ const number = new Intl.NumberFormat("nb-NO");
 // `demo:` Notes, off → only live ones) as Note rows, newest `lastPractisedAt` first, then 'Legg til et notat'
 // (h2) over the drop zone. Without Notes it is the `start.empty` state, with no h2. Nothing renders until
 // the list read settles (no empty-state flash; the h1 is focused once, on mount); a failed read shows the
-// empty state (storage errors are Story 3.7). Story 3.2: each row's meta adds its Readiness Score and gap
+// empty state. Story 3.2: each row's meta adds its Readiness Score and gap
 // note, computed here from the entry's Study Set concepts and progress rows (none without a readable set).
 // A file is checked (type, size) on the main thread, then extracted in a Web Worker (Story 1.4).
 // Story 1.9: after a successful extraction the send gate runs (AD-20). If it blocks, its code is shown
@@ -64,11 +64,16 @@ const number = new Intl.NumberFormat("nb-NO");
 // thread (`extractPastedText`), then the same lookup → gate → Genererer path (`supply`). Errors show, and
 // take focus, under the input that was used; a rejected paste keeps its text. While busy, both inputs are
 // aria-disabled and a second file or submit is ignored.
+// Story 3.7 (FR-21): Notes the list read had to reset show `storage.reset`, and the first Start after the
+// Consent decision shows `storage.warning` (then stored as shown; a decline in the dialog waits for the next Start). Both are plain text under the h1 (or under
+// `start.empty`): no live region, no Tab stop. The warning stays until Start unmounts.
 export default function StartPage() {
   const router = useRouter();
-  const { waitForStatus, settings, status: appStatus } = useAppSettings();
+  const { waitForStatus, settings, status: appStatus, markStorageWarningShown } = useAppSettings();
   // null until the IndexedDB list read settles.
   const [stored, setStored] = useState<NoteListEntry[] | null>(null);
+  const [resetCount, setResetCount] = useState(0);
+  const [warning, setWarning] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   // `seq` remounts the alert for every rejection, so a repeated error is announced and focused again.
@@ -81,7 +86,9 @@ export default function StartPage() {
   useEffect(() => {
     let current = true;
     void listNotes().then((result) => {
-      if (current) setStored(result.ok ? result.value : []);
+      if (!current) return;
+      setStored(result.ok ? result.value.entries : []);
+      setResetCount(result.ok ? result.value.reset : 0);
     });
     return () => {
       current = false;
@@ -91,6 +98,19 @@ export default function StartPage() {
   useEffect(() => {
     if (error) document.getElementById(errorIdFor(error.source))?.focus();
   }, [error]);
+
+  // Story 3.7: once, on the first Start after the Consent decision: decided before Start opened, or accepted in
+  // the dialog over it (declining there leaves for Demovelger, so the warning waits for the next Start).
+  const decidedAtMount = useRef(settings.consent !== undefined);
+  // Marked only while Start's own content shows (the list has loaded, Genererer is not in its place).
+  const startShown = stored !== null && generating === null;
+  useEffect(() => {
+    if (!startShown || settings.storageWarningShown === true) return;
+    if (settings.consent === "accepted" || (decidedAtMount.current && settings.consent !== undefined)) {
+      setWarning(true);
+      markStorageWarningShown();
+    }
+  }, [startShown, settings.consent, settings.storageWarningShown, markStorageWarningShown]);
 
   // Accepting via the inline 'godta nå' link resolves that gate error; the next file goes through.
   useEffect(() => {
@@ -225,6 +245,13 @@ export default function StartPage() {
         text={error.key === "consent.declined" ? <ConsentDeclinedText /> : t(error.key)}
       />
     ) : null;
+  const notices =
+    resetCount > 0 || warning ? (
+      <div className={styles.notices}>
+        {resetCount > 0 ? <p>{t("storage.reset")}</p> : null}
+        {warning ? <p>{t("storage.warning")}</p> : null}
+      </div>
+    ) : null;
   const add = (
     <>
       <div className={styles.upload}>
@@ -257,6 +284,7 @@ export default function StartPage() {
     return (
       <Screen key="empty" title="title.notes">
         <EmptyState heading={t("start.empty")} next={t("start.empty.next")} />
+        {notices}
         {add}
       </Screen>
     );
@@ -266,6 +294,7 @@ export default function StartPage() {
     // Keyed per branch: should the list empty or fill while Start is open, the new h1 is focused as on a mount.
     <Screen key="notes" title="title.notes">
       <ScreenHeading>{t("title.notes")}</ScreenHeading>
+      {notices}
       <ul className={styles.rows}>
         {notes.map((note) => {
           const entry = entries.get(note.noteHash);

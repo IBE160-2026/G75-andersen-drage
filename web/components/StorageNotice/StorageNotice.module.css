@@ -1,0 +1,22 @@
+/* Story 3.7: the storage strip under the top bar. DESIGN.md › banner tokens: `surface`, 1 px `line` border
+   top and bottom, a `{spacing.quote-rule}` `accent` rule on the left. Full width; the text wraps at 320 px. */
+
+.strip {
+  background: var(--colors-surface);
+  border-block: 1px solid var(--colors-line);
+  border-left: var(--spacing-quote-rule) solid var(--colors-accent);
+  padding: var(--spacing-2) var(--spacing-gutter-mobile);
+}
+
+@media (min-width: 768px) {
+  .strip {
+    padding-inline: var(--spacing-5);
+  }
+}
+
+.text {
+  max-width: 40rem;
+  margin: 0 auto;
+  color: var(--colors-ink);
+  overflow-wrap: anywhere;
+}

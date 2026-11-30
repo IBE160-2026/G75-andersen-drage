@@ -16,12 +16,17 @@ export function decodeParam(value: unknown): string {
   }
 }
 
-/** The `note.missing` empty state: a record in the URL is missing or invalid in this browser. */
-export function NoteMissing() {
+/**
+ * The `note.missing` empty state: a record in the URL is missing or invalid in this browser. Story 3.7
+ * (Notatoversikt): with `reset`, the Note's unreadable records were just deleted, and `storage.reset` is the
+ * heading instead.
+ */
+export function NoteMissing({ reset = false }: { reset?: boolean }) {
+  const key = reset ? "storage.reset" : "note.missing";
   return (
-    <Screen title="note.missing">
+    <Screen title={key}>
       <EmptyState
-        heading={t("note.missing")}
+        heading={t(key)}
         next={t("start.empty.next")}
         actions={
           <ButtonLink href="/" variant="primary">

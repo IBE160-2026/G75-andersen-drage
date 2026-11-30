@@ -124,7 +124,7 @@ test.describe("decision", () => {
     await dialog(page).getByRole("button", { name: "Jeg forstår, fortsett" }).click();
     await expect(dialog(page)).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name: START_H1 })).toBeFocused();
-    expect(await stored(page)).toEqual({ schemaVersion: 1, consent: "accepted" });
+    expect(await stored(page)).toEqual({ schemaVersion: 1, consent: "accepted", storageWarningShown: true });
     await expect(page.locator("html")).toHaveAttribute("data-consent", "accepted");
     await expect(page.getByText(/Du har ikke godtatt/)).toHaveCount(0);
   });
@@ -183,7 +183,7 @@ test.describe("decision", () => {
     await dialog(page).getByRole("button", { name: "Jeg forstår, fortsett" }).click();
     await expect(page.getByText(/Du har ikke godtatt/)).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name: START_H1 })).toBeFocused();
-    expect(await stored(page)).toEqual({ schemaVersion: 1, consent: "accepted" });
+    expect(await stored(page)).toEqual({ schemaVersion: 1, consent: "accepted", storageWarningShown: true });
   });
 
   test("accept made on first open at /innstillinger lands on Start", async ({ page }) => {
@@ -210,7 +210,7 @@ test.describe("Innstillinger › Samtykke", () => {
     const button = page.getByRole("button", { name: "Trekk tilbake samtykke" });
     await button.click();
     await expect(dialog(page)).toHaveCount(0);
-    await expect(page.getByRole("status")).toHaveText("Samtykket er trukket tilbake.");
+    await expect(page.getByRole("main").getByRole("status")).toHaveText("Samtykket er trukket tilbake.");
     await expect(page.getByText("Notatene dine sendes ikke til OpenRouter. Du kan bruke eksempelnotatene.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Godta at notater sendes" })).toBeFocused();
     expect(await stored(page)).toEqual({ schemaVersion: 1, consent: "declined" });

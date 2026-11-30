@@ -203,6 +203,7 @@ The UI strings for every state. **Status:** all strings are drafts by Claude in 
 | storage.warning | First-time notice *(approved)* (2026-11-25) | "Noen nettlesere sletter lagrede data etter en tid, eller når et privat vindu lukkes. Eksporter fremgangen din hvis du vil være sikker." |
 | storage.unavailable | Storage full/unavailable *(approved)* (2026-11-25) | "Fremgangen din lagres ikke." |
 | storage.reset | Corrupt data *(approved)* (2026-11-25) | "Lagrede data kunne ikke leses og er tilbakestilt." |
+| settings.storage.h2 | Innstillinger, Lagring section heading (Story 3.7, D-32) | "Lagring" |
 
 ## Component Patterns
 
@@ -274,8 +275,8 @@ Behavioral. Visual specs in `DESIGN.md` › Components (same names, same order);
 | Explain Simpler pending / failed | Flashcard back, Quiz | Inline loading; `simpler.fail` + Item's Quote (FR-16). |
 | Shortcuts off | Round screens | 'Hurtigtaster' off in Innstillinger: Space / 1 / 2 / 1–4 do nothing, keyboard hints hidden; buttons work as usual. |
 | Archived / restored / deleted | 'Dine notater', Arkiv | Row removed; `archive.done` / `restore.done` / `delete.done` in a polite status region; focus: Accessibility Floor › Focus management. After archiving, a status toast `archive.toast` (bottom center) with 'Angre' (restores the Note to its place) and 'Vis arkiv'. |
-| Storage unavailable/full | Global, persistent | `storage.unavailable`; app keeps working for the session (FR-21). |
-| Corrupt / unknown stored data | Start | `storage.reset`, safe reset (FR-21). |
+| Storage unavailable/full | Global, persistent: a strip under the top bar on every screen, `role="status"` (D-32) | `storage.unavailable`; app keeps working for the session (FR-21). |
+| Corrupt / unknown stored data | Start, plain text under the `h1`; Notatoversikt by URL, as its heading (D-32) | `storage.reset`, safe reset of that Note only (FR-21). |
 | Import invalid (Should) | Innstillinger | `import.invalid`; existing progress untouched (FR-22). |
 | Offline | — | Covered by `err.generation` (network); local study of stored Notes continues `[ASSUMPTION]`. |
 

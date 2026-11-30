@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-22-2026 13:13
-last_updated: '11-30-2026 14:50'
+last_updated: '11-30-2026 15:25'
 project: G75-andersen-drage
 project_key: NOKEY
 tracking_system: file-system
@@ -67,7 +67,7 @@ development_status:
   3-4-paste-text-as-a-note: done
   3-5-survive-an-interrupted-round: done
   3-6-explain-simpler: backlog
-  3-7-robust-storage: backlog
+  3-7-robust-storage: review
   epic-3-retrospective: optional
 
   epic-4: backlog

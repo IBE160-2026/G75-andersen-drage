@@ -126,7 +126,7 @@ test("indicator links to Innstillinger; the switch turns Demo Mode off and back 
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await expect(page.locator("main").getByText("Av", { exact: true })).toBeVisible();
   await expect(indicator(page)).toHaveCount(0);
-  expect(await stored(page)).toEqual({ schemaVersion: 1, consent: "declined", demoMode: false });
+  expect(await stored(page)).toEqual({ schemaVersion: 1, consent: "declined", demoMode: false, storageWarningShown: true });
 
   await toggle.focus();
   await page.keyboard.press("Space");
@@ -184,7 +184,7 @@ test("own upload in Demo Mode: validated first, then err.demoOnly inline at the 
   await expect(alert).toContainText(`Feil: ${MSG.demoOnly}`);
   await expect(alert).toBeFocused();
   await expect(page.getByRole("heading", { level: 1, name: MSG.startH1 })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("eget.txt");
+  await expect(page.getByRole("main").getByRole("status")).toContainText("eget.txt");
   // Consent declined: the own Note's text never leaves the browser (epic-1 retro R1, D-21).
   expect(bodies.map((b) => [b.mode, b.passages])).toEqual([["demo", []]]);
 });
