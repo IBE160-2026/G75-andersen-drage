@@ -95,6 +95,11 @@ export const messages = {
   "overview.summary": "Sammendrag",
   "overview.concepts": "Nøkkelbegreper",
   "overview.notCovered": "ingen verifiserte elementer",
+  // Readiness Score + gap note (EXPERIENCE.md › Microcopy readiness, approved; D-28). [..] marks the value,
+  // rendered in <strong> (accent-strong); `readiness.gap` is split from `readiness` into its own key.
+  "readiness": "Klar for eksamen [{n} %]",
+  "readiness.gap": "{k} begreper uten verifiserte elementer",
+  "readiness.gapOne": "1 begrep uten verifiserte elementer",
   "mastery.new": "ny",
   "source.ref": "Kilde: {id}",
   "source.label": "Kilde · {filnavn}",

@@ -1,6 +1,6 @@
 // Story 1.9: IndexedDB records (AD-21) on fake-indexeddb. A fresh factory per test. Story 2.1: Round start.
 // Story 2.2: Flashcard marks. Story 2.3: Quiz answers. Story 2.5: consecutive Rounds.
-// Story 3.1: listNotes and the completing answer's lastPractisedAt.
+// Story 3.1: listNotes and the completing answer's lastPractisedAt. Story 3.2: listNotes entries.
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -1012,8 +1012,51 @@ describe("listNotes (Story 3.1)", () => {
     await db.put("notes", { ...other, noteHash: "c".repeat(64), schemaVersion: 1, importanceLevel: "high" } as never);
     db.close();
     const listed = await listNotes();
-    expect(listed.ok && listed.value.map((n) => n.noteHash).sort()).toEqual([HASH, DEMO_HASH].sort());
-    expect(listed.ok && listed.value.find((n) => n.noteHash === HASH)).toEqual({ ...NOTE, schemaVersion: 1 });
+    expect(listed.ok && listed.value.map((e) => e.note.noteHash).sort()).toEqual([HASH, DEMO_HASH].sort());
+    expect(listed.ok && listed.value.find((e) => e.note.noteHash === HASH)?.note).toEqual({ ...NOTE, schemaVersion: 1 });
+  });
+
+  it("Story 3.2: each entry carries its Study Set's {id, covered} and its valid progress rows", async () => {
+    const twoConcepts = {
+      ...SET,
+      concepts: [SET.concepts[0], { ...SET.concepts[0], id: "k-gap", name: "Gap", covered: false, flashcards: [], quizQuestions: [] }],
+    };
+    const db = await openDb();
+    await db.put("notes", { ...NOTE, schemaVersion: 1 });
+    await db.put("studySets", { ...twoConcepts, schemaVersion: 1, noteHash: HASH });
+    await db.put("conceptProgress", { schemaVersion: 1, noteHash: HASH, keyConceptId: "k-scrum", state: "known", lastShownAt: null, lastUsedQuizQuestionId: null });
+    await db.put("conceptProgress", { schemaVersion: 1, noteHash: HASH, keyConceptId: "k-bad", state: "great", lastShownAt: null, lastUsedQuizQuestionId: null } as never);
+    // Another Note's row never leaks into this entry.
+    await db.put("conceptProgress", { schemaVersion: 1, noteHash: DEMO_HASH, keyConceptId: "k-scrum", state: "shaky", lastShownAt: null, lastUsedQuizQuestionId: null });
+    db.close();
+    expect(await listNotes()).toEqual({
+      ok: true,
+      value: [
+        {
+          note: { ...NOTE, schemaVersion: 1 },
+          concepts: [
+            { id: "k-scrum", covered: true },
+            { id: "k-gap", covered: false },
+          ],
+          progress: [{ keyConceptId: "k-scrum", state: "known" }],
+        },
+      ],
+    });
+  });
+
+  it("Story 3.2: a missing or invalid Study Set gives concepts: null; no rows give []", async () => {
+    const db = await openDb();
+    await db.put("notes", { ...NOTE, schemaVersion: 1 });
+    await db.put("notes", { ...demo, schemaVersion: 1 });
+    await db.put("studySets", { ...SET, cacheKey: demo.currentCacheKey, schemaVersion: 1, noteHash: DEMO_HASH, concepts: "x" } as never);
+    db.close();
+    const listed = await listNotes();
+    expect(listed.ok && listed.value.map((e) => [e.note.noteHash, e.concepts, e.progress]).sort()).toEqual(
+      [
+        [HASH, null, []],
+        [DEMO_HASH, null, []],
+      ].sort(),
+    );
   });
 
   it("only an archived Note stored: an empty list", async () => {

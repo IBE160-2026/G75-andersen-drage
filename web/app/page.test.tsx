@@ -2,13 +2,15 @@
 // Story 3.1: Start ('Dine notater'). With stored Notes: h1 "Dine notater", the rows in order with their
 // links, `title` and meta line, then the 'Legg til et notat' h2. Without Notes (or a failed read): the
 // start.empty state and no h2. Nothing renders before the read settles. Storage and the settings are stubbed.
+// Story 3.2: the row meta adds the Readiness Score and the gap note (only when > 0); without a readable
+// Study Set, or with zero eligible concepts, the meta is the label alone.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "../i18n/messages";
-import type { NoteRecord, StorageResult } from "../storage/db";
+import type { NoteListEntry, NoteRecord, StorageResult } from "../storage/db";
 
-const listNotes = vi.fn<() => Promise<StorageResult<NoteRecord[]>>>();
+const listNotes = vi.fn<() => Promise<StorageResult<NoteListEntry[]>>>();
 const settings: { consent: "accepted"; demoMode?: boolean } = { consent: "accepted" };
 
 vi.mock("../storage/db", () => ({ listNotes: () => listNotes() }));
@@ -59,8 +61,13 @@ afterEach(() => {
   listNotes.mockReset();
 });
 
-async function render(result: StorageResult<NoteRecord[]>) {
-  listNotes.mockResolvedValue(result);
+/** Notes without a readable Study Set (Story 3.1 shape), or full entries (Story 3.2). */
+async function render(result: StorageResult<(NoteRecord | NoteListEntry)[]>) {
+  listNotes.mockResolvedValue(
+    result.ok
+      ? { ok: true, value: result.value.map((v) => ("note" in v ? v : { note: v, concepts: null, progress: [] })) }
+      : result,
+  );
   await act(async () => root.render(<StartPage />));
 }
 
@@ -68,7 +75,7 @@ const rows = () => [...container.querySelectorAll("ul > li")];
 
 describe("Start ('Dine notater', Story 3.1)", () => {
   it("renders nothing until the list read settles", async () => {
-    let settle: (r: StorageResult<NoteRecord[]>) => void = () => {};
+    let settle: (r: StorageResult<NoteListEntry[]>) => void = () => {};
     listNotes.mockReturnValue(new Promise((resolve) => (settle = resolve)));
     await act(async () => root.render(<StartPage />));
     expect(container.innerHTML).toBe("");
@@ -130,5 +137,39 @@ describe("Start ('Dine notater', Story 3.1)", () => {
     expect(container.querySelector("h1")?.textContent).toBe(t("start.empty"));
     expect(container.querySelector("h2")).toBeNull();
     expect(container.querySelector("input[type=file]")).not.toBeNull();
+  });
+});
+
+describe("Note row Readiness (Story 3.2)", () => {
+  const covered = (id: string) => ({ id, covered: true });
+  const gap = (id: string) => ({ id, covered: false });
+  const meta = () => rows().map((li) => li.querySelector("p")?.textContent);
+
+  it("label · score · gap note; the gap note hidden at 0; label alone without a set or with zero eligible", async () => {
+    const a = note(HASH("a"), "A", daysAgo(0));
+    const b = note(HASH("b"), "B", daysAgo(1));
+    const c = note(HASH("c"), "C", daysAgo(2));
+    const d = note(HASH("d"), "D", daysAgo(3));
+    const e = note(HASH("e"), "E", daysAgo(4));
+    await render({
+      ok: true,
+      value: [
+        { note: a, concepts: [covered("k1"), covered("k2"), gap("x1"), gap("x2")], progress: [{ keyConceptId: "k1", state: "known" }] },
+        { note: b, concepts: [covered("k1"), gap("x1")], progress: [] },
+        { note: c, concepts: [covered("k1"), covered("k2"), covered("k3")], progress: [{ keyConceptId: "k1", state: "known" }, { keyConceptId: "k2", state: "known" }] },
+        { note: d, concepts: null, progress: [{ keyConceptId: "k1", state: "known" }] },
+        { note: e, concepts: [gap("x1")], progress: [] },
+      ],
+    });
+    expect(meta()).toEqual([
+      "Sist øvd i dag · Klar for eksamen 50 % · 2 begreper uten verifiserte elementer",
+      "Sist øvd i går · Klar for eksamen 0 % · 1 begrep uten verifiserte elementer",
+      "Sist øvd for 2 dager siden · Klar for eksamen 67 %",
+      "Sist øvd for 3 dager siden",
+      "Sist øvd for 4 dager siden",
+    ]);
+    expect(rows()[0].querySelector("strong")?.textContent).toBe("50 %");
+    // Still one Tab stop per row: the score is text.
+    expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === 1)).toBe(true);
   });
 });

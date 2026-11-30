@@ -81,9 +81,11 @@ export default function RoundPage() {
       : loaded;
   const shownNote = state.kind === "found" ? state.note : null;
   const shownSet = state.kind === "found" ? state.studySet : null;
+  // Story 3.2: the progress rows ride along for the Readiness Score in the top bar and Status strip.
+  const shownProgress = state.kind === "found" ? state.progress : null;
   useEffect(() => {
-    setSession(shownNote && shownSet ? { note: shownNote, studySet: shownSet } : null);
-  }, [shownNote, shownSet, setSession]);
+    setSession(shownNote && shownSet && shownProgress ? { note: shownNote, studySet: shownSet, progress: shownProgress } : null);
+  }, [shownNote, shownSet, shownProgress, setSession]);
   useEffect(() => () => setSession(null), [setSession]);
 
   if (state.kind === "loading" || state.kind === "result") return null;

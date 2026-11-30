@@ -1,6 +1,7 @@
 "use client";
 
 import { contentLang, hasCoveredConcept, sortConcepts } from "../../core/overview";
+import { readiness } from "../../core/readiness";
 import type { MasteryState } from "../../core/round";
 import { t } from "../../i18n/messages";
 import type { ConceptProgressRecord, NoteRecord, StudySetRecord } from "../../storage/db";
@@ -8,6 +9,7 @@ import { Button } from "../Button/Button";
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage";
 import { MasteryChip } from "../MasteryChip/MasteryChip";
 import { QuoteBlock } from "../QuoteBlock/QuoteBlock";
+import { ReadinessScore } from "../ReadinessScore/ReadinessScore";
 import { SourceRef, type ReturnContext } from "../ReferenceJump/ReferenceJump";
 import { useStartRound } from "../Round/useStartRound";
 import { Screen, ScreenHeading } from "../Screen/Screen";
@@ -26,6 +28,8 @@ const NO_CONCEPTS_ID = "no-concepts-error";
  * runs the button is pending; a failure keeps the student here with `err.generation` inline.
  * Story 2.5: that path is `useStartRound`, shared with Resultat's 'Ny runde'.
  * Story 2.4: each covered concept's Mastery chip shows its stored state from `progress` (no row → 'ny').
+ * Story 3.2: the Readiness Score + gap note in `headline` size lead the study panel, above the start block
+ * (plain text, no Tab stop); with zero eligible concepts nothing shows there (`err.noConcepts` does).
  */
 export function NoteOverview({
   note,
@@ -96,6 +100,7 @@ function StudyPanel({
     <div className={styles.studyPanel}>
       {/* D-25: the start block leads the study panel, so the primary action shows without scrolling.
           Story 3.2 puts the Readiness Score above it; the Story 3.5 banner replaces it. */}
+      <ReadinessScore value={readiness(studySet.concepts, progress)} variant="headline" />
       {hasCoveredConcept(studySet.concepts) ? (
         <div className={styles.start}>
           <Button

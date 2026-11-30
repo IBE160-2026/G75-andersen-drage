@@ -63,6 +63,11 @@
   margin-left: auto;
 }
 
+/* Story 3.2: the Readiness Score, from 768 px only (the Status strip carries it below). */
+.readiness {
+  display: none;
+}
+
 .wide {
   display: none;
 }
@@ -135,5 +140,16 @@
 
   .narrow {
     display: none;
+  }
+
+  /* On the right, before 'Innstillinger': the score takes the auto margin from the nav. */
+  .readiness {
+    display: flex;
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .readiness + .nav {
+    margin-left: 0;
   }
 }

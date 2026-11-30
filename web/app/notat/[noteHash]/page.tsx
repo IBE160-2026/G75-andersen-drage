@@ -39,7 +39,7 @@ async function loadRecords(noteHash: string): Promise<Records | null> {
 const number = new Intl.NumberFormat("nb-NO");
 
 // Notatoversikt (Story 1.11): the stored Note and its Study Set, both validated, in the NoteSession
-// context while this page shows them. A missing or invalid record gets the `note.missing` empty state.
+// context while this page shows them, with the Note's progress rows (Story 3.2). A missing or invalid record gets the `note.missing` empty state.
 // After `err.noConcepts`, 'Prøv igjen' renders Genererer in place; once it has saved, the records reload.
 export default function NoteOverviewPage() {
   const params = useParams<{ noteHash: string }>();
@@ -69,9 +69,11 @@ export default function NoteOverviewPage() {
   // The session holds what is on screen; Genererer is a single-column screen without it.
   const shownNote = state.kind === "found" && !regenerating ? state.note : null;
   const shownSet = state.kind === "found" && !regenerating ? state.studySet : null;
+  // Story 3.2: the progress rows ride along for the Readiness Score in the top bar and Status strip.
+  const shownProgress = state.kind === "found" && !regenerating ? state.progress : null;
   useEffect(() => {
-    setSession(shownNote && shownSet ? { note: shownNote, studySet: shownSet } : null);
-  }, [shownNote, shownSet, setSession]);
+    setSession(shownNote && shownSet && shownProgress ? { note: shownNote, studySet: shownSet, progress: shownProgress } : null);
+  }, [shownNote, shownSet, shownProgress, setSession]);
   useEffect(() => () => setSession(null), [setSession]);
 
   if (state.kind === "loading") return null;

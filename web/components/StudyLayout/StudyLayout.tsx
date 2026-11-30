@@ -4,9 +4,12 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Tabs } from "radix-ui";
 import { noteFileName, passageLabel } from "../../core/overview";
+import { readiness } from "../../core/readiness";
 import { format, t } from "../../i18n/messages";
 import type { NoteRecord } from "../../storage/db";
 import { useAsideSlot } from "../AppShell/asideSlot";
+import { useNoteSession } from "../NoteSession/NoteSession";
+import { ReadinessScore } from "../ReadinessScore/ReadinessScore";
 import {
   HighlightedText,
   passageActiveClass,
@@ -45,6 +48,8 @@ export function useWide(): boolean {
  * aside, and the aside is hidden while 'Studier' is active. Passage text carries `lang`.
  * Story 1.12: both panels sit in one ReferenceJumpProvider; on mobile a jump switches to 'Kilde' and the
  * return switches back to 'Studier'. The caller sets the session (split grid) and renders the `h1`.
+ * Story 3.2: the Status strip ('Studier', below 768 px) holds the Note name, then the session's Readiness
+ * Score + gap note.
  */
 export function StudyLayout({
   note,
@@ -59,6 +64,8 @@ export function StudyLayout({
   study: ReactNode;
 }) {
   const slot = useAsideSlot();
+  const { session } = useNoteSession();
+  const score = session && session.note.noteHash === note.noteHash ? readiness(session.studySet.concepts, session.progress) : null;
   const [tab, setTab] = useState<Tab>("study");
   const fileName = noteFileName(note);
   const asideLabel = format("source.aria", { filnavn: fileName });
@@ -95,7 +102,15 @@ export function StudyLayout({
             </Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="study" tabIndex={-1} className={styles.tabPanel}>
-            <p className={styles.statusStrip}>{note.title}</p>
+            <p className={styles.statusStrip}>
+              <span className={styles.stripName}>{note.title}</span>
+              {score ? (
+                <>
+                  {" "}
+                  <ReadinessScore value={score} variant="bar" />
+                </>
+              ) : null}
+            </p>
             {study}
           </Tabs.Content>
           {aside(

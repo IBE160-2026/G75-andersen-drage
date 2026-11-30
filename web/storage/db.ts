@@ -239,18 +239,49 @@ export function readNote(noteHash: string): Promise<StorageResult<NoteRecord>> {
   });
 }
 
+/** One 'Dine notater' row's records (Story 3.2): what `core/readiness` needs, never a stored score. */
+export type NoteListEntry = {
+  note: NoteRecord;
+  /** The current Study Set's concepts (`currentCacheKey`), or null when the set is missing or invalid. */
+  concepts: Pick<StudySetRecord["concepts"][number], "id" | "covered">[] | null;
+  /** The Note's valid `conceptProgress` rows; an invalid row is left out. */
+  progress: Pick<ConceptProgressRecord, "keyConceptId" | "state">[];
+};
+
 /**
  * Story 3.1 ('Dine notater'): every valid, non-archived stored Note, live and `demo:` alike, in store order.
- * A record that fails validation is left out. Unreadable storage → not ok.
+ * A record that fails validation is left out. Unreadable storage → not ok. Story 3.2: each entry also
+ * carries its Study Set's concepts and its progress rows, read in the same `readonly` transaction (no
+ * Proxy call), so the row can show its Readiness Score.
  */
-export function listNotes(): Promise<StorageResult<NoteRecord[]>> {
+export function listNotes(): Promise<StorageResult<NoteListEntry[]>> {
   return withDb(async (db) => {
-    const rows = await db.getAll("notes");
+    const tx = db.transaction(["notes", "studySets", "conceptProgress"], "readonly");
+    // Captured up front and awaited with the reads, so a failed request leaves no unhandled rejection.
+    const done = tx.done;
+    done.catch(() => {});
+    const rows = await tx.objectStore("notes").getAll();
     const notes = rows.flatMap((row) => {
       const parsed = NoteRecordSchema.safeParse(row);
       return parsed.success && !parsed.data.archived ? [parsed.data] : [];
     });
-    return { ok: true, value: notes };
+    const setStore = tx.objectStore("studySets");
+    const progressIndex = tx.objectStore("conceptProgress").index("noteHash");
+    const [entries] = await Promise.all([
+      Promise.all(
+        notes.map(async (note): Promise<NoteListEntry> => {
+          const [set, progress] = await Promise.all([setStore.get(note.currentCacheKey), progressIndex.getAll(note.noteHash)]);
+          const parsedSet = StudySetRecordSchema.safeParse(set);
+          return {
+            note,
+            concepts: parsedSet.success ? parsedSet.data.concepts.map(({ id, covered }) => ({ id, covered })) : null,
+            progress: validRows(progress).map(({ keyConceptId, state }) => ({ keyConceptId, state })),
+          };
+        }),
+      ),
+      done,
+    ]);
+    return { ok: true, value: entries };
   });
 }
 

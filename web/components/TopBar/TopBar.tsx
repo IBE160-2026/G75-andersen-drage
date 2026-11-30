@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { DropdownMenu } from "radix-ui";
+import { readiness } from "../../core/readiness";
 import { t } from "../../i18n/messages";
 import { useAppSettings } from "../AppSettings/AppSettings";
 import { ButtonLink, buttonClass } from "../Button/Button";
 import { useNoteSession } from "../NoteSession/NoteSession";
+import { ReadinessScore } from "../ReadinessScore/ReadinessScore";
 import styles from "./TopBar.module.css";
 
 const SETTINGS_PATH = "/innstillinger";
@@ -17,6 +19,8 @@ const SETTINGS_PATH = "/innstillinger";
  * Brand, then the Demo indicator while Demo Mode is on (Story 1.14: a link to Innstillinger, where the
  * 'Demomodus' switch turns it off), then the open Note's name (Story 1.11, from NoteSession) in `ink-muted`, then 'Innstillinger'.
  * The Note name sits outside the two nav variants, so it shows at every width.
+ * Story 3.2: while a Note is open, its Readiness Score + gap note sit on the right before 'Innstillinger',
+ * from 768 px only (below it the Status strip carries them). Recomputed from the session on every render.
  * Below 768 px the bar condenses to brand + 'Mer' (Radix DropdownMenu, AD-15).
  * Both variants sit in one nav landmark; CSS hides one, which also hides it from assistive tech.
  */
@@ -38,6 +42,11 @@ export function TopBar() {
         </Link>
       ) : null}
       {session ? <span className={styles.noteName}>{session.note.title}</span> : null}
+      {session ? (
+        <span className={styles.readiness}>
+          <ReadinessScore value={readiness(session.studySet.concepts, session.progress)} variant="bar" />
+        </span>
+      ) : null}
 
       <nav className={styles.nav} aria-label={t("nav.label")}>
         <div className={styles.wide}>

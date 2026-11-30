@@ -2,7 +2,8 @@
 // Story 2.2: Flashcard focus on the Round screen (UX-DR13): 'Snu kortet' focuses the answer; a saved mark
 // shows the next card with focus on its h2; a failed save keeps the card revealed with err.generation.
 // Storage and the router are stubbed; db.test.ts covers the transaction itself.
-import { act, StrictMode } from "react";
+// Story 3.2: a stored mark also updates the NoteSession's progress row (the top bar's Readiness Score).
+import { act, StrictMode, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pageTitle, t } from "../../i18n/messages";
@@ -19,6 +20,7 @@ vi.mock("../../storage/db", () => ({
 }));
 
 const { RoundScreen } = await import("./Round");
+const { NoteSessionProvider, useNoteSession } = await import("../NoteSession/NoteSession");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -193,5 +195,34 @@ describe("RoundScreen, last card to the Quiz part (Story 2.3)", () => {
     expect(document.activeElement?.textContent).toBe("Spørsmål 1 av 1");
     expect(document.title).toBe(pageTitle({ key: "round.title.quiz", vars: { n: "1" } }, "Notat"));
     expect(container.textContent).toContain("Stammen?");
+  });
+});
+
+describe("RoundScreen and the NoteSession (Story 3.2)", () => {
+  it("a stored mark merges its row into the session progress, so the Readiness Score recomputes", async () => {
+    let seen: readonly ConceptProgressRecord[] | null = null;
+    function Probe({ children }: { children: ReactNode }) {
+      const { session, setSession } = useNoteSession();
+      useEffect(() => setSession({ note: NOTE, studySet: SET, progress: [ROW] }), [setSession]);
+      seen = session?.progress ?? null;
+      return session ? <>{children}</> : null;
+    }
+    act(() =>
+      root.render(
+        <NoteSessionProvider>
+          <Probe>
+            <RoundScreen note={NOTE} studySet={SET} round={ROUND} progress={[ROW]} wide />
+          </Probe>
+        </NoteSessionProvider>,
+      ),
+    );
+    expect(seen).toEqual([ROW]);
+    recordFlashcardMark.mockResolvedValue({
+      ok: true,
+      value: { round: { ...ROUND, answers: [{ itemId: "k-a.fc1", knew: true, answeredAt: T }] }, progress: { ...ROW, state: "known" } },
+    });
+    await click(t("card.reveal"));
+    await click(t("card.known"));
+    expect(seen).toEqual([{ ...ROW, state: "known" }]);
   });
 });

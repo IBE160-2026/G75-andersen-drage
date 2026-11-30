@@ -154,7 +154,7 @@ The UI strings for every state. **Status:** all strings are drafts by Claude in 
 | source.label / source.aria | Source panel label / `aside` and scroll region name (AT) *(approved)* (2026-11-25) | "Kilde · {filnavn}" / "Kilde: {filnavn}" |
 | tabs.study / tabs.source | Mobile tabs *(approved)* (2026-11-25) | "Studier" / "Kilde" |
 | err.noConcepts | No eligible concepts *(approved)* (2026-11-25) | "Fant ingen nøkkelbegreper med verifisert kilde, så runden kan ikke starte." + 'Prøv igjen' |
-| readiness | Readiness Score + gap *(approved)* (2026-11-25) | "Klar for eksamen {n} %" · "{k} begreper uten verifiserte elementer" (before the first Round {n} = 0; hidden only with zero eligible concepts) |
+| readiness | Readiness Score + gap *(approved)* (2026-11-25) | "Klar for eksamen {n} %" · "{k} begreper uten verifiserte elementer" (before the first Round {n} = 0; hidden only with zero eligible concepts). In `messages.ts` the score is `readiness` = "Klar for eksamen [{n} %]" (`[..]` = the value in `<strong>`, `accent-strong`) and the gap note is `readiness.gap` (D-28); with zero eligible concepts neither renders. |
 | readiness.gapOne | Gap note, singular *(approved)* | "1 begrep uten verifiserte elementer" |
 | overview.start | Notatoversikt *(approved)* (2026-11-25) | 'Start runde' · hint "Usikre begreper kommer først." |
 | banner.interrupted | Notatoversikt *(approved)* (2026-11-25) | "Du har en uferdig runde ({n} av {m} besvart)." · 'Fortsett' / 'Ny runde' |
