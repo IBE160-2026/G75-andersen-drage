@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { checkSendGate, gateNeedsStatus, type StudySetErrorCode } from "../api/studySet";
+import { checkSendGate, currentSendMode, gateNeedsStatus, type StudySetErrorCode } from "../api/studySet";
 import { DEMO_PATH, useAppSettings } from "../components/AppSettings/AppSettings";
 import { ButtonLink } from "../components/Button/Button";
 import { ConsentDeclinedText, ConsentNotice } from "../components/ConsentNotice/ConsentNotice";
@@ -11,13 +12,15 @@ import { ErrorMessage } from "../components/ErrorMessage/ErrorMessage";
 import { Generating } from "../components/Generating/Generating";
 import { NoteRow } from "../components/NoteRow/NoteRow";
 import { Screen, ScreenHeading } from "../components/Screen/Screen";
+import { lookupKey } from "../core/ids";
 import { notesForMode, sortNotes } from "../core/notesList";
 import { readiness } from "../core/readiness";
+import { notePath } from "../core/routes";
 import type { ExtractedNote } from "../core/types";
 import { checkFile, extractInWorker } from "../extract/client";
 import type { ExtractErrorKey } from "../extract/text";
 import { format, t } from "../i18n/messages";
-import { listNotes, type NoteListEntry } from "../storage/db";
+import { listNotes, reopenStoredNote, type NoteListEntry } from "../storage/db";
 import styles from "./page.module.css";
 
 const INPUT_ID = "note-file";
@@ -42,8 +45,13 @@ const number = new Intl.NumberFormat("nb-NO");
 // After declining Consent, consent.declined is shown with a link that reopens the dialog.
 // Story 1.14: 'Prøv demomodus' links to Demovelger. In Demo Mode an own file passes FR-3 and the gate,
 // and the Proxy's 404 comes back through Genererer's `onRejected` as `err.demoOnly`, inline at the drop zone.
+// Story 3.3 (FR-4): after extraction and before the gate, the stored Note is looked up (live: Note Hash +
+// the status's cache key; Demo: `demo:{noteHash}`, any key). A hit opens Notatoversikt with no request,
+// no Consent and no key needed, and un-archives the Note; the drop zone stays busy until the route changes.
+// A miss (or a storage failure, or a live lookup without a status) goes through the gate as before.
 export default function StartPage() {
-  const { waitForStatus, settings } = useAppSettings();
+  const router = useRouter();
+  const { waitForStatus, settings, status: appStatus } = useAppSettings();
   // null until the IndexedDB list read settles.
   const [stored, setStored] = useState<NoteListEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,10 +117,22 @@ export default function StartPage() {
       note,
     };
     setExtracted(next);
-    // The gate needs the settled /api/status (Epic 1 retrospective R5): a drop before it answers waits
-    // here with the Note meta shown and the drop zone still busy, so a second drop is ignored, instead
-    // of reporting err.noKey for a configured key.
-    const status = gateNeedsStatus() ? await waitForStatus() : null;
+    // The lookup and the gate need the settled /api/status (Epic 1 retrospective R5): a drop before it
+    // answers waits here with the Note meta shown and the drop zone still busy, so a second drop is
+    // ignored, instead of reporting err.noKey for a configured key. Only a live send with Consent accepted
+    // waits. Without Consent the gate must answer at once (an unreachable Proxy would hold it ~17 s), so
+    // the lookup uses the status if it has already answered; one not yet answered is simply no hit.
+    const mode = currentSendMode();
+    const status = gateNeedsStatus() ? await waitForStatus() : mode === "live" ? appStatus : null;
+    const key = lookupKey(result.noteHash, mode, status);
+    if (key) {
+      const hit = await reopenStoredNote(key.noteKey, key.cacheKey);
+      if (hit.ok && hit.value) {
+        // busyRef and busy stay set: Start unmounts on the route change.
+        router.push(notePath(key.noteKey));
+        return;
+      }
+    }
     busyRef.current = false;
     setBusy(false);
     const gate = checkSendGate(status);

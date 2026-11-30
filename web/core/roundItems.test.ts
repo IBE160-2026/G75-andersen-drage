@@ -96,8 +96,27 @@ describe("roundQuizQuestions (Story 2.2)", () => {
   });
 });
 
+describe("roundQuizQuestions with the Round's copy (Story 3.3, F1)", () => {
+  const copy = [
+    { id: "k-b.qq1", question: "Gammelt spørsmål", options: ["W", "X", "Y", "Z"], correctIndex: 2, ...ref },
+    { id: "k-x-y.qq3", question: "Borte fra settet", options: ["A", "B", "C", "D"], correctIndex: 1, ...ref },
+  ];
+
+  it("prefers the copy, in its order, the concept ID from the .qq prefix", () => {
+    const questions = roundQuizQuestions({ itemIds: ["k-b.fc1", "k-b.qq1", "k-x-y.qq3"], quizQuestions: copy }, SET);
+    expect(questions).toEqual([
+      { question: copy[0], conceptId: "k-b" },
+      { question: copy[1], conceptId: "k-x-y" },
+    ]);
+  });
+
+  it("an empty copy: no questions, even when the set has them", () => {
+    expect(roundQuizQuestions({ itemIds: ["k-a.qq1"], quizQuestions: [] }, SET)).toEqual([]);
+  });
+});
+
 describe("resultReady (Story 2.4)", () => {
-  const ROUND: Pick<Round, "noteHash" | "status" | "itemIds"> = {
+  const ROUND: Pick<Round, "noteHash" | "status" | "itemIds" | "quizQuestions"> = {
     noteHash: "h",
     status: "complete",
     itemIds: ["k-a.fc1", "k-b.fc1", "k-a.qq1", "k-b.qq1"],
@@ -122,6 +141,15 @@ describe("resultReady (Story 2.4)", () => {
 
   it("is false for a Round without Quiz Questions", () => {
     expect(resultReady({ ...ROUND, itemIds: ["k-a.fc1", "k-b.fc1"] }, "h", SET)).toBe(false);
+  });
+
+  it("Story 3.3: with its own copy, an Item no longer in the set does not matter; an empty copy has no Resultat", () => {
+    const quizQuestions = [{ id: "k-x.qq1", question: "Q", options: ["A", "B", "C", "D"], correctIndex: 0, ...ref }];
+    const itemIds = ["k-x.fc1", "k-x.qq1"];
+    expect(resultReady({ ...ROUND, itemIds, quizQuestions }, "h", SET)).toBe(true);
+    expect(resultReady({ ...ROUND, itemIds }, "h", SET)).toBe(false);
+    expect(resultReady({ ...ROUND, quizQuestions: [] }, "h", SET)).toBe(false);
+    expect(resultReady({ ...ROUND, status: "active", itemIds, quizQuestions }, "h", SET)).toBe(false);
   });
 });
 

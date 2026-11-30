@@ -7,6 +7,7 @@ import {
   flashcardId,
   isDemoKey,
   keyConceptId,
+  lookupKey,
   quizQuestionId,
   summaryPointId,
   uuidFromBytes,
@@ -77,5 +78,23 @@ describe("uuidFromBytes (Story 2.1)", () => {
     uuidFromBytes(bytes);
     expect([...bytes].every((b) => b === 255)).toBe(true);
     expect(() => uuidFromBytes(new Uint8Array(15))).toThrow(RangeError);
+  });
+});
+
+describe("lookupKey (Story 3.3)", () => {
+  const H = "a".repeat(64);
+  const STATUS = { promptVersion: "2", model: "m/x" };
+
+  it("live: the Note Hash and the cache key from the status", () => {
+    expect(lookupKey(H, "live", STATUS)).toEqual({ noteKey: H, cacheKey: `${H}:2:m/x` });
+  });
+
+  it("live without a status: no lookup", () => {
+    expect(lookupKey(H, "live", null)).toBeNull();
+  });
+
+  it("demo: the demo: Note key and any cache key (null), status or not", () => {
+    expect(lookupKey(H, "demo", null)).toEqual({ noteKey: `demo:${H}`, cacheKey: null });
+    expect(lookupKey(H, "demo", STATUS)).toEqual({ noteKey: `demo:${H}`, cacheKey: null });
   });
 });

@@ -18,11 +18,18 @@ export function roundFlashcards(
   });
 }
 
-/** The Round's Quiz Questions in Item order, each with its concept. Unknown Item IDs are left out. */
+/**
+ * The Round's Quiz Questions in Item order, each with its concept. Story 3.3 (F1): the Round's own copy
+ * (`quizQuestions`) when it has one, the concept ID taken from the `{k}.qq{n}` prefix; otherwise (a Round
+ * stored before 3.3) from the Study Set, with unknown Item IDs left out.
+ */
 export function roundQuizQuestions(
-  round: Pick<Round, "itemIds">,
+  round: Pick<Round, "itemIds" | "quizQuestions">,
   studySet: Pick<VerifiedStudySet, "concepts">,
 ): { question: VerifiedQuizQuestion; conceptId: string }[] {
+  if (round.quizQuestions) {
+    return round.quizQuestions.map((question) => ({ question, conceptId: conceptOfQuestion(question.id) }));
+  }
   const byId = new Map(
     studySet.concepts.flatMap((concept) =>
       concept.quizQuestions.map((question) => [question.id, { question, conceptId: concept.id }] as const),
@@ -50,6 +57,12 @@ export function roundPosition(answered: number, cards: number, questions: number
   return { part: "done" };
 }
 
+/** `k-a.qq2` → `k-a`: the concept ID before the last `.qq{n}`. */
+function conceptOfQuestion(itemId: string): string {
+  const at = itemId.lastIndexOf(".qq");
+  return at < 0 ? itemId : itemId.slice(0, at);
+}
+
 /** True when every Item ID of the Round is in the Study Set (otherwise the set has changed or gone). */
 export function itemsResolve(round: Pick<Round, "itemIds">, studySet: Pick<VerifiedStudySet, "concepts">): boolean {
   const ids = new Set(studySet.concepts.flatMap((c) => [...c.flashcards, ...c.quizQuestions].map((item) => item.id)));
@@ -75,17 +88,18 @@ export function resumable(
 /**
  * True when the Round can show Resultat (Story 2.4): it belongs to `noteHash`, is `complete`, every Item
  * is still in the Study Set it was composed from, and it has at least one Quiz Question. A Round without
- * Quiz Questions has no Resultat (its last mark returns to Notatoversikt).
+ * Quiz Questions has no Resultat (its last mark returns to Notatoversikt). Story 3.3: a Round with its own
+ * copy of its Quiz Questions skips the Item check (the set may have been replaced under the same key).
  */
 export function resultReady(
-  round: Pick<Round, "noteHash" | "status" | "itemIds">,
+  round: Pick<Round, "noteHash" | "status" | "itemIds" | "quizQuestions">,
   noteHash: string,
   studySet: Pick<VerifiedStudySet, "concepts">,
 ): boolean {
   return (
     round.noteHash === noteHash &&
     round.status === "complete" &&
-    itemsResolve(round, studySet) &&
+    (round.quizQuestions !== undefined || itemsResolve(round, studySet)) &&
     roundQuizQuestions(round, studySet).length > 0
   );
 }

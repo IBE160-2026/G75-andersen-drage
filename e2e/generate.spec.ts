@@ -3,11 +3,12 @@
 // double submit and reload mid-generation (FR-10, FR-24, NFR-8). The test stack is keyless, so /api/status and
 // /api/study-set are stubbed here; nothing reaches the provider. The 90 s timeout, abort and the
 // single-flight map are covered by Vitest (web/api/studySet.test.ts).
+// Story 3.3: a known Note supplied again opens from the cache with no request (FR-4, AD-9, AD-21).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { seedConsent } from "./seed";
+import { readStore, seedConsent } from "./seed";
 
 const FIXTURE = "nb-smidig-scrum.md";
 const TITLE = "nb-smidig-scrum";
@@ -586,4 +587,169 @@ test("status not answered yet, no key: the gate waits, then err.noKey inline at 
   await expect(alert(page)).toContainText(`Feil: ${MSG.noKey}`);
   await expect(alert(page)).toBeFocused();
   expect(studySetRequests).toHaveLength(0);
+});
+
+test.describe("Story 3.3", () => {
+  const RENAMED = "omdøpt kopi.md";
+  const keyFor = (noteHash: string, promptVersion: string) => `${noteHash}:${promptVersion}:${MODEL}`;
+  const chips = (page: Page, state: string) => page.locator(`main [data-state="${state}"]`);
+  const overviewUrl = (noteHash: string) => new RegExp(`/notat/${noteHash}$`);
+
+  /** /api/status with a prompt version that can change between page loads. */
+  async function stubStatusVersion(page: Page, version: { current: string }) {
+    await page.route("**/api/status", (route) =>
+      route.fulfill({ json: { keyConfigured: true, model: MODEL, provider: "OpenRouter", promptVersion: version.current } }),
+    );
+  }
+
+  async function uploadAs(page: Page, name: string) {
+    await input(page).setInputFiles({
+      name,
+      buffer: readFileSync(join(__dirname, "..", "reference-notes", FIXTURE)),
+      mimeType: "application/octet-stream",
+    });
+  }
+
+  /** One generation at `version.current` → Notatoversikt; returns the Note Hash. */
+  async function generateOnce(page: Page, version: { current: string }) {
+    await gotoStartWithStatus(page);
+    await upload(page);
+    await expect(page).toHaveURL(/\/notat\/[0-9a-f]{64}$/);
+    await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+    expect(studySetRequests).toHaveLength(1);
+    const { noteHash } = studySetRequests[0];
+    const [note] = await readStore(page, "notes");
+    expect(note.currentCacheKey).toBe(keyFor(noteHash, version.current));
+    return noteHash;
+  }
+
+  /** Puts rows straight into one IndexedDB store of `torsa`. */
+  function putRows(page: Page, store: "notes" | "conceptProgress", rows: Record<string, unknown>[]) {
+    return page.evaluate(
+      async ([store, rows]) => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const req = indexedDB.open("torsa", 1);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(store, "readwrite");
+          for (const row of rows) tx.objectStore(store).put(row);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      },
+      [store, rows] as const,
+    );
+  }
+
+  const progressRow = (noteHash: string, keyConceptId: string, state: string) => ({
+    schemaVersion: 1,
+    noteHash,
+    keyConceptId,
+    state,
+    lastShownAt: "2026-11-25T10:00:00.000Z",
+    lastUsedQuizQuestionId: null,
+  });
+
+  /** 'Dine notater', once the stubbed /api/status has answered and the list read has settled. */
+  async function gotoNotes(page: Page, h1: string) {
+    const status = page.waitForResponse("**/api/status");
+    await page.goto("/");
+    await status;
+    await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeFocused();
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await seedConsent(page, "accepted");
+  });
+
+  test("hit under a new file name: Notatoversikt with its Mastery chips, 0 new requests", async ({ page }) => {
+    const version = { current: PROMPT_VERSION };
+    await stubStatusVersion(page, version);
+    await stubStudySet(page, (body, route) => route.fulfill({ json: studySetFor(body.passages) }));
+    const noteHash = await generateOnce(page, version);
+    await putRows(page, "conceptProgress", [progressRow(noteHash, "k-begrep-1", "known"), progressRow(noteHash, "k-begrep-2", "shaky")]);
+
+    await gotoNotes(page, "Dine notater");
+    await uploadAs(page, RENAMED);
+    await expect(page).toHaveURL(overviewUrl(noteHash));
+    await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+    await expect(chips(page, "known")).toHaveCount(1);
+    await expect(chips(page, "shaky")).toHaveCount(1);
+    expect(studySetRequests).toHaveLength(1);
+    // Nothing else changed: the stored title is kept, one Note, one set.
+    const [note] = await readStore(page, "notes");
+    expect(note).toMatchObject({ title: TITLE, currentCacheKey: keyFor(noteHash, PROMPT_VERSION), archived: false });
+    expect(await readStore(page, "studySets")).toHaveLength(1);
+  });
+
+  test("key changed: one POST; progress kept for surviving concepts, the rest pruned; the new currentCacheKey", async ({ page }) => {
+    const version = { current: "1" };
+    await stubStatusVersion(page, version);
+    await stubStudySet(page, (body, route) => route.fulfill({ json: { ...studySetFor(body.passages), promptVersion: version.current } }));
+    const noteHash = await generateOnce(page, version);
+    await putRows(page, "conceptProgress", [progressRow(noteHash, "k-begrep-1", "known"), progressRow(noteHash, "k-borte", "shaky")]);
+
+    version.current = PROMPT_VERSION;
+    await gotoNotes(page, "Dine notater");
+    await uploadAs(page, RENAMED);
+    await expect(page).toHaveURL(overviewUrl(noteHash));
+    await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+    expect(studySetRequests).toHaveLength(2);
+    const [note] = await readStore(page, "notes");
+    expect(note.currentCacheKey).toBe(keyFor(noteHash, PROMPT_VERSION));
+    expect((await readStore(page, "studySets")).map((s) => s.cacheKey)).toEqual([keyFor(noteHash, PROMPT_VERSION)]);
+    const progress = await readStore(page, "conceptProgress");
+    expect(progress.map((p) => [p.keyConceptId, p.state])).toEqual([["k-begrep-1", "known"]]);
+    await expect(chips(page, "known")).toHaveCount(1);
+  });
+
+  test("archived: re-supplying the Note lists it again with its progress, and no request", async ({ page }) => {
+    const version = { current: PROMPT_VERSION };
+    await stubStatusVersion(page, version);
+    await stubStudySet(page, (body, route) => route.fulfill({ json: studySetFor(body.passages) }));
+    const noteHash = await generateOnce(page, version);
+    const [stored] = await readStore(page, "notes");
+    await putRows(page, "notes", [{ ...stored, archived: true }]);
+    await putRows(page, "conceptProgress", [progressRow(noteHash, "k-begrep-1", "known")]);
+
+    await gotoNotes(page, MSG.startH1);
+    await uploadAs(page, RENAMED);
+    await expect(page).toHaveURL(overviewUrl(noteHash));
+    await expect(chips(page, "known")).toHaveCount(1);
+    expect(studySetRequests).toHaveLength(1);
+    const [note] = await readStore(page, "notes");
+    expect(note.archived).toBe(false);
+
+    await gotoNotes(page, "Dine notater");
+    await expect(page.locator("main ul > li").getByRole("link", { name: TITLE })).toBeVisible();
+  });
+
+  test("'Prøv igjen' never uses the cache: key changed, POST 500 keeps the old records; the retry POSTs again", async ({ page }) => {
+    const version = { current: "1" };
+    await stubStatusVersion(page, version);
+    let calls = 0;
+    await stubStudySet(page, async (body, route) => {
+      if (++calls === 2) return route.fulfill({ status: 500, json: { code: "err.generation" } });
+      await route.fulfill({ json: { ...studySetFor(body.passages), promptVersion: version.current } });
+    });
+    const noteHash = await generateOnce(page, version);
+    const before = { notes: await readStore(page, "notes"), studySets: await readStore(page, "studySets") };
+
+    version.current = PROMPT_VERSION;
+    await gotoNotes(page, "Dine notater");
+    await uploadAs(page, RENAMED);
+    await expectFailureView(page, MSG.generation, true);
+    expect(studySetRequests).toHaveLength(2);
+    expect({ notes: await readStore(page, "notes"), studySets: await readStore(page, "studySets") }).toEqual(before);
+
+    await page.getByRole("button", { name: MSG.retry }).click();
+    await expect(page).toHaveURL(overviewUrl(noteHash));
+    await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+    expect(studySetRequests).toHaveLength(3);
+    const [note] = await readStore(page, "notes");
+    expect(note.currentCacheKey).toBe(keyFor(noteHash, PROMPT_VERSION));
+  });
 });

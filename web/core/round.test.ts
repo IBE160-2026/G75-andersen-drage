@@ -161,6 +161,19 @@ describe("composeRound: Items", () => {
     expect(compose(concepts, rows).round.itemIds).toEqual(["k-2.fc1", "k-1.fc1", "k-1.fc2", "k-2.qq1", "k-1.qq1"]);
   });
 
+  it("Story 3.3 (F1): a copy of the Round's Quiz Questions, in Round order, equal to the set's and not shared", () => {
+    const concepts = [concept(1, { quiz: 2 }), concept(2, { quiz: 1 })];
+    const { round } = compose(concepts, { "k-2": { state: "shaky" }, "k-1": { state: "new", lastUsedQuizQuestionId: "k-1.qq1" } });
+    const questionIds = round.itemIds.filter((id) => id.includes(".qq"));
+    expect(round.quizQuestions?.map((q) => q.id)).toEqual(questionIds);
+    expect(round.quizQuestions).toEqual([concepts[1].quizQuestions[0], concepts[0].quizQuestions[1]]);
+    expect(round.quizQuestions?.[0].options).not.toBe(concepts[1].quizQuestions[0].options);
+  });
+
+  it("Story 3.3: no Quiz Questions → an empty copy", () => {
+    expect(compose([concept(1, { quiz: 0 })]).round.quizQuestions).toEqual([]);
+  });
+
   it("rotation: qq1, qq2 with last used qq2 → qq1 (wraps)", () => {
     const { round, usedQuizQuestionIds } = compose([concept(1, { quiz: 2 })], {
       "k-1": { state: "shaky", lastUsedQuizQuestionId: "k-1.qq2" },

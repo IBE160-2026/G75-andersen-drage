@@ -4,22 +4,43 @@
 // start.empty state and no h2. Nothing renders before the read settles. Storage and the settings are stubbed.
 // Story 3.2: the row meta adds the Readiness Score and the gap note (only when > 0); without a readable
 // Study Set, or with zero eligible concepts, the meta is the label alone.
+// Story 3.3: a supplied file is looked up before the gate; a hit pushes Notatoversikt with no Genererer.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { canSend } from "../core/gate";
 import { t } from "../i18n/messages";
 import type { NoteListEntry, NoteRecord, StorageResult } from "../storage/db";
 
 const listNotes = vi.fn<() => Promise<StorageResult<NoteListEntry[]>>>();
-const settings: { consent: "accepted"; demoMode?: boolean } = { consent: "accepted" };
+const reopenStoredNote = vi.fn<(noteKey: string, cacheKey: string | null) => Promise<StorageResult<boolean>>>();
+const settings: { consent: "accepted" | "declined"; demoMode?: boolean } = { consent: "accepted" };
+const STATUS = { keyConfigured: true, model: "m", provider: "OpenRouter", promptVersion: "2" };
+const waitForStatus = vi.fn<() => Promise<typeof STATUS | null>>();
+/** `useAppSettings().status`: null until /api/status has answered. */
+let appStatus: typeof STATUS | null = null;
+const push = vi.fn();
+const currentSendMode = vi.fn<() => "live" | "demo">();
+const checkSendGate = vi.fn();
+const extractInWorker = vi.fn();
 
-vi.mock("../storage/db", () => ({ listNotes: () => listNotes() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("../storage/db", () => ({
+  listNotes: () => listNotes(),
+  reopenStoredNote: (noteKey: string, cacheKey: string | null) => reopenStoredNote(noteKey, cacheKey),
+}));
+// The gate reads the stubbed `settings` (as api/studySet reads the stored ones): real Consent, real canSend.
+vi.mock("../api/studySet", () => ({
+  currentSendMode: () => currentSendMode(),
+  gateNeedsStatus: () => currentSendMode() === "live" && settings.consent === "accepted",
+  checkSendGate: (status: typeof STATUS | null) => checkSendGate(status),
+}));
 vi.mock("../components/AppSettings/AppSettings", () => ({
   DEMO_PATH: "/demo",
-  useAppSettings: () => ({ settings, waitForStatus: vi.fn(), provider: "OpenRouter", openConsent: vi.fn() }),
+  useAppSettings: () => ({ settings, status: appStatus, waitForStatus, provider: "OpenRouter", openConsent: vi.fn() }),
 }));
-vi.mock("../extract/client", () => ({ checkFile: vi.fn(), extractInWorker: vi.fn() }));
-vi.mock("../components/Generating/Generating", () => ({ Generating: () => null }));
+vi.mock("../extract/client", () => ({ checkFile: () => null, extractInWorker: (file: File) => extractInWorker(file) }));
+vi.mock("../components/Generating/Generating", () => ({ Generating: () => <p id="generating-stub" /> }));
 
 const { default: StartPage } = await import("./page");
 
@@ -53,6 +74,8 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   delete settings.demoMode;
+  settings.consent = "accepted";
+  appStatus = null;
 });
 
 afterEach(() => {
@@ -171,5 +194,99 @@ describe("Note row Readiness (Story 3.2)", () => {
     expect(rows()[0].querySelector("strong")?.textContent).toBe("50 %");
     // Still one Tab stop per row: the score is text.
     expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === 1)).toBe(true);
+  });
+});
+
+describe("cache lookup on a supplied file (Story 3.3)", () => {
+  const H = HASH("f");
+  const extracted = {
+    ok: true,
+    noteHash: H,
+    note: { fileName: "nytt-navn.md", wordCount: 200, passages: [{ id: "p1", text: "x" }], encodingFallback: false, normalizationVersion: 1 },
+  };
+
+  beforeEach(() => {
+    push.mockReset();
+    reopenStoredNote.mockReset();
+    waitForStatus.mockReset().mockResolvedValue(STATUS);
+    currentSendMode.mockReset().mockReturnValue("live");
+    checkSendGate.mockReset().mockImplementation((status: typeof STATUS | null) => canSend(settings, status, currentSendMode()));
+    extractInWorker.mockReset().mockResolvedValue(extracted);
+  });
+
+  async function supply() {
+    await render({ ok: true, value: [] });
+    const input = container.querySelector<HTMLInputElement>("input[type=file]")!;
+    Object.defineProperty(input, "files", { configurable: true, value: [new File(["x"], "nytt-navn.md")] });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+  const generating = () => container.querySelector("#generating-stub");
+
+  it("live hit: looks up the status's cache key and pushes Notatoversikt; no gate, no Genererer, the drop zone stays busy", async () => {
+    reopenStoredNote.mockResolvedValue({ ok: true, value: true });
+    await supply();
+    expect(reopenStoredNote).toHaveBeenCalledWith(H, `${H}:2:m`);
+    expect(push).toHaveBeenCalledWith(`/notat/${H}`);
+    expect(checkSendGate).not.toHaveBeenCalled();
+    expect(generating()).toBeNull();
+    expect(container.querySelector("input[type=file]")?.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("Consent declined + hit (status already answered): opens without waiting for the status (nothing is sent)", async () => {
+    settings.consent = "declined";
+    appStatus = STATUS;
+    reopenStoredNote.mockResolvedValue({ ok: true, value: true });
+    await supply();
+    expect(waitForStatus).not.toHaveBeenCalled();
+    expect(reopenStoredNote).toHaveBeenCalledWith(H, `${H}:2:m`);
+    expect(push).toHaveBeenCalledWith(`/notat/${H}`);
+    expect(container.querySelector("[role=alert]")).toBeNull();
+  });
+
+  it("Consent declined, status not answered yet: no wait, no lookup, consent.declined at once, no push", async () => {
+    settings.consent = "declined";
+    waitForStatus.mockReturnValue(new Promise(() => {}));
+    await supply();
+    expect(waitForStatus).not.toHaveBeenCalled();
+    expect(reopenStoredNote).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(checkSendGate).toHaveReturnedWith({ ok: false, code: "consent.declined" });
+    expect(container.querySelector("#note-file-error")).not.toBeNull();
+    expect(generating()).toBeNull();
+  });
+
+  it("miss: the gate with the same status, then Genererer", async () => {
+    reopenStoredNote.mockResolvedValue({ ok: true, value: false });
+    await supply();
+    expect(checkSendGate).toHaveBeenCalledWith(STATUS);
+    expect(push).not.toHaveBeenCalled();
+    expect(generating()).not.toBeNull();
+  });
+
+  it("a storage failure in the lookup counts as a miss", async () => {
+    reopenStoredNote.mockResolvedValue({ ok: false, code: "err.generation" });
+    await supply();
+    expect(push).not.toHaveBeenCalled();
+    expect(generating()).not.toBeNull();
+  });
+
+  it("null status: no lookup; the gate decides as today", async () => {
+    waitForStatus.mockResolvedValue(null);
+    await supply();
+    expect(reopenStoredNote).not.toHaveBeenCalled();
+    expect(checkSendGate).toHaveBeenCalledWith(null);
+    expect(container.querySelector("#note-file-error")?.textContent).toContain(t("err.noKey"));
+    expect(generating()).toBeNull();
+  });
+
+  it("Demo Mode: the demo: key with any cache key, without waiting for the status", async () => {
+    currentSendMode.mockReturnValue("demo");
+    reopenStoredNote.mockResolvedValue({ ok: true, value: true });
+    await supply();
+    expect(waitForStatus).not.toHaveBeenCalled();
+    expect(reopenStoredNote).toHaveBeenCalledWith(`demo:${H}`, null);
+    expect(push).toHaveBeenCalledWith(`/notat/demo:${H}`);
   });
 });

@@ -8,10 +8,13 @@ import { Button } from "../../components/Button/Button";
 import { ErrorMessage } from "../../components/ErrorMessage/ErrorMessage";
 import { Generating } from "../../components/Generating/Generating";
 import { Screen, ScreenHeading } from "../../components/Screen/Screen";
+import { lookupKey } from "../../core/ids";
+import { notePath } from "../../core/routes";
 import type { ExtractedNote } from "../../core/types";
 import { checkFile, extractInWorker } from "../../extract/client";
 import type { ExtractErrorKey } from "../../extract/text";
 import { format, t } from "../../i18n/messages";
+import { reopenStoredNote } from "../../storage/db";
 import styles from "./page.module.css";
 
 const ERROR_ID = "demo-error";
@@ -25,6 +28,8 @@ const number = new Intl.NumberFormat("nb-NO");
 // Picking one runs the upload pipeline (checkFile → extractInWorker), turns Demo Mode on, then Genererer
 // (requestStudySet → verifyStudySet → saveGeneratedNote under `demo:` keys) → Notatoversikt.
 // The browser never decides which Note Hashes are samples: the Proxy answers 404 for anything else.
+// Story 3.3 (FR-4): a sample already stored as `demo:{noteHash}` (any cache key) opens Notatoversikt
+// with no request instead, and is un-archived; the list stays busy until the route changes.
 export default function DemoPage() {
   const router = useRouter();
   const { setDemoMode } = useAppSettings();
@@ -61,14 +66,22 @@ export default function DemoPage() {
     const loaded = await fetchSampleFile(sample);
     const problem = loaded.ok ? checkFile(loaded.file) : loaded.code;
     const result = loaded.ok && !problem ? await extractInWorker(loaded.file) : null;
-    setBusy(false);
     if (!result || !result.ok) {
+      setBusy(false);
       busyRef.current = false;
       fail(result ? result.error : (problem ?? "err.unreadable"));
       return;
     }
     const { note } = result;
     setDemoMode(true);
+    const key = lookupKey(result.noteHash, "demo", null)!;
+    const hit = await reopenStoredNote(key.noteKey, key.cacheKey);
+    if (hit.ok && hit.value) {
+      // busyRef and busy stay set: Demovelger unmounts on the route change.
+      router.push(notePath(key.noteKey));
+      return;
+    }
+    setBusy(false);
     // busyRef stays set: the list is gone while Genererer shows.
     setGenerating({
       meta: format("note.meta", {
