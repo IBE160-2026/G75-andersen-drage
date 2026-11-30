@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { uuidFromBytes } from "../../core/ids";
 import { composeRound } from "../../core/round";
 import { roundPath } from "../../core/routes";
-import { readConceptProgress, startRound, type NoteRecord, type StudySetRecord } from "../../storage/db";
+import { readConceptProgress, readNote, readStudySet, startRound, type NoteRecord, type StudySetRecord } from "../../storage/db";
 
 /** `crypto.randomUUID()`, which exists only in a secure context; elsewhere a v4 UUID from getRandomValues. */
 function newRoundId(): string {
@@ -19,6 +19,9 @@ function newRoundId(): string {
  * and time from here) from `studySet`, stores it in one transaction (`startRound` numbers it n + 1) and
  * opens the Round screen. While it runs `pending` is true and a second press is ignored; on a failure
  * `pending` clears and `failed` is set, and a new `start` retries. Never throws.
+ * Story 3.5 (F2a): it composes from the Note's current Study Set. It reads the Note and, when another tab
+ * has replaced the set (`currentCacheKey` ≠ `studySet.cacheKey`), reads that set instead; `startRound`
+ * re-checks the key in its transaction. A missing Note or set is a failure.
  */
 export function useStartRound(
   note: Pick<NoteRecord, "noteHash">,
@@ -53,15 +56,23 @@ export function useStartRound(
   /** The new Round's ID, or null when it could not be stored. Never throws. */
   async function begin(): Promise<string | null> {
     try {
+      const stored = await readNote(note.noteHash);
+      if (!stored.ok) return null;
+      let current: Pick<StudySetRecord, "cacheKey" | "concepts"> = studySet;
+      if (stored.value.currentCacheKey !== studySet.cacheKey) {
+        const replaced = await readStudySet(stored.value.currentCacheKey);
+        if (!replaced.ok) return null;
+        current = replaced.value;
+      }
       const progress = await readConceptProgress(note.noteHash);
       if (!progress.ok) return null;
       const composition = composeRound({
         roundId: newRoundId(),
         noteHash: note.noteHash,
-        cacheKey: studySet.cacheKey,
+        cacheKey: current.cacheKey,
         now: new Date().toISOString(),
         random: Math.random,
-        concepts: studySet.concepts,
+        concepts: current.concepts,
         progress: progress.value,
       });
       if (!composition) return null;

@@ -2,14 +2,19 @@
 // Story 2.4: Notatoversikt's Mastery chips from conceptProgress: the stored state for covered concepts,
 // 'ny' without a row (or when the read failed, which the page passes as no rows), and the not-covered
 // text unchanged. D-25: the start block comes before the summary. Storage and the router are stubbed.
+// Story 3.5: the interrupted Round banner replaces the start block under the score; a stale Round shows none.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "../../i18n/messages";
-import type { ConceptProgressRecord, NoteRecord, StudySetRecord } from "../../storage/db";
+import type { ConceptProgressRecord, NoteRecord, RoundRecord, StudySetRecord } from "../../storage/db";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("../../storage/db", () => ({ readConceptProgress: vi.fn(), startRound: vi.fn() }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const readNote = vi.fn();
+const readConceptProgress = vi.fn();
+const startRound = vi.fn();
+vi.mock("../../storage/db", () => ({ readNote, readStudySet: vi.fn(), readConceptProgress, startRound }));
 
 const { NoteOverview } = await import("./NoteOverview");
 
@@ -70,8 +75,12 @@ afterEach(() => {
   container.remove();
 });
 
-function render(progress: ConceptProgressRecord[], studySet: StudySetRecord = SET) {
-  act(() => root.render(<NoteOverview note={NOTE} studySet={studySet} progress={progress} wide onRetry={() => {}} />));
+function render(progress: ConceptProgressRecord[], studySet: StudySetRecord = SET, interrupted: RoundRecord | null = null) {
+  act(() =>
+    root.render(
+      <NoteOverview note={NOTE} studySet={studySet} progress={progress} wide onRetry={() => {}} interrupted={interrupted} />,
+    ),
+  );
 }
 
 /** Each concept's name and what follows it: the chip text, or the not-covered text. */
@@ -148,5 +157,81 @@ describe("NoteOverview Readiness Score (Story 3.2)", () => {
     expect(container.textContent).not.toContain("Klar for eksamen");
     expect(container.textContent).not.toContain("begreper uten verifiserte elementer");
     expect(container.querySelector("#no-concepts-error")).not.toBeNull();
+  });
+});
+
+const T = "2026-11-30T10:00:00.000Z";
+const INTERRUPTED: RoundRecord = {
+  schemaVersion: 1,
+  roundId: "r-1",
+  noteHash: "h",
+  cacheKey: "h:2:m",
+  number: 1,
+  review: false,
+  conceptIds: ["k-a", "k-b", "k-c", "k-d"],
+  itemIds: ["k-a.fc1", "k-b.fc1", "k-c.fc1", "k-d.fc1"],
+  optionOrder: {},
+  answers: [
+    { itemId: "k-a.fc1", knew: true, answeredAt: T },
+    { itemId: "k-b.fc1", knew: false, answeredAt: T },
+  ],
+  status: "active",
+  startedAt: T,
+  completedAt: null,
+};
+
+describe("NoteOverview interrupted Round banner (Story 3.5)", () => {
+  const region = () => container.querySelector('[role="region"]');
+  const startButton = () => [...container.querySelectorAll("button")].find((b) => b.textContent === t("overview.start"));
+
+  it("takes the start block's slot right under the score; 'Start runde' and its hint are not rendered", () => {
+    render([], SET, INTERRUPTED);
+    expect(region()?.getAttribute("aria-label")).toBe(t("banner.label"));
+    expect(region()?.textContent).toContain("Du har en uferdig runde (2 av 4 besvart).");
+    const panel = region()?.parentElement;
+    expect(panel?.firstElementChild?.textContent?.startsWith("Klar for eksamen")).toBe(true);
+    expect(panel?.children[1]).toBe(region());
+    expect(startButton()).toBeUndefined();
+    expect(container.querySelector("#start-hint")).toBeNull();
+    expect(precedes(region(), container.querySelector("#overview-summary"))).toBe(true);
+  });
+
+  it("'Fortsett' opens the Round URL", () => {
+    render([], SET, INTERRUPTED);
+    push.mockReset();
+    act(() => region()!.querySelector("button")!.click());
+    expect(push).toHaveBeenCalledWith("/notat/h/runde/r-1");
+  });
+
+  it("a stale Round (an Item not in the shown set, or another key) shows no banner; 'Start runde' shows", () => {
+    render([], SET, { ...INTERRUPTED, itemIds: [...INTERRUPTED.itemIds, "k-z.fc1"] });
+    expect(region()).toBeNull();
+    expect(startButton()).toBeDefined();
+    render([], SET, { ...INTERRUPTED, cacheKey: "h:1:m" });
+    expect(region()).toBeNull();
+  });
+
+  it("'Ny runde' fails: err.generation inside the region, described by 'Ny runde', which works again", async () => {
+    push.mockReset();
+    readNote.mockResolvedValue({ ok: true, value: NOTE });
+    readConceptProgress.mockResolvedValue({ ok: true, value: [] });
+    startRound.mockResolvedValue({ ok: false, code: "err.generation" });
+    render([], SET, INTERRUPTED);
+    const next = [...region()!.querySelectorAll("button")].find((b) => b.textContent === t("result.next"))!;
+    await act(async () => next.click());
+    expect(startRound).toHaveBeenCalledTimes(1);
+    const alert = region()!.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain(t("err.generation"));
+    expect(next.getAttribute("aria-describedby")).toBe("banner-error");
+    expect(next.hasAttribute("aria-disabled")).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("no banner for a Round with 0 answers, or one no longer active", () => {
+    render([], SET, { ...INTERRUPTED, answers: [] });
+    expect(region()).toBeNull();
+    render([], SET, { ...INTERRUPTED, status: "abandoned" });
+    expect(region()).toBeNull();
+    expect(startButton()).toBeDefined();
   });
 });

@@ -8,24 +8,35 @@ import { useNoteSession } from "../../../components/NoteSession/NoteSession";
 import { useWide } from "../../../components/StudyLayout/StudyLayout";
 import { bareNoteHash } from "../../../core/ids";
 import { extractedFromNote } from "../../../core/overview";
+import { resumable } from "../../../core/roundItems";
 import { notePath } from "../../../core/routes";
 import { format } from "../../../i18n/messages";
 import {
   readConceptProgress,
+  readInterruptedRound,
   readNote,
   readStudySet,
   type ConceptProgressRecord,
   type NoteRecord,
+  type RoundRecord,
   type StudySetRecord,
 } from "../../../storage/db";
 import { decodeParam, NoteMissing } from "../shared";
 
-type Records = { note: NoteRecord; studySet: StudySetRecord; progress: ConceptProgressRecord[] };
+type Records = {
+  note: NoteRecord;
+  studySet: StudySetRecord;
+  progress: ConceptProgressRecord[];
+  /** Story 3.5: the interrupted Round whose Items all resolve in `studySet`, or null. */
+  interrupted: RoundRecord | null;
+};
 type State = { kind: "loading" } | ({ kind: "found" } & Records) | { kind: "missing" };
 
 /**
  * Both validated records, or null if either is missing or invalid, plus the Note's progress rows for the
  * Mastery chips (Story 2.4). A failed progress read is never an error: every chip then reads 'ny'.
+ * Story 3.5: also the Note's interrupted Round, kept only when it is on the shown set's key and its Items all resolve in it (a
+ * stale Round shows no banner); a failed read is no banner, never an error.
  */
 async function loadRecords(noteHash: string): Promise<Records | null> {
   const note = await readNote(noteHash);
@@ -33,7 +44,10 @@ async function loadRecords(noteHash: string): Promise<Records | null> {
   const studySet = await readStudySet(note.value.currentCacheKey);
   if (!studySet.ok) return null;
   const progress = await readConceptProgress(noteHash).catch(() => null);
-  return { note: note.value, studySet: studySet.value, progress: progress?.ok ? progress.value : [] };
+  const round = await readInterruptedRound(noteHash).catch(() => null);
+  const stored = round?.ok ? round.value : null;
+  const interrupted = stored && resumable(stored, studySet.value) ? stored : null;
+  return { note: note.value, studySet: studySet.value, progress: progress?.ok ? progress.value : [], interrupted };
 }
 
 const number = new Intl.NumberFormat("nb-NO");
@@ -106,6 +120,7 @@ export default function NoteOverviewPage() {
       progress={state.progress}
       wide={wide}
       onRetry={() => setRegenerating(true)}
+      interrupted={state.interrupted}
     />
   );
 }

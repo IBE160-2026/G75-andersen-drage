@@ -158,6 +158,7 @@ The UI strings for every state. **Status:** all strings are drafts by Claude in 
 | readiness.gapOne | Gap note, singular *(approved)* | "1 begrep uten verifiserte elementer" |
 | overview.start | Notatoversikt *(approved)* (2026-11-25) | 'Start runde' · hint "Usikre begreper kommer først." |
 | banner.interrupted | Notatoversikt *(approved)* (2026-11-25) | "Du har en uferdig runde ({n} av {m} besvart)." · 'Fortsett' / 'Ny runde' |
+| banner.label / banner.continue | Banner region name (AT) / its primary button *(implementation keys, D-29)* (2026-11-30) | "Uferdig runde" / 'Fortsett'; 'Ny runde' is `result.next` |
 | **Round** | | |
 | round.review | All concepts known *(approved)* (2026-11-25) | "Du kan alle nøkkelbegrepene. Dette er en repetisjonsrunde." |
 | card.reveal / marks | Flashcard *(approved)* (2026-11-25) | 'Snu kortet' · 'Kunne det ikke' · 'Kunne det' |

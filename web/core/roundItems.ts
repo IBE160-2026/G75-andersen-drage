@@ -57,6 +57,22 @@ export function itemsResolve(round: Pick<Round, "itemIds">, studySet: Pick<Verif
 }
 
 /**
+ * Story 3.5 (FR-15): true when the Round can be offered for resume from `studySet` (the banner): it is
+ * `active`, has ≥ 1 answer, was composed from this set's key and every Item still resolves in it.
+ */
+export function resumable(
+  round: Pick<Round, "cacheKey" | "status" | "itemIds" | "answers">,
+  studySet: Pick<VerifiedStudySet, "cacheKey" | "concepts">,
+): boolean {
+  return (
+    round.status === "active" &&
+    round.answers.length > 0 &&
+    round.cacheKey === studySet.cacheKey &&
+    itemsResolve(round, studySet)
+  );
+}
+
+/**
  * True when the Round can show Resultat (Story 2.4): it belongs to `noteHash`, is `complete`, every Item
  * is still in the Study Set it was composed from, and it has at least one Quiz Question. A Round without
  * Quiz Questions has no Resultat (its last mark returns to Notatoversikt).

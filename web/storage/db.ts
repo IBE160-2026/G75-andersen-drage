@@ -309,18 +309,41 @@ function validRows(rows: unknown[]): ConceptProgressRecord[] {
 }
 
 /**
+ * Story 3.5 (FR-15): the Note's interrupted Round: its valid `active` Round with ≥ 1 answer, the newest
+ * `startedAt` when there are several; null when there is none. An invalid row is skipped. Whether its Items
+ * still resolve in the shown Study Set is the caller's check (`core/roundItems` › `itemsResolve`).
+ */
+export function readInterruptedRound(noteHash: string): Promise<StorageResult<RoundRecord | null>> {
+  return withDb(async (db) => {
+    const rows = await db.getAllFromIndex("rounds", "noteHash", noteHash);
+    let newest: RoundRecord | null = null;
+    for (const row of rows) {
+      const parsed = RoundRecordSchema.safeParse(row);
+      if (!parsed.success || parsed.data.status !== "active" || parsed.data.answers.length === 0) continue;
+      if (!newest || parsed.data.startedAt > newest.startedAt) newest = parsed.data;
+    }
+    return { ok: true, value: newest };
+  });
+}
+
+/**
  * Story 2.1 (AD-21): stores a composed Round in one `readwrite` transaction. Every eligible concept
  * without a valid row gets one as `new`; each included concept (`round.conceptIds`) gets `lastShownAt` =
  * `startedAt` and, when it has a Quiz Question (`usedQuizQuestionIds`), `lastUsedQuizQuestionId`. The Round's `number` is the Note's Round count + 1,
  * and any other `active` Round of the Note becomes `abandoned`. If any write fails, nothing is written.
+ * Story 3.5 (F2a): the Note's `currentCacheKey` must equal `round.cacheKey` inside the same transaction
+ * (another tab may have replaced the Study Set); otherwise, or with a missing or invalid Note, nothing is
+ * written and the start fails.
  */
 export function startRound(composition: RoundComposition): Promise<StorageResult<RoundRecord>> {
   const { round, eligibleConceptIds, usedQuizQuestionIds } = composition;
   return withDb(async (db) => {
-    const tx = db.transaction(["conceptProgress", "rounds"], "readwrite");
+    const tx = db.transaction(["notes", "conceptProgress", "rounds"], "readwrite");
     const done = tx.done;
     const writes: Promise<unknown>[] = [];
     try {
+      const note = NoteRecordSchema.safeParse(await tx.objectStore("notes").get(round.noteHash));
+      if (!note.success || note.data.currentCacheKey !== round.cacheKey) throw new Error("cacheKey");
       const progressStore = tx.objectStore("conceptProgress");
       const roundStore = tx.objectStore("rounds");
       const [rows, noteRounds] = await Promise.all([

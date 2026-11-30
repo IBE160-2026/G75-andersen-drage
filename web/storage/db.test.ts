@@ -1,6 +1,7 @@
 // Story 1.9: IndexedDB records (AD-21) on fake-indexeddb. A fresh factory per test. Story 2.1: Round start.
 // Story 2.2: Flashcard marks. Story 2.3: Quiz answers. Story 2.5: consecutive Rounds.
 // Story 3.1: listNotes and the completing answer's lastPractisedAt. Story 3.2: listNotes entries.
+// Story 3.5: readInterruptedRound and startRound's cache key check (F2a).
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +13,7 @@ import {
   listNotes,
   openDb,
   readConceptProgress,
+  readInterruptedRound,
   readNote,
   readRound,
   readStudySet,
@@ -192,7 +194,20 @@ const CONCEPTS = [
 }));
 const ALL_CONCEPTS = [...CONCEPTS, { id: "k-x", name: "x", centralityRank: 4, covered: false, flashcards: [], quizQuestions: [] }];
 
+/** Story 3.5 (F2a): `startRound` needs the Note on the Round's cache key; stores one when none is stored. */
+async function ensureNote(noteHash: string) {
+  const db = await openDb();
+  try {
+    if (!(await db.get("notes", noteHash))) {
+      await db.put("notes", { ...NOTE, noteHash, currentCacheKey: `${noteHash}:2:m`, schemaVersion: 1 });
+    }
+  } finally {
+    db.close();
+  }
+}
+
 async function compose(roundId: string, now: string, noteHash = DEMO_HASH): Promise<RoundComposition> {
+  await ensureNote(noteHash);
   const progress = await readConceptProgress(noteHash);
   if (!progress.ok) throw new Error("read failed");
   return composeRound({
@@ -316,6 +331,103 @@ describe("startRound", () => {
     expect(await startRound(composition)).toEqual({ ok: false, code: "err.generation" });
     expect(await readRound("r-1")).toEqual({ ok: false, code: "err.generation" });
     expect(await readConceptProgress(DEMO_HASH)).toEqual({ ok: false, code: "err.generation" });
+  });
+});
+
+describe("startRound cache key check (Story 3.5, F2a)", () => {
+  async function putNote(currentCacheKey: string) {
+    const db = await openDb();
+    await db.put("notes", { ...NOTE, noteHash: DEMO_HASH, currentCacheKey, schemaVersion: 1 });
+    db.close();
+  }
+
+  it("match: the Round is stored", async () => {
+    const composition = await compose("r-1", T1);
+    expect((await startRound(composition)).ok).toBe(true);
+  });
+
+  it("mismatch (another tab replaced the set): nothing is written, the earlier Round stays active", async () => {
+    await startRound(await compose("r-1", T1));
+    const before = await all();
+    const composition = await compose("r-2", T2);
+    await putNote(`${DEMO_HASH}:3:m`);
+    expect(await startRound(composition)).toEqual({ ok: false, code: "err.generation" });
+    expect(await all()).toEqual(before);
+  });
+
+  it("a missing or invalid Note: nothing is written", async () => {
+    const composition = await compose("r-1", T1);
+    const db = await openDb();
+    await db.delete("notes", DEMO_HASH);
+    db.close();
+    expect((await startRound(composition)).ok).toBe(false);
+    const bad = await openDb();
+    await bad.put("notes", { ...NOTE, noteHash: DEMO_HASH, currentCacheKey: composition.round.cacheKey, schemaVersion: 1, importanceLevel: "high" } as never);
+    bad.close();
+    expect((await startRound(composition)).ok).toBe(false);
+    expect(await all()).toEqual({ progress: [], rounds: [] });
+  });
+});
+
+describe("readInterruptedRound (Story 3.5)", () => {
+  const T0 = "2026-11-25T09:00:00.000Z";
+  const T3 = "2026-11-25T12:00:00.000Z";
+  function roundRow(
+    roundId: string,
+    { status = "active", answers = 1, startedAt = T1, noteHash = DEMO_HASH }: { status?: string; answers?: number; startedAt?: string; noteHash?: string } = {},
+  ) {
+    return {
+      schemaVersion: 1 as const,
+      roundId,
+      noteHash,
+      cacheKey: `${noteHash}:2:m`,
+      number: 1,
+      review: false,
+      conceptIds: ["k-a"],
+      itemIds: ["k-a.fc1", "k-a.qq1"],
+      optionOrder: { "k-a.qq1": [0, 1, 2, 3] },
+      answers: [{ itemId: "k-a.fc1", knew: true, answeredAt: startedAt }].slice(0, answers),
+      status,
+      startedAt,
+      completedAt: status === "complete" ? startedAt : null,
+    };
+  }
+  async function put(...rows: object[]) {
+    const db = await openDb();
+    for (const row of rows) await db.put("rounds", row as never);
+    db.close();
+  }
+
+  it("none stored: null", async () => {
+    expect(await readInterruptedRound(DEMO_HASH)).toEqual({ ok: true, value: null });
+  });
+
+  it("an active Round with 0 answers is not interrupted", async () => {
+    await put(roundRow("r-1", { answers: 0 }));
+    expect(await readInterruptedRound(DEMO_HASH)).toEqual({ ok: true, value: null });
+  });
+
+  it("complete and abandoned Rounds are ignored, and another Note's Round too", async () => {
+    await put(roundRow("r-1", { status: "complete" }), roundRow("r-2", { status: "abandoned" }), roundRow("r-3", { noteHash: HASH }));
+    expect(await readInterruptedRound(DEMO_HASH)).toEqual({ ok: true, value: null });
+  });
+
+  it("an active Round with an answer is returned; with several, the newest startedAt wins", async () => {
+    await put(roundRow("r-old", { startedAt: T0 }), roundRow("r-new", { startedAt: T3 }), roundRow("r-mid", { startedAt: T2 }));
+    const read = await readInterruptedRound(DEMO_HASH);
+    expect(read.ok && read.value?.roundId).toBe("r-new");
+    expect(read.ok && read.value).toEqual(roundRow("r-new", { startedAt: T3 }));
+  });
+
+  it("an invalid row is skipped", async () => {
+    await put({ ...roundRow("r-bad", { startedAt: T3 }), number: "x" }, roundRow("r-ok"));
+    const read = await readInterruptedRound(DEMO_HASH);
+    expect(read.ok && read.value?.roundId).toBe("r-ok");
+  });
+
+  it("without IndexedDB: not ok, no throw", async () => {
+    globalThis.indexedDB = undefined as unknown as IDBFactory;
+    expect(await readInterruptedRound(DEMO_HASH)).toEqual({ ok: false, code: "err.generation" });
   });
 });
 
@@ -915,8 +1027,8 @@ describe("recordQuizAnswer (Story 2.3)", () => {
   });
 
   it("saveGeneratedNote abandons an active Round with Quiz answers (the schema reads both answer kinds)", async () => {
-    const note = { ...NOTE, noteHash: DEMO_HASH };
     const set = { ...SET, cacheKey: `${DEMO_HASH}:2:m` };
+    const note = { ...NOTE, noteHash: DEMO_HASH, currentCacheKey: set.cacheKey };
     await saveGeneratedNote(note, set);
     await inQuiz();
     await recordQuizAnswer(answer("k-a.qq1", 1, "shaky"));
@@ -1104,14 +1216,14 @@ describe("lastPractisedAt on the completing answer (Story 3.1)", () => {
   const snapshot = async () => ({ ...(await all()), note: await storedNote() });
   /** A started Round of the stored demo Note; `cardsOnly` trims it to two Flashcards. */
   const started = async ({ cardsOnly = false, withNote = true } = {}) => {
-    if (withNote) await saveGeneratedNote(demoNote, demoSet);
+    await saveGeneratedNote(demoNote, demoSet);
     const saved = await startRound(await compose("r-1", T1));
     if (!saved.ok) throw new Error("start failed");
-    if (cardsOnly) {
-      const db = await openDb();
-      await db.put("rounds", { ...saved.value, itemIds: ["k-a.fc1", "k-b.fc1"], optionOrder: {} });
-      db.close();
-    }
+    const db = await openDb();
+    if (cardsOnly) await db.put("rounds", { ...saved.value, itemIds: ["k-a.fc1", "k-b.fc1"], optionOrder: {} });
+    // startRound needs the Note (Story 3.5); a test without one removes it once the Round is stored.
+    if (!withNote) await db.delete("notes", DEMO_HASH);
+    db.close();
   };
 
   it("a Flashcard-only Round: the last mark sets lastPractisedAt = answeredAt with the complete Round; earlier marks do not", async () => {
