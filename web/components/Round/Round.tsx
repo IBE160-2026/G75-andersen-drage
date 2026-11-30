@@ -1,12 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { requestSimpler } from "../../api/simpler";
+import { gateNeedsStatus } from "../../api/studySet";
+import { bareNoteHash } from "../../core/ids";
 import { updateMastery } from "../../core/mastery";
 import { contentLang } from "../../core/overview";
 import { isQuizAnswer, type MasteryState } from "../../core/round";
 import { displayOrder, roundFlashcards, roundPosition, roundQuizQuestions } from "../../core/roundItems";
 import { notePath, resultPath } from "../../core/routes";
+import { acceptSimpler, simplerRequestItem } from "../../core/simpler";
+import type { VerifiedFlashcard, VerifiedQuizQuestion } from "../../core/types";
 import { format, t } from "../../i18n/messages";
 import {
   readRound,
@@ -17,10 +22,13 @@ import {
   type RoundRecord,
   type StudySetRecord,
 } from "../../storage/db";
-import { Flashcard } from "../Flashcard/Flashcard";
+import { useAppSettings } from "../AppSettings/AppSettings";
+import { Flashcard, type SimplerSlot } from "../Flashcard/Flashcard";
 import { MasteryChip } from "../MasteryChip/MasteryChip";
 import { mergeProgress, useNoteSession } from "../NoteSession/NoteSession";
 import { QuizQuestion } from "../QuizQuestion/QuizQuestion";
+import type { ReturnContext } from "../ReferenceJump/ReferenceJump";
+import { SimplerButton, SimplerResult, type SimplerView } from "../Simpler/Simpler";
 import { Screen, ScreenHeading } from "../Screen/Screen";
 import { StudyLayout } from "../StudyLayout/StudyLayout";
 import styles from "./Round.module.css";
@@ -48,6 +56,12 @@ const ITEM_HEADING_ID = "round-item-heading";
  * Story 3.5 (F2b): when a mark or an answer fails, the Round is read again. If it is no longer `active`
  * (abandoned or completed in another tab), the screen replaces to Notatoversikt with no new text, which
  * then shows the true state; while it is still `active` (or the read fails), `err.generation` and retry.
+ *
+ * Story 3.6 (FR-16): 'Forklar enklere' on the revealed Flashcard and the answered Quiz Question. Its state
+ * lives here, keyed by Item ID (it survives the mobile 'Kilde' tab, like `revealedId`), and is never
+ * stored. One press sends one request (`api/simpler`, single-flight); a press while pending sends
+ * nothing. The result is shown only if it passes `acceptSimpler` against the Note's stored Passages, else
+ * `simpler.fail`. A new Item drops the state and aborts its request; a late response is discarded.
  */
 export function RoundScreen({
   note,
@@ -64,6 +78,7 @@ export function RoundScreen({
 }) {
   const router = useRouter();
   const { updateProgress } = useNoteSession();
+  const { waitForStatus } = useAppSettings();
   const [round, setRound] = useState(initialRound);
   const [progress, setProgress] = useState(initialProgress);
   const [shown, setShown] = useState(initialRound.answers.length);
@@ -73,6 +88,10 @@ export function RoundScreen({
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const lastShown = useRef(shown);
+  // Explain Simpler for one Item at a time (never stored); the in-flight request's Item and abort.
+  const [simpler, setSimpler] = useState<{ itemId: string; view: SimplerView } | null>(null);
+  const simplerFlight = useRef<{ itemId: string; controller: AbortController } | null>(null);
+  const passagesById = useMemo(() => new Map(note.passages.map((p) => [p.id, p] as const)), [note.passages]);
 
   // Item change → focus the new Item's h2. On mount the h1 has focus (from Screen); comparing with the
   // last shown Item, not a first-run flag, keeps that true when Strict Mode runs the effect twice.
@@ -105,6 +124,59 @@ export function RoundScreen({
         : null;
   const stored = question ? round.answers.find((a) => a.itemId === question.question.id) : undefined;
   const choice = stored && isQuizAnswer(stored) ? stored.choice : null;
+
+  // Item change (or leaving the screen): drop another Item's explanation and abort its request.
+  useEffect(() => {
+    setSimpler((current) => (current && current.itemId !== itemId ? null : current));
+    if (simplerFlight.current && simplerFlight.current.itemId !== itemId) {
+      simplerFlight.current.controller.abort();
+      simplerFlight.current = null;
+    }
+  }, [itemId]);
+  useEffect(() => () => simplerFlight.current?.controller.abort(), []);
+
+  async function explainSimpler(target: VerifiedFlashcard | VerifiedQuizQuestion) {
+    if (simplerFlight.current?.itemId === target.id) return; // pending: a press sends nothing
+    const controller = new AbortController();
+    simplerFlight.current = { itemId: target.id, controller };
+    setSimpler({ itemId: target.id, view: { phase: "pending" } });
+    let view: SimplerView = { phase: "failed" };
+    const passage = passagesById.get(target.passageId);
+    if (passage) {
+      const status = gateNeedsStatus() ? await waitForStatus() : null;
+      const result = await requestSimpler({
+        noteHash: bareNoteHash(note.noteHash),
+        itemId: target.id,
+        passage,
+        item: simplerRequestItem(target),
+        status,
+        signal: controller.signal,
+      });
+      const accepted = result.ok ? acceptSimpler(result.explanation, target, passagesById) : null;
+      if (accepted) view = { phase: "done", explanation: accepted };
+    }
+    // Late: the Item is no longer shown (aborted on change) or the screen is gone. Discard.
+    if (controller.signal.aborted || simplerFlight.current?.controller !== controller) return;
+    simplerFlight.current = null;
+    setSimpler((current) => (current?.itemId === target.id ? { itemId: target.id, view } : current));
+  }
+
+  function simplerSlot(target: VerifiedFlashcard | VerifiedQuizQuestion, returnContext: ReturnContext): SimplerSlot {
+    const view = simpler?.itemId === target.id ? simpler.view : null;
+    return {
+      button: <SimplerButton view={view} onPress={() => void explainSimpler(target)} />,
+      result: (
+        <SimplerResult
+          view={view}
+          itemId={target.id}
+          passageId={target.passageId}
+          itemQuote={target.quote}
+          lang={lang}
+          returnContext={returnContext}
+        />
+      ),
+    };
+  }
 
   function keep(next: RoundRecord, row: ConceptProgressRecord) {
     setRound(next);
@@ -236,6 +308,10 @@ export function RoundScreen({
               pending={pending}
               failed={failed}
               onMark={(knew) => void mark(knew)}
+              simpler={simplerSlot(card.card, {
+                from: format("return.from.card", { x: String(x) }),
+                action: t("return.card"),
+              })}
             />
           ) : question ? (
             <QuizQuestion
@@ -252,6 +328,10 @@ export function RoundScreen({
               onAnswer={(original) => void answer(original)}
               nextLabel={round.status === "complete" ? t("quiz.result") : t("quiz.next")}
               onNext={next}
+              simpler={simplerSlot(question.question, {
+                from: format("return.from.question", { x: String(x) }),
+                action: t("return.question"),
+              })}
             />
           ) : null
         }

@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/api/simpler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Simpler
+         * @description Explain one Item more simply (FR-16): one model call, no retry; a Fixture entry in Demo Mode (FR-23).
+         *
+         *     Every failure is `{code: "simpler.fail"}`; the browser then shows the Item's own Quote.
+         */
+        post: operations["post_simpler_api_simpler_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/status": {
         parameters: {
             query?: never;
@@ -97,6 +119,47 @@ export interface components {
             /** Quote */
             quote: string;
         };
+        /** SimplerExplanation */
+        SimplerExplanation: {
+            /** Language */
+            language: string;
+            /** Model */
+            model: string;
+            /** Passageid */
+            passageId: string;
+            /** Promptversion */
+            promptVersion: string;
+            /** Quote */
+            quote: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * SimplerItem
+         * @description The Item to explain, from the verified Study Set: Flashcard front/back, or Quiz stem/correct option.
+         */
+        SimplerItem: {
+            /** Answer */
+            answer: string;
+            /** Question */
+            question: string;
+            /** Quote */
+            quote: string;
+        };
+        /** SimplerRequest */
+        SimplerRequest: {
+            item: components["schemas"]["SimplerItem"] | null;
+            /** Itemid */
+            itemId: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "live" | "demo";
+            /** Notehash */
+            noteHash: string;
+            passage: components["schemas"]["Passage"] | null;
+        };
         /** Status */
         Status: {
             /** Keyconfigured */
@@ -164,6 +227,84 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    post_simpler_api_simpler_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimplerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimplerExplanation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     get_status_api_status_get: {
         parameters: {
             query?: never;

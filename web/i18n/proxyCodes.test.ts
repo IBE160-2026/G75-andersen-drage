@@ -12,7 +12,7 @@ function proxyCodes(): Set<string> {
   const codes = new Set<string>();
   for (const name of readdirSync(PROXY_APP).filter((f) => f.endsWith(".py"))) {
     const source = readFileSync(join(PROXY_APP, name), "utf8");
-    for (const match of source.matchAll(/["'](err\.[A-Za-z][\w.]*)["']/g)) codes.add(match[1]);
+    for (const match of source.matchAll(/["']((?:err|simpler)\.[A-Za-z][\w.]*)["']/g)) codes.add(match[1]);
     for (const match of source.matchAll(/^GENERATION_ERROR\s*=\s*["']([^"']+)["']/gm)) codes.add(match[1]);
   }
   return codes;
@@ -21,9 +21,9 @@ function proxyCodes(): Set<string> {
 describe("Proxy error codes", () => {
   const codes = proxyCodes();
 
-  it("are found, including the three known codes", () => {
+  it("are found, including the four known codes (Story 3.6: simpler.fail)", () => {
     expect(codes.size).toBeGreaterThan(0);
-    for (const known of ["err.generation", "err.noKey", "err.demoOnly"]) expect(codes).toContain(known);
+    for (const known of ["err.generation", "err.noKey", "err.demoOnly", "simpler.fail"]) expect(codes).toContain(known);
   });
 
   it("are all Microcopy keys", () => {

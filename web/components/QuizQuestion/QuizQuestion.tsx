@@ -1,6 +1,7 @@
 "use client";
 
 import type { VerifiedQuizQuestion } from "../../core/types";
+import type { SimplerSlot } from "../Flashcard/Flashcard";
 import { format, t } from "../../i18n/messages";
 import { Button, buttonClass } from "../Button/Button";
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage";
@@ -25,7 +26,8 @@ export const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
  * (the stored answer), the correct option shows "✓", a wrong choice "✗" (marks `aria-hidden`; the live
  * text carries the meaning), every option is `aria-disabled` without the disabled style, the persistent
  * `aria-live="polite"` line reads `quiz.correct` / `quiz.wrong`, then the Quote block and the advance
- * control (`nextLabel`). Focus is never moved here: it stays on the chosen option.
+ * control (`nextLabel`). Focus is never moved here: it stays on the chosen option. Story 3.6: once answered,
+ * `simpler.button` goes in the actions row before the advance control and `simpler.result` below it.
  */
 export function QuizQuestion({
   question,
@@ -40,6 +42,7 @@ export function QuizQuestion({
   onAnswer,
   nextLabel,
   onNext,
+  simpler,
 }: {
   question: VerifiedQuizQuestion;
   conceptName: string;
@@ -56,6 +59,7 @@ export function QuizQuestion({
   onAnswer: (choice: number) => void;
   nextLabel: string;
   onNext: () => void;
+  simpler?: SimplerSlot;
 }) {
   const answered = choice !== null;
   const correctLetter = OPTION_LETTERS[order.indexOf(question.correctIndex)] ?? "";
@@ -144,10 +148,12 @@ export function QuizQuestion({
             />
           </QuoteBlock>
           <div className={styles.actions}>
+            {simpler?.button}
             <Button variant="primary" onClick={onNext}>
               {nextLabel}
             </Button>
           </div>
+          {simpler?.result}
         </>
       ) : null}
     </section>

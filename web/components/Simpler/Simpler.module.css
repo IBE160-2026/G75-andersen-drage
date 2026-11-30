@@ -1,0 +1,26 @@
+/* DESIGN.md › Explain Simpler: the result inline below the answer, text in `card-back`, then its Quote
+   block (QuoteBlock.module.css); a failure is the error message with the Item's Quote block. */
+
+/* Its parts join the Item's own flex column (Flashcard card, Quiz region) and take its gap. */
+.simpler {
+  display: contents;
+}
+
+/* The live line stays in the DOM (empty) so its first text is announced; empty, it leaves the flex flow
+   (no extra gap) but stays in the accessibility tree. Never display: none. */
+.live:empty {
+  position: absolute;
+}
+
+.pending {
+  color: var(--colors-ink-muted);
+}
+
+.text {
+  font-family: var(--typography-card-back-font-family);
+  font-size: var(--typography-card-back-font-size);
+  font-weight: var(--typography-card-back-font-weight);
+  line-height: var(--typography-card-back-line-height);
+  color: var(--colors-ink);
+  overflow-wrap: anywhere;
+}

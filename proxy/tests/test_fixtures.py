@@ -11,6 +11,7 @@ from pathlib import Path
 from app.config import DEFAULT_MODEL, PROMPT_VERSION
 from app.rules import validate_study_set
 from app.schemas import StudySetDraft
+from app.simpler import validate_simpler
 
 FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures"
 FIXTURE_KEYS = {"studySet", "simpler", "model", "promptVersion"}
@@ -36,7 +37,17 @@ def test_file_names_are_note_hashes():
 def test_fixture_shape():
     for name, fixture in _fixtures():
         assert set(fixture) == FIXTURE_KEYS, name
-        assert fixture["simpler"] == {}, name  # until Story 3.6 adds Simpler (D-15)
+        assert isinstance(fixture["simpler"], dict), name
+
+
+def test_simpler_entries_are_recorded_and_validate():
+    """Story 3.6: `record_fixtures.py --simpler` filled `simpler`; every entry passes the live validation.
+    web/scripts/export-simpler-items.test.ts checks the Item IDs and the browser's accept rule."""
+    for name, fixture in _fixtures():
+        assert fixture["simpler"], name
+        for item_id, raw in fixture["simpler"].items():
+            assert re.fullmatch(r"k-[^\s.]+\.(fc|qq)[1-9][0-9]*", item_id), (name, item_id)
+            assert validate_simpler(raw, None, model=fixture["model"]) is not None, (name, item_id)
 
 
 def test_study_set_parses_and_passes_the_count_rules():

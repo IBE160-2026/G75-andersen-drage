@@ -10,8 +10,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .config import MAX_OUTPUT_TOKENS, load_settings
-from .schemas import Passage, StudySetDraft
+from .config import MAX_OUTPUT_TOKENS, SIMPLER_MAX_OUTPUT_TOKENS, load_settings
+from .schemas import Passage, SimplerDraft, SimplerItem, StudySetDraft
 
 if TYPE_CHECKING:
     from pydantic_ai import Agent
@@ -23,6 +23,12 @@ USER_INSTRUCTION = (_PROMPTS / "user.md").read_text(encoding="utf-8").strip()
 
 DELIMITER_OPEN = "<note_passages>"
 DELIMITER_CLOSE = "</note_passages>"
+
+# Explain Simpler (Story 3.6): own prompts and delimiter; the same routing and escaping.
+SIMPLER_SYSTEM_PROMPT = (_PROMPTS / "simpler-system.md").read_text(encoding="utf-8").strip()
+SIMPLER_USER_INSTRUCTION = (_PROMPTS / "simpler-user.md").read_text(encoding="utf-8").strip()
+SIMPLER_DELIMITER_OPEN = "<note_item>"
+SIMPLER_DELIMITER_CLOSE = "</note_item>"
 
 # OpenRouter provider routing (AD-13): ZDR endpoints only, no data collection, and only
 # providers that honour every parameter we send (structured output, max_tokens).
@@ -40,9 +46,9 @@ def get_provider():
     return OpenRouterProvider(api_key=settings.openrouter_api_key)
 
 
-def model_settings() -> dict[str, Any]:
+def model_settings(max_tokens: int = MAX_OUTPUT_TOKENS) -> dict[str, Any]:
     """No temperature/top_p and no reasoning (AD-13); no SDK retries, the Proxy retries itself (AD-7)."""
-    return {"openrouter_provider": dict(ROUTING), "max_tokens": MAX_OUTPUT_TOKENS, "max_retries": 0}
+    return {"openrouter_provider": dict(ROUTING), "max_tokens": max_tokens, "max_retries": 0}
 
 
 def build_agent(model: "Model") -> "Agent":
@@ -67,15 +73,51 @@ def get_agent() -> "Agent":
     return build_agent(OpenRouterModel(settings.openrouter_model, provider=get_provider()))
 
 
-def render_passages(passages: list[Passage]) -> str:
-    """User message: instruction, then the Passages as JSON inside the delimiter.
+def _escaped_json(data: Any) -> str:
+    """JSON with `<`, `>` and `&` as JSON unicode escapes, so no Note text can close the
+    delimiter or open a tag of its own."""
+    text = json.dumps(data, ensure_ascii=False)
+    text = text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+    return text
 
-    `<`, `>` and `&` are escaped as JSON unicode escapes, so no Passage can close the
-    delimiter or open a tag of its own.
-    """
-    data = json.dumps([{"id": p.id, "text": p.text} for p in passages], ensure_ascii=False)
-    data = data.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+
+def render_passages(passages: list[Passage]) -> str:
+    """User message: instruction, then the Passages as escaped JSON inside the delimiter."""
+    data = _escaped_json([{"id": p.id, "text": p.text} for p in passages])
     return f"{USER_INSTRUCTION}\n\n{DELIMITER_OPEN}\n{data}\n{DELIMITER_CLOSE}"
+
+
+def build_simpler_agent(model: "Model") -> "Agent":
+    """The Explain Simpler agent (Story 3.6): own prompts, a small output cap, no retries (NFR-5)."""
+    from pydantic_ai import Agent, NativeOutput
+
+    return Agent(
+        model,
+        output_type=NativeOutput(SimplerDraft),
+        instructions=SIMPLER_SYSTEM_PROMPT,
+        retries=0,
+        model_settings=model_settings(SIMPLER_MAX_OUTPUT_TOKENS),
+    )
+
+
+@lru_cache(maxsize=1)
+def get_simpler_agent() -> "Agent":
+    """The live Simpler agent: OpenRouter model named by OPENROUTER_MODEL. Raises without a key."""
+    from pydantic_ai.models.openrouter import OpenRouterModel
+
+    settings = load_settings()
+    return build_simpler_agent(OpenRouterModel(settings.openrouter_model, provider=get_provider()))
+
+
+def render_simpler(passage: Passage, item: SimplerItem) -> str:
+    """User message: instruction, then the one Passage and the Item as escaped JSON inside the delimiter."""
+    data = _escaped_json(
+        {
+            "passage": {"id": passage.id, "text": passage.text},
+            "item": {"question": item.question, "answer": item.answer, "quote": item.quote},
+        }
+    )
+    return f"{SIMPLER_USER_INSTRUCTION}\n\n{SIMPLER_DELIMITER_OPEN}\n{data}\n{SIMPLER_DELIMITER_CLOSE}"
 
 
 async def run_once(agent: "Agent", prompt: str, *, timeout: float) -> StudySetDraft:

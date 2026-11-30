@@ -14,7 +14,8 @@ from .config import MAX_BODY_BYTES, PROMPT_VERSION, PROVIDER_NAME, load_settings
 from .generation import GENERATION_ERROR, GenerationError, generate
 from .guards import RateLimiter, is_counted, origin_allowed
 from .rules import validate_study_set
-from .schemas import ErrorBody, Status, StudySet, StudySetRequest
+from .schemas import ErrorBody, SimplerExplanation, SimplerRequest, Status, StudySet, StudySetRequest
+from .simpler import SIMPLER_ERROR, SimplerError, explain, validate_simpler
 
 for _name in ("httpx", "httpx2", "httpcore", "httpcore2", "openai", "pydantic_ai", "uvicorn.access"):
     logging.getLogger(_name).setLevel(logging.WARNING)
@@ -59,20 +60,28 @@ async def _read_capped_body(request: Request) -> bytes:
     return body
 
 
+SIMPLER_PATH = "/api/simpler"
+
+
+def _failure_code(request: Request) -> str:
+    """Every /api/simpler failure is simpler.fail (Story 3.6); every other route keeps err.generation."""
+    return SIMPLER_ERROR if request.url.path == SIMPLER_PATH else GENERATION_ERROR
+
+
 async def _guard(request: Request) -> JSONResponse | None:
     """Origin -> body cap -> rate limit (Story 1.7). Returns the rejection, or None to pass."""
     settings = load_settings()
     origin = request.headers.get("origin")
     if not origin_allowed(request.method, origin, settings.allowed_origins):
-        return _error(request, 403, GENERATION_ERROR)
+        return _error(request, 403, _failure_code(request))
     try:
         body = await _read_capped_body(request)
     except _BodyTooLarge:
-        return _error(request, 413, GENERATION_ERROR)
+        return _error(request, 413, _failure_code(request))
     if request.method == "POST" and is_counted(body):
         limiter: RateLimiter = request.app.state.rate_limiter
         if not limiter.hit(origin, settings.rate_limit_per_min):
-            return _error(request, 429, GENERATION_ERROR)
+            return _error(request, 429, _failure_code(request))
     return None
 
 
@@ -91,7 +100,7 @@ async def log_request(request: Request, call_next):
     try:
         response = await _guard(request) or await call_next(request)
     except Exception:
-        response = _error(request, 500, GENERATION_ERROR)
+        response = _error(request, 500, _failure_code(request))
     duration_ms = (time.perf_counter() - started) * 1000
     code = getattr(request.state, "error_code", None)
     logger.info(
@@ -113,12 +122,12 @@ def _error(request: Request, status: int, code: str) -> JSONResponse:
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, _exc: RequestValidationError):
-    return _error(request, 400, GENERATION_ERROR)
+    return _error(request, 400, _failure_code(request))
 
 
 @app.exception_handler(Exception)
 async def unhandled_error(request: Request, _exc: Exception):
-    return _error(request, 500, GENERATION_ERROR)
+    return _error(request, 500, _failure_code(request))
 
 
 @app.get("/api/status", response_model=Status, response_model_by_alias=True)
@@ -177,3 +186,51 @@ def _demo_study_set(body: StudySetRequest, request: Request):
     if study_set is None:
         return _error(request, 502, GENERATION_ERROR)
     return study_set
+
+
+@app.post(
+    SIMPLER_PATH,
+    response_model=SimplerExplanation,
+    response_model_by_alias=True,
+    responses=_ERRORS,
+)
+async def post_simpler(body: SimplerRequest, request: Request):
+    """Explain one Item more simply (FR-16): one model call, no retry; a Fixture entry in Demo Mode (FR-23).
+
+    Every failure is `{code: "simpler.fail"}`; the browser then shows the Item's own Quote.
+    """
+    if body.mode == "demo":
+        return _demo_simpler(body, request)
+    settings = load_settings()
+    if not settings.key_configured:
+        return _error(request, 503, SIMPLER_ERROR)
+    try:
+        agent = llm.get_simpler_agent()
+    except Exception:  # noqa: BLE001 -- never logged; text could hold settings
+        return _error(request, 502, SIMPLER_ERROR)
+    result = await explain(body, settings, agent=agent)
+    if isinstance(result, SimplerError):
+        return _error(request, result.status, result.code)
+    return result
+
+
+def _demo_simpler(body: SimplerRequest, request: Request):
+    """`fixture["simpler"][itemId]` through the live validation; no agent, key or rate-limit count.
+
+    A missing Fixture or entry → 404, an entry that does not read or validate → 502; both `simpler.fail`.
+    The Passage ID is checked by the browser (Demo sends no Passage, D-21).
+    """
+    path = FIXTURES_DIR / f"{body.note_hash}.json"
+    if not path.is_file():
+        return _error(request, 404, SIMPLER_ERROR)
+    try:
+        fixture = json.loads(path.read_text(encoding="utf-8"))
+        entries = fixture["simpler"]
+        if isinstance(entries, dict) and body.item_id not in entries:
+            return _error(request, 404, SIMPLER_ERROR)
+        explanation = validate_simpler(entries[body.item_id], None, model=fixture["model"])
+    except Exception:  # noqa: BLE001 -- never logged; text could hold Fixture content
+        explanation = None
+    if explanation is None:
+        return _error(request, 502, SIMPLER_ERROR)
+    return explanation

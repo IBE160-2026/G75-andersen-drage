@@ -7,11 +7,15 @@ defaults here only matter when running outside Compose (tests, local uv run).
 import os
 from dataclasses import dataclass, field
 
-PROMPT_VERSION = "2"  # bump on every prompt change (prompts/*.md)
+PROMPT_VERSION = "2"  # bump on every study-set prompt change (prompts/system.md, prompts/user.md)
+# Explain Simpler (Story 3.6): its own prompts (prompts/simpler-*.md) and version; bump on every change there.
+SIMPLER_PROMPT_VERSION = "1"
 PROVIDER_NAME = "OpenRouter"
 DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 # Output cap per model call: 15 concepts x 4 Items + 10 Summary Points, each with a Quote, fit well below this.
 MAX_OUTPUT_TOKENS = 16_000
+# Output cap for one Simpler Explanation: a few sentences plus one Quote.
+SIMPLER_MAX_OUTPUT_TOKENS = 1_000
 # Request body cap (Story 1.7); larger bodies get 413 before the route runs.
 MAX_BODY_BYTES = 8 * 1024 * 1024
 DEFAULT_RATE_LIMIT_PER_MIN = 10

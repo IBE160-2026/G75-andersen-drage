@@ -12,7 +12,7 @@ from pydantic_ai.exceptions import ModelHTTPError
 
 from app import llm
 from app.config import PROMPT_VERSION
-from app.schemas import Passage
+from app.schemas import Passage, SimplerItem
 from scripts import record_fixtures
 from study_set_data import MARKER, StubModel, draft
 
@@ -186,3 +186,86 @@ def test_promote_refuses_a_wrong_prompt_version(recordings, tmp_path, capsys):
     assert record_fixtures.promote(SLUG, recordings_dir=recordings, fixtures_dir=fixtures) == 1
     assert not fixtures.exists()
     assert "promptVersion" in capsys.readouterr().out
+
+
+# --- --simpler (Story 3.6) ---------------------------------------------------------------
+
+SIMPLER_QUOTE = "Første notat forklarer begrepet grundig."
+
+
+def _simpler_output(passage_id: str = "p1") -> dict:
+    return {"text": "Enkelt sagt.", "passageId": passage_id, "quote": SIMPLER_QUOTE, "language": "nb"}
+
+
+def _simpler_setup(tmp_path: Path) -> tuple[Path, Path]:
+    recordings = tmp_path / "recordings"
+    fixtures = tmp_path / "fixtures"
+    recordings.mkdir()
+    fixtures.mkdir()
+    passage = {"id": "p1", "text": f"{SIMPLER_QUOTE} {MARKER}"}
+    items = [
+        {"itemId": f"k-a.fc{n}", "passage": passage, "item": {"question": "Q?", "answer": "A.", "quote": SIMPLER_QUOTE}}
+        for n in (1, 2, 3)
+    ]
+    (recordings / "simpler-items.json").write_text(
+        json.dumps([{"noteHash": HASH_A, "items": items}]), encoding="utf-8"
+    )
+    fixture = {"studySet": draft(), "simpler": {"stale.fc1": {}}, "model": MODEL, "promptVersion": PROMPT_VERSION}
+    (fixtures / f"{HASH_A}.json").write_text(json.dumps(fixture), encoding="utf-8")
+    return recordings, fixtures
+
+
+def _simpler_main(stub: StubModel, recordings: Path, fixtures: Path) -> int:
+    return record_fixtures.main(
+        ["--simpler"],
+        recordings_dir=recordings,
+        fixtures_dir=fixtures,
+        agent=llm.build_simpler_agent(stub.model),
+    )
+
+
+def test_simpler_records_one_call_per_item_into_the_fixture(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test-not-real")
+    recordings, fixtures = _simpler_setup(tmp_path)
+    stub = StubModel(_simpler_output(), _simpler_output("p2"), ModelHTTPError(500, "stub", body={"error": MARKER}))
+    assert _simpler_main(stub, recordings, fixtures) == 1  # one call failed, one entry cites p2
+
+    assert stub.calls == 3  # one attempt per Item, no retry
+    fixture = _read(fixtures / f"{HASH_A}.json")
+    assert list(fixture) == ["studySet", "simpler", "model", "promptVersion"]
+    assert fixture["studySet"] == draft()
+    # Raw outputs replace the old entries; the failed Item is left out.
+    assert fixture["simpler"] == {"k-a.fc1": _simpler_output(), "k-a.fc2": _simpler_output("p2")}
+
+    # The live Simpler prompt and routing.
+    prompt = stub.messages[0][0].parts[-1].content
+    item = _read(recordings / "simpler-items.json")[0]["items"][0]
+    assert prompt == llm.render_simpler(Passage.model_validate(item["passage"]), SimplerItem.model_validate(item["item"]))
+    assert stub.infos[0].model_settings["openrouter_provider"] == llm.ROUTING
+
+    out = capsys.readouterr().out
+    assert "2/3 recorded, 1 pass validate_simpler, failed: ModelHTTPError x1" in out
+    assert MARKER not in out
+
+
+def test_simpler_without_key_or_items_file_makes_no_call(tmp_path, monkeypatch):
+    recordings, fixtures = _simpler_setup(tmp_path)
+    stub = StubModel(_simpler_output())
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    assert _simpler_main(stub, recordings, fixtures) == 1
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test-not-real")
+    (recordings / "simpler-items.json").unlink()
+    assert _simpler_main(stub, recordings, fixtures) == 1
+    assert stub.calls == 0
+    assert _read(fixtures / f"{HASH_A}.json")["simpler"] == {"stale.fc1": {}}
+
+
+def test_simpler_entry_failing_validation_is_a_failure(tmp_path, monkeypatch):
+    """Every call succeeds, but one output cites another Passage: recorded, and the run fails."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test-not-real")
+    recordings, fixtures = _simpler_setup(tmp_path)
+    stub = StubModel(_simpler_output(), _simpler_output("p2"), _simpler_output())
+    assert _simpler_main(stub, recordings, fixtures) == 1
+    assert len(_read(fixtures / f"{HASH_A}.json")["simpler"]) == 3
+    stub = StubModel(_simpler_output())
+    assert _simpler_main(stub, recordings, fixtures) == 0

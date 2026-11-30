@@ -268,7 +268,128 @@
     ],
     "language": "nb"
   },
-  "simpler": {},
+  "simpler": {
+    "k-moores-lov.fc1": {
+      "text": "Moores lov er en observasjon som Gordon Moore, medgründer av Intel, kom med i 1965. Den er et empirisk prinsipp, som betyr at den bygger på det man har sett i praksis. Så svaret er Gordon Moore, i 1965.",
+      "passageId": "p3",
+      "quote": "ble formulert av Gordon Moore (medgründer av Intel) i 1965",
+      "language": "nb"
+    },
+    "k-moores-lov.fc2": {
+      "text": "Moores lov handler om hvor mange transistorer det kan være på en mikrobrikke. Ifølge loven dobles antallet omtrent annethvert år. Samtidig synker kostnaden for å produsere hver transistor.",
+      "passageId": "p4",
+      "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år",
+      "language": "nb"
+    },
+    "k-moores-lov.qq1": {
+      "text": "Ifølge loven blir det stadig plass til flere transistorer på én mikrobrikke. Omtrent annethvert år dobles antallet. Samtidig synker kostnaden for å lage hver transistor.",
+      "passageId": "p4",
+      "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år",
+      "language": "nb"
+    },
+    "k-turingmaskin.fc1": {
+      "text": "Turingmaskinen ble utviklet av Alan Turing i 1936. Han var en britisk matematiker og logiker. Det var lenge før de første elektroniske datamaskinene ble bygd. Turingmaskinen er en teoretisk modell av en datamaskin.",
+      "passageId": "p65",
+      "quote": "den britiske matematikeren og logikeren Alan Turing i 1936",
+      "language": "nb"
+    },
+    "k-turingmaskin.qq1": {
+      "text": "En Turingmaskin er en teoretisk, matematisk modell av en datamaskin, altså en tenkt versjon og ikke en ekte maskin. Den ble laget av den britiske matematikeren Alan Turing i 1936, lenge før de første elektroniske datamaskinene ble bygd.",
+      "passageId": "p65",
+      "quote": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin",
+      "language": "nb"
+    },
+    "k-bit-og-byte.fc1": {
+      "text": "En byte er en gruppe på 8 bit. Én enkelt bit kan bare være 0 eller 1, så den gir for lite informasjon. Derfor samler vi bitene i grupper på 8, og en slik gruppe kalles en byte.",
+      "passageId": "p14",
+      "quote": "samler vi dem i grupper på 8 bit, som kalles en byte",
+      "language": "nb"
+    },
+    "k-bit-og-byte.fc2": {
+      "text": "Ordet bit er laget av det engelske uttrykket binary digit. På norsk betyr det binært siffer. Bit er altså navnet på det engelske uttrykket, forkortet til ett ord.",
+      "passageId": "p12",
+      "quote": "Ordet bit kommer fra engelsk binary digit (binært siffer)",
+      "language": "nb"
+    },
+    "k-bit-og-byte.qq1": {
+      "text": "En byte er en gruppe med 8 bit. Vi samler bitene fordi én enkelt bit bare kan være 0 eller 1, og da får vi for lite informasjon.",
+      "passageId": "p14",
+      "quote": "samler vi dem i grupper på 8 bit, som kalles en byte",
+      "language": "nb"
+    },
+    "k-cpu-og-gpu.fc1": {
+      "text": "En GPU er laget for å gjøre veldig mange enkle utregninger samtidig, og dette kalles parallellprosessering. Den har tusenvis av små, enkle kjerner som kan jobbe med ting som farger, piksler og punkter i 3D på nøyaktig samme tid.",
+      "passageId": "p82",
+      "quote": "Er bygd for massiv parallellprosessering",
+      "language": "nb"
+    },
+    "k-cpu-og-gpu.fc2": {
+      "text": "CPU er datamaskinens hjerne. Den er laget for å løse komplekse, allsidige oppgaver etter hverandre, altså én om gangen. Den har vanligvis et lite antall kraftige kjerner, for eksempel 4 til 16, som kan utføre ulike oppgaver raskt etter hverandre.",
+      "passageId": "p81",
+      "quote": "er bygd for å håndtere komplekse, generelle oppgaver sekvensielt",
+      "language": "nb"
+    },
+    "k-cpu-og-gpu.qq1": {
+      "text": "En CPU har som regel et lite antall kjerner, og i notatet står det at det typisk er 4 til 16 kraftige kjerner. Disse kjernene kan utføre ulike oppgaver raskt etter hverandre.",
+      "passageId": "p81",
+      "quote": "Den har som regel et lite antall kjerner (f.eks. 4 til 16 kraftige kjerner)",
+      "language": "nb"
+    },
+    "k-heksadesimale-tall.fc1": {
+      "text": "Et heksadesimalt siffer tilsvarer nøyaktig 4 bit. Det betyr at hvert heksadesimalt siffer alltid står for fire bit. Det er svaret på spørsmålet.",
+      "passageId": "p24",
+      "quote": "at én heksadesimal siffer svarer nøyaktig til 4 bit",
+      "language": "nb"
+    },
+    "k-heksadesimale-tall.qq1": {
+      "text": "I heksadesimal skrift kan tallet 1111 skrives kort som bare én bokstav: F. Det betyr at svaret på spørsmålet er F, fordi 1111 og F er to måter å skrive samme tall på.",
+      "passageId": "p27",
+      "quote": "I heksadesimalt skrives 1111 enkelt som F.",
+      "language": "nb"
+    },
+    "k-a-d-omformer.fc1": {
+      "text": "En A/D-omformer er en krets som tar imot analoge signaler, altså kontinuerlige verdier fra den virkelige verden, og gjør dem om til digitale verdier. Digitale verdier er tallrekker av 0 og 1, og det er slik datamaskinen kan lagre, behandle og forstå informasjonen.",
+      "passageId": "p90",
+      "quote": "oversetter analoge signaler (kontinuerlige fysiske verdier i den virkelige verden) til digitale verdier",
+      "language": "nb"
+    },
+    "k-a-d-omformer.fc2": {
+      "text": "Sampling er det første trinnet i en A/D-omformer. Her måler man det analoge signalet med jevne, svært korte mellomrom. For lyd på CD-kvalitet skjer dette 44 100 ganger i sekundet.",
+      "passageId": "p95",
+      "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom",
+      "language": "nb"
+    },
+    "k-a-d-omformer.qq1": {
+      "text": "Sampling er trinnet der det analoge signalet blir målt. Målingene gjøres med jevne og svært korte tidsmellomrom. For lyd på CD-kvalitet skjer det 44 100 ganger i sekundet.",
+      "passageId": "p95",
+      "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom",
+      "language": "nb"
+    },
+    "k-asymmetrisk-kryptering.fc1": {
+      "text": "Asymmetrisk kryptering er nyttig fordi den løser problemet med å utveksle nøkler. Du kan trygt dele den offentlige nøkkelen din med hvem som helst. Den hemmelige private nøkkelen blir ikke avslørt når du gjør det.",
+      "passageId": "p43",
+      "quote": "Den løser problemet med nøkkelutveksling, ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst",
+      "language": "nb"
+    },
+    "k-asymmetrisk-kryptering.qq1": {
+      "text": "Ved asymmetrisk kryptering er det den offentlige nøkkelen som trygt kan deles med hvem som helst. Du trenger ikke å avsløre den hemmelige private nøkkelen når du deler den offentlige, og derfor løses problemet med nøkkelutveksling.",
+      "passageId": "p43",
+      "quote": "ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst",
+      "language": "nb"
+    },
+    "k-tcp.fc1": {
+      "text": "TCP har som hovedjobb å sørge for at datapakker som sendes mellom enheter på nettet kommer fram pålitelig, uten feil og i riktig rekkefølge. Med andre ord skal pakkene komme fram riktig og i rett rekkefølge.",
+      "passageId": "p40",
+      "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet",
+      "language": "nb"
+    },
+    "k-tcp.qq1": {
+      "text": "TCP sørger for at datapakker som sendes mellom enheter over nettet kommer fram pålitelig og uten feil. Den passer også på at pakkene kommer i riktig rekkefølge. Enkelt sagt handler det om at det som sendes, blir riktig levert.",
+      "passageId": "p40",
+      "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet",
+      "language": "nb"
+    }
+  },
   "model": "anthropic/claude-haiku-5.5",
   "promptVersion": "2"
 }

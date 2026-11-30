@@ -192,7 +192,80 @@
     ],
     "language": "en"
   },
-  "simpler": {},
+  "simpler": {
+    "k-unit-testing.fc1": {
+      "text": "Unit testing is a way of checking software by testing isolated pieces of its source code on their own. The purpose is to confirm that each piece behaves as expected. It is also called component or module testing.",
+      "passageId": "p2",
+      "quote": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior.",
+      "language": "en"
+    },
+    "k-unit-testing.qq1": {
+      "text": "Unit testing checks whether small, separate pieces of code work the way they should. It is a kind of software testing in which isolated source code is tested to confirm it shows the expected behavior. Another name for it is component or module testing.",
+      "passageId": "p2",
+      "quote": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior.",
+      "language": "en"
+    },
+    "k-test-case.fc1": {
+      "text": "A test case is a detailed plan for one single test. It lists the inputs to give the software, the conditions for running the test, the steps to follow, and the results that should happen. Because it is defined clearly, the same test case can be run again on newer versions of the software.",
+      "passageId": "p14",
+      "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results",
+      "language": "en"
+    },
+    "k-test-case.qq1": {
+      "text": "A test case is a written description of one test. It lists the inputs to use, the conditions to run under, the steps to follow, and the results you expect. Because it is written down formally, the same test can be repeated on newer versions of the software, which makes regression testing effective and consistent.",
+      "passageId": "p14",
+      "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results",
+      "language": "en"
+    },
+    "k-test-driven-development.fc1": {
+      "text": "In test-driven development, you write the unit tests first, before the code they check. You start with a test that fails, add just enough code to make it pass, tidy up the code, and then repeat the cycle with another failing test.",
+      "passageId": "p26",
+      "quote": "In test-driven development (TDD), unit tests are written before the related production code is written.",
+      "language": "en"
+    },
+    "k-test-driven-development.qq1": {
+      "text": "In test-driven development (TDD), you write the unit tests first, before the code they check is written. The passage says you start with a test that fails, add just enough code to make it pass, then clean up the code and repeat.",
+      "passageId": "p26",
+      "quote": "In test-driven development (TDD), unit tests are written before the related production code is written.",
+      "language": "en"
+    },
+    "k-test-double.fc1": {
+      "text": "A test double is a stand-in piece of software used when testing other software. It takes the place of a part the test would otherwise depend on, so the test does not need the real production code. The software being tested cannot tell it apart from the real thing.",
+      "passageId": "p16",
+      "quote": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code.",
+      "language": "en"
+    },
+    "k-test-double.qq1": {
+      "text": "A test double is a stand-in piece of software used when testing automated software. It takes the place of a dependency, so the test does not have to rely on the real production code. The software being tested cannot tell it apart from the real code.",
+      "passageId": "p16",
+      "quote": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code.",
+      "language": "en"
+    },
+    "k-parameterized-test.fc1": {
+      "text": "A parameterized test is a test that can be given a set of different values as input. The same test then runs once with each value, so you do not need to write separate tests for each one. Using these tests can also reduce duplicated test code.",
+      "passageId": "p18",
+      "quote": "A parameterized test is a test that accepts a set of values that can be used to enable the test to run with multiple, different input values.",
+      "language": "en"
+    },
+    "k-parameterized-test.qq1": {
+      "text": "A parameterized test runs the same test again with different input values, so you do not have to write nearly identical test code for each case. Because of this, using parameterized tests can reduce test code duplication.",
+      "passageId": "p18",
+      "quote": "Use of parametrized tests can reduce test code duplication.",
+      "language": "en"
+    },
+    "k-limitations-of-unit-testing.fc1": {
+      "text": "Testing can only check some of the ways a program can run, because it cannot check every execution path. This is true for all but the most trivial programs. So some errors can still get through, even after testing.",
+      "passageId": "p39",
+      "quote": "Testing will not catch every error in the program, because it cannot evaluate every execution path in any but the most trivial programs.",
+      "language": "en"
+    },
+    "k-limitations-of-unit-testing.qq1": {
+      "text": "No. Unit testing only checks the individual units themselves, so it misses problems that appear when units work together. These are integration errors, and it also misses broader system-level errors. That is why unit testing should be combined with other testing activities.",
+      "passageId": "p39",
+      "quote": "Therefore, it will not catch integration errors or broader system-level errors",
+      "language": "en"
+    }
+  },
   "model": "anthropic/claude-haiku-5.5",
   "promptVersion": "2"
 }

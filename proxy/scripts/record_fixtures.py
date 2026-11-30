@@ -6,6 +6,13 @@ normalizes Note text.
 
     uv run --frozen python scripts/record_fixtures.py --model anthropic/claude-haiku-5.5
     uv run --frozen python scripts/record_fixtures.py --promote anthropic__claude-haiku-5.5
+    uv run --frozen python scripts/record_fixtures.py --simpler
+
+`--simpler` (Story 3.6) records the Demo Simpler Explanations: it reads recordings/simpler-items.json
+(written by `npm run export-simpler-items` in web/, which computes the Item IDs with the browser's own
+`verifyStudySet`), makes one live call per Item with the Simpler agent (`build_simpler_agent`,
+`render_simpler`, the Fixture's own model, `SIMPLER_TIMEOUT_S`) and writes the raw outputs into
+fixtures/{noteHash}.json under `simpler`. A failed call leaves that Item out (Demo then shows `simpler.fail`).
 
 Recording uses the live agent setup (`build_agent`, `render_passages`, the routing in
 `model_settings`); only the model name differs. One attempt per note, `GENERATION_TIMEOUT_S`.
@@ -19,6 +26,7 @@ import json
 import os
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -27,9 +35,17 @@ os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.config import PROMPT_VERSION, load_settings  # noqa: E402
-from app.llm import build_agent, get_provider, render_passages, run_once  # noqa: E402
+from app.llm import (  # noqa: E402
+    build_agent,
+    build_simpler_agent,
+    get_provider,
+    render_passages,
+    render_simpler,
+    run_once,
+)
 from app.rules import validate_study_set  # noqa: E402
-from app.schemas import Passage  # noqa: E402
+from app.schemas import Passage, SimplerItem  # noqa: E402
+from app.simpler import validate_simpler  # noqa: E402
 
 if TYPE_CHECKING:
     from pydantic_ai import Agent
@@ -38,6 +54,7 @@ PROXY_ROOT = Path(__file__).resolve().parent.parent
 RECORDINGS_DIR = PROXY_ROOT / "recordings"
 FIXTURES_DIR = PROXY_ROOT / "fixtures"
 PASSAGES_FILE = "passages.json"
+SIMPLER_ITEMS_FILE = "simpler-items.json"
 FIXTURE_KEYS = ("studySet", "simpler", "model", "promptVersion")
 
 
@@ -62,6 +79,13 @@ def live_agent(model: str) -> "Agent":
     from pydantic_ai.models.openrouter import OpenRouterModel
 
     return build_agent(OpenRouterModel(model, provider=get_provider()))
+
+
+def live_simpler_agent(model: str) -> "Agent":
+    """The live Simpler agent for `model`: same as `llm.get_simpler_agent()`, only the model name differs."""
+    from pydantic_ai.models.openrouter import OpenRouterModel
+
+    return build_simpler_agent(OpenRouterModel(model, provider=get_provider()))
 
 
 def _counts(study_set: dict[str, Any]) -> str:
@@ -149,6 +173,51 @@ def promote(model_slug: str, *, recordings_dir: Path, fixtures_dir: Path) -> int
     return 0
 
 
+async def record_simpler(
+    agent_for: Callable[[str], "Agent"],
+    *,
+    recordings_dir: Path,
+    fixtures_dir: Path,
+    timeout: float,
+) -> int:
+    """One Simpler call per exported Item; the raw outputs replace each Fixture's `simpler`.
+
+    Returns the number of failed calls plus recorded entries that fail `validate_simpler`. Prints counts and error types only, never Note text or output.
+    """
+    exported = json.loads((recordings_dir / SIMPLER_ITEMS_FILE).read_text(encoding="utf-8"))
+    failures = 0
+    for entry in exported:
+        note_hash = entry["noteHash"]
+        path = fixtures_dir / f"{note_hash}.json"
+        fixture = json.loads(path.read_text(encoding="utf-8"))
+        agent = agent_for(fixture["model"])
+        simpler: dict[str, Any] = {}
+        errors: dict[str, int] = {}
+        valid = 0
+        for item in entry["items"]:
+            passage = Passage.model_validate(item["passage"])
+            prompt = render_simpler(passage, SimplerItem.model_validate(item["item"]))
+            try:
+                result = await agent.run(prompt, timeout=timeout)
+            except Exception as exc:  # noqa: BLE001 -- counted by type only, never its text
+                errors[type(exc).__name__] = errors.get(type(exc).__name__, 0) + 1
+                continue
+            simpler[item["itemId"]] = result.output.model_dump(mode="json", by_alias=True)
+            if validate_simpler(result.output, passage.id, model=fixture["model"]) is not None:
+                valid += 1
+        # An entry that fails validate_simpler counts as a failure too (Demo would answer simpler.fail).
+        failed = sum(errors.values()) + (len(simpler) - valid)
+        failures += failed
+        fixture["simpler"] = simpler
+        write_json(path, {key: fixture[key] for key in FIXTURE_KEYS})
+        detail = ", ".join(f"{name} x{count}" for name, count in sorted(errors.items()))
+        print(
+            f"{note_hash[:12]}: {len(simpler)}/{len(entry['items'])} recorded, {valid} pass validate_simpler"
+            + (f", failed: {detail}" if detail else "")
+        )
+    return failures
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -160,6 +229,9 @@ def main(
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--model", help="OpenRouter model name to record, e.g. openai/gpt-6-luna")
     group.add_argument("--promote", metavar="SLUG", help="recordings/<slug> to copy to fixtures/")
+    group.add_argument(
+        "--simpler", action="store_true", help="record Simpler entries into fixtures/ (Story 3.6)"
+    )
     args = parser.parse_args(argv)
 
     if args.promote:
@@ -169,6 +241,28 @@ def main(
     if not settings.key_configured:
         print("OPENROUTER_API_KEY is not set: nothing recorded.")
         return 1
+    if args.simpler:
+        if not (recordings_dir / SIMPLER_ITEMS_FILE).is_file():
+            print(f"{SIMPLER_ITEMS_FILE} is missing: run `npm run export-simpler-items` in web/ first.")
+            return 1
+        agents: dict[str, "Agent"] = {}
+
+        def agent_for(model: str) -> "Agent":
+            if agent is not None:
+                return agent
+            if model not in agents:
+                agents[model] = live_simpler_agent(model)
+            return agents[model]
+
+        failures = asyncio.run(
+            record_simpler(
+                agent_for,
+                recordings_dir=recordings_dir,
+                fixtures_dir=fixtures_dir,
+                timeout=settings.simpler_timeout_s,
+            )
+        )
+        return 1 if failures else 0
     if not (recordings_dir / PASSAGES_FILE).is_file():
         print(f"{PASSAGES_FILE} is missing: run `npm run export-passages` in web/ first.")
         return 1

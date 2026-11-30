@@ -12,8 +12,10 @@ models.ALLOW_MODEL_REQUESTS = False
 def _fresh_llm_caches():
     llm.get_provider.cache_clear()
     llm.get_agent.cache_clear()
+    llm.get_simpler_agent.cache_clear()
     app.state.rate_limiter.reset()
     yield
     llm.get_provider.cache_clear()
     llm.get_agent.cache_clear()
+    llm.get_simpler_agent.cache_clear()
     app.state.rate_limiter.reset()

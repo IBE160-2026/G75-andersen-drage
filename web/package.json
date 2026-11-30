@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "gen:api": "openapi-typescript ../proxy/openapi.json -o api/schema.d.ts",
     "export-passages": "tsx scripts/export-passages.ts",
+    "export-simpler-items": "tsx scripts/export-simpler-items.ts",
     "evaluate": "tsx scripts/evaluate.ts"
   },
   "dependencies": {

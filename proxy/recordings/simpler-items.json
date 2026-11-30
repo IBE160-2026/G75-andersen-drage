@@ -1,0 +1,617 @@
+[
+  {
+    "noteHash": "2e473642b71bb22d923c1336d60124f5fe636517a5d70b5f89a49984c84f02b1",
+    "items": [
+      {
+        "itemId": "k-smidig-utvikling.fc1",
+        "passage": {
+          "id": "p5",
+          "text": "Smidig utvikling (engelsk: *agile*) svarer på dette ved å levere i korte runder. Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen. Endring blir sett på som normalt, ikke som et avvik."
+        },
+        "item": {
+          "question": "Hva er smidig utvikling?",
+          "answer": "Å levere i korte runder, vise fram en fungerende del av produktet, få tilbakemelding og justere planen.",
+          "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
+        }
+      },
+      {
+        "itemId": "k-smidig-utvikling.qq1",
+        "passage": {
+          "id": "p5",
+          "text": "Smidig utvikling (engelsk: *agile*) svarer på dette ved å levere i korte runder. Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen. Endring blir sett på som normalt, ikke som et avvik."
+        },
+        "item": {
+          "question": "Hvordan leverer smidig utvikling?",
+          "answer": "I korte runder med tilbakemelding",
+          "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
+        }
+      },
+      {
+        "itemId": "k-scrum.fc1",
+        "passage": {
+          "id": "p15",
+          "text": "**Scrum** er det mest brukte smidige rammeverket. Det er bevisst lite: det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste. Scrum bygger på **empirisk prosesskontroll**, altså at beslutninger tas ut fra det man faktisk observerer. Tre søyler holder dette oppe:"
+        },
+        "item": {
+          "question": "Hva beskriver Scrum?",
+          "answer": "Roller, hendelser og artefakter, men ikke hvordan teamet programmerer og tester.",
+          "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste."
+        }
+      },
+      {
+        "itemId": "k-scrum.qq1",
+        "passage": {
+          "id": "p15",
+          "text": "**Scrum** er det mest brukte smidige rammeverket. Det er bevisst lite: det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste. Scrum bygger på **empirisk prosesskontroll**, altså at beslutninger tas ut fra det man faktisk observerer. Tre søyler holder dette oppe:"
+        },
+        "item": {
+          "question": "Hva beskriver ikke Scrum?",
+          "answer": "Hvordan teamet skal programmere",
+          "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste."
+        }
+      },
+      {
+        "itemId": "k-sprint.fc1",
+        "passage": {
+          "id": "p26",
+          "text": "**Sprint**: en fast periode på én måned eller kortere, ofte to uker. En ny sprint starter straks den forrige er ferdig. Under sprinten endres ikke sprintmålet."
+        },
+        "item": {
+          "question": "Hvor lang er en sprint?",
+          "answer": "En fast periode på én måned eller kortere, ofte to uker.",
+          "quote": "en fast periode på én måned eller kortere, ofte to uker"
+        }
+      },
+      {
+        "itemId": "k-sprint.qq1",
+        "passage": {
+          "id": "p26",
+          "text": "**Sprint**: en fast periode på én måned eller kortere, ofte to uker. En ny sprint starter straks den forrige er ferdig. Under sprinten endres ikke sprintmålet."
+        },
+        "item": {
+          "question": "Hva endres ikke under sprinten?",
+          "answer": "Sprintmålet",
+          "quote": "Under sprinten endres ikke sprintmålet."
+        }
+      },
+      {
+        "itemId": "k-det-smidige-manifestet.fc1",
+        "passage": {
+          "id": "p7",
+          "text": "I 2001 skrev sytten utviklere det smidige manifestet. Det består av fire verdier. Teksten til høyre har verdi, men teksten til venstre verdsettes høyere:"
+        },
+        "item": {
+          "question": "Hvor mange verdier har det smidige manifestet?",
+          "answer": "Fire verdier.",
+          "quote": "Det består av fire verdier."
+        }
+      },
+      {
+        "itemId": "k-det-smidige-manifestet.qq1",
+        "passage": {
+          "id": "p7",
+          "text": "I 2001 skrev sytten utviklere det smidige manifestet. Det består av fire verdier. Teksten til høyre har verdi, men teksten til venstre verdsettes høyere:"
+        },
+        "item": {
+          "question": "Når ble det smidige manifestet skrevet?",
+          "answer": "2001",
+          "quote": "I 2001 skrev sytten utviklere det smidige manifestet."
+        }
+      },
+      {
+        "itemId": "k-produkteier.fc1",
+        "passage": {
+          "id": "p21",
+          "text": "**Produkteier** (Product Owner) har ansvar for å maksimere verdien av produktet. Produkteieren eier og prioriterer produktkøen og bestemmer hva som er viktigst å lage først. Det er én person, ikke en komité."
+        },
+        "item": {
+          "question": "Hvem prioriterer produktkøen i Scrum?",
+          "answer": "Produkteieren (Product Owner).",
+          "quote": "Produkteieren eier og prioriterer produktkøen og bestemmer hva som er viktigst å lage først."
+        }
+      },
+      {
+        "itemId": "k-produkteier.qq1",
+        "passage": {
+          "id": "p21",
+          "text": "**Produkteier** (Product Owner) har ansvar for å maksimere verdien av produktet. Produkteieren eier og prioriterer produktkøen og bestemmer hva som er viktigst å lage først. Det er én person, ikke en komité."
+        },
+        "item": {
+          "question": "Hvor mange produkteiere er det i et Scrum-team?",
+          "answer": "Én person",
+          "quote": "Det er én person, ikke en komité."
+        }
+      },
+      {
+        "itemId": "k-fossefallsmodellen.fc1",
+        "passage": {
+          "id": "p4",
+          "text": "Tradisjonell systemutvikling fulgte ofte **fossefallsmodellen**: krav, design, implementering, testing og drift kommer etter hverandre i faste faser. Hver fase skal være ferdig før neste starter. Problemet er at kundens behov endrer seg underveis, og at feil i kravene først oppdages sent, når de er dyre å rette."
+        },
+        "item": {
+          "question": "Hva kjennetegner fossefallsmodellen?",
+          "answer": "Faste faser etter hverandre, der hver fase må være ferdig før neste starter.",
+          "quote": "Hver fase skal være ferdig før neste starter."
+        }
+      },
+      {
+        "itemId": "k-fossefallsmodellen.qq1",
+        "passage": {
+          "id": "p4",
+          "text": "Tradisjonell systemutvikling fulgte ofte **fossefallsmodellen**: krav, design, implementering, testing og drift kommer etter hverandre i faste faser. Hver fase skal være ferdig før neste starter. Problemet er at kundens behov endrer seg underveis, og at feil i kravene først oppdages sent, når de er dyre å rette."
+        },
+        "item": {
+          "question": "Hva er et problem med fossefallsmodellen?",
+          "answer": "Feil i kravene oppdages sent",
+          "quote": "Problemet er at kundens behov endrer seg underveis, og at feil i kravene først oppdages sent, når de er dyre å rette."
+        }
+      },
+      {
+        "itemId": "k-definisjonen-av-ferdig.fc1",
+        "passage": {
+          "id": "p34",
+          "text": "**Inkrement**: summen av alt som er ferdig, et brukbart steg mot produktmålet. Et element regnes bare som en del av inkrementet når det oppfyller **definisjonen av ferdig** (*Definition of Done*), for eksempel at koden er testet, gjennomgått og dokumentert."
+        },
+        "item": {
+          "question": "Når regnes et element som en del av inkrementet?",
+          "answer": "Når det oppfyller definisjonen av ferdig.",
+          "quote": "Et element regnes bare som en del av inkrementet når det oppfyller"
+        }
+      },
+      {
+        "itemId": "k-definisjonen-av-ferdig.qq1",
+        "passage": {
+          "id": "p34",
+          "text": "**Inkrement**: summen av alt som er ferdig, et brukbart steg mot produktmålet. Et element regnes bare som en del av inkrementet når det oppfyller **definisjonen av ferdig** (*Definition of Done*), for eksempel at koden er testet, gjennomgått og dokumentert."
+        },
+        "item": {
+          "question": "Hva må et element oppfylle for å være en del av inkrementet?",
+          "answer": "Definisjonen av ferdig",
+          "quote": "Et element regnes bare som en del av inkrementet når det oppfyller"
+        }
+      },
+      {
+        "itemId": "k-kanban.fc1",
+        "passage": {
+          "id": "p41",
+          "text": "**Kanban** kommer fra Toyotas produksjonssystem. I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner, for eksempel *Å gjøre – Pågår – Test – Ferdig*. Den viktigste regelen er å **begrense pågående arbeid** (*WIP-grense*): en kolonne kan bare ha et visst antall kort samtidig. Det tvinger teamet til å gjøre ferdig før det starter på noe nytt, og det gjør flaskehalser synlige. Kanban måler ofte **gjennomløpstid**, altså hvor lang tid et kort bruker fra start til ferdig."
+        },
+        "item": {
+          "question": "Hva er den viktigste regelen i Kanban?",
+          "answer": "Å begrense pågående arbeid med WIP-grenser.",
+          "quote": "en kolonne kan bare ha et visst antall kort samtidig"
+        }
+      },
+      {
+        "itemId": "k-kanban.qq1",
+        "passage": {
+          "id": "p41",
+          "text": "**Kanban** kommer fra Toyotas produksjonssystem. I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner, for eksempel *Å gjøre – Pågår – Test – Ferdig*. Den viktigste regelen er å **begrense pågående arbeid** (*WIP-grense*): en kolonne kan bare ha et visst antall kort samtidig. Det tvinger teamet til å gjøre ferdig før det starter på noe nytt, og det gjør flaskehalser synlige. Kanban måler ofte **gjennomløpstid**, altså hvor lang tid et kort bruker fra start til ferdig."
+        },
+        "item": {
+          "question": "Hvilken rytme har Kanban?",
+          "answer": "Kontinuerlig flyt",
+          "quote": "I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner"
+        }
+      },
+      {
+        "itemId": "k-brukerhistorier.fc1",
+        "passage": {
+          "id": "p38",
+          "text": "En god brukerhistorie har **akseptansekriterier** som sier konkret når den er oppfylt. Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
+        },
+        "item": {
+          "question": "Hva sier INVEST-huskeregelen om en god brukerhistorie?",
+          "answer": "Den bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar.",
+          "quote": "Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
+        }
+      },
+      {
+        "itemId": "k-brukerhistorier.qq1",
+        "passage": {
+          "id": "p38",
+          "text": "En god brukerhistorie har **akseptansekriterier** som sier konkret når den er oppfylt. Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
+        },
+        "item": {
+          "question": "Hvilken egenskap er med i INVEST?",
+          "answer": "Testbar",
+          "quote": "Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
+        }
+      }
+    ]
+  },
+  {
+    "noteHash": "f0357a9021403b542c0ec830875e43b9af01359c8db9e054773bb85af10248ed",
+    "items": [
+      {
+        "itemId": "k-unit-testing.fc1",
+        "passage": {
+          "id": "p2",
+          "text": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior.[1]"
+        },
+        "item": {
+          "question": "What is unit testing?",
+          "answer": "A form of software testing by which isolated source code is tested to validate expected behavior.",
+          "quote": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior."
+        }
+      },
+      {
+        "itemId": "k-unit-testing.qq1",
+        "passage": {
+          "id": "p2",
+          "text": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior.[1]"
+        },
+        "item": {
+          "question": "What does unit testing validate?",
+          "answer": "Expected behavior of isolated source code",
+          "quote": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior."
+        }
+      },
+      {
+        "itemId": "k-test-case.fc1",
+        "passage": {
+          "id": "p14",
+          "text": "In software engineering, a test case is a specification of the inputs, execution conditions, testing procedure, and expected results that define a single test to be executed to achieve a particular software testing objective, such as to exercise a particular program path or to verify compliance with a specific requirement.[13] Test cases underlie testing that is methodical rather than haphazard. A battery of test cases can be built to produce the desired coverage of the software being tested. Formally defined test cases allow the same tests to be run repeatedly against successive versions of the software, allowing for effective and consistent regression testing.[14]"
+        },
+        "item": {
+          "question": "What does a test case specify?",
+          "answer": "The inputs, execution conditions, testing procedure, and expected results for a single test.",
+          "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results"
+        }
+      },
+      {
+        "itemId": "k-test-case.qq1",
+        "passage": {
+          "id": "p14",
+          "text": "In software engineering, a test case is a specification of the inputs, execution conditions, testing procedure, and expected results that define a single test to be executed to achieve a particular software testing objective, such as to exercise a particular program path or to verify compliance with a specific requirement.[13] Test cases underlie testing that is methodical rather than haphazard. A battery of test cases can be built to produce the desired coverage of the software being tested. Formally defined test cases allow the same tests to be run repeatedly against successive versions of the software, allowing for effective and consistent regression testing.[14]"
+        },
+        "item": {
+          "question": "What does a test case specify?",
+          "answer": "Inputs, execution conditions, procedure, and expected results",
+          "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results"
+        }
+      },
+      {
+        "itemId": "k-test-driven-development.fc1",
+        "passage": {
+          "id": "p26",
+          "text": "In test-driven development (TDD), unit tests are written before the related production code is written. Starting with a failing test, then adds just enough production code to make the test pass, then refactors the code as makes sense and then repeats by adding another failing test."
+        },
+        "item": {
+          "question": "When are unit tests written in test-driven development?",
+          "answer": "Before the related production code is written.",
+          "quote": "In test-driven development (TDD), unit tests are written before the related production code is written."
+        }
+      },
+      {
+        "itemId": "k-test-driven-development.qq1",
+        "passage": {
+          "id": "p26",
+          "text": "In test-driven development (TDD), unit tests are written before the related production code is written. Starting with a failing test, then adds just enough production code to make the test pass, then refactors the code as makes sense and then repeats by adding another failing test."
+        },
+        "item": {
+          "question": "In TDD, when are unit tests written?",
+          "answer": "Before the related production code",
+          "quote": "In test-driven development (TDD), unit tests are written before the related production code is written."
+        }
+      },
+      {
+        "itemId": "k-test-double.fc1",
+        "passage": {
+          "id": "p16",
+          "text": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code. A test double provides functionality via an interface that the software under test cannot distinguish from production code."
+        },
+        "item": {
+          "question": "What is a test double?",
+          "answer": "Software that satisfies a dependency so the test need not depend on production code.",
+          "quote": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code."
+        }
+      },
+      {
+        "itemId": "k-test-double.qq1",
+        "passage": {
+          "id": "p16",
+          "text": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code. A test double provides functionality via an interface that the software under test cannot distinguish from production code."
+        },
+        "item": {
+          "question": "Why use a test double?",
+          "answer": "So the test need not depend on production code",
+          "quote": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code."
+        }
+      },
+      {
+        "itemId": "k-parameterized-test.fc1",
+        "passage": {
+          "id": "p18",
+          "text": "A parameterized test is a test that accepts a set of values that can be used to enable the test to run with multiple, different input values. A testing framework that supports parametrized tests supports a way to encode parameter sets and to run the test with each set. Use of parametrized tests can reduce test code duplication. Parameterized tests are supported by TestNG, JUnit,[15] XUnit and NUnit, as well as in various JavaScript test frameworks."
+        },
+        "item": {
+          "question": "What is a parameterized test?",
+          "answer": "A test that accepts a set of values so it can run with multiple, different input values.",
+          "quote": "A parameterized test is a test that accepts a set of values that can be used to enable the test to run with multiple, different input values."
+        }
+      },
+      {
+        "itemId": "k-parameterized-test.qq1",
+        "passage": {
+          "id": "p18",
+          "text": "A parameterized test is a test that accepts a set of values that can be used to enable the test to run with multiple, different input values. A testing framework that supports parametrized tests supports a way to encode parameter sets and to run the test with each set. Use of parametrized tests can reduce test code duplication. Parameterized tests are supported by TestNG, JUnit,[15] XUnit and NUnit, as well as in various JavaScript test frameworks."
+        },
+        "item": {
+          "question": "What can parameterized tests reduce?",
+          "answer": "Test code duplication",
+          "quote": "Use of parametrized tests can reduce test code duplication."
+        }
+      },
+      {
+        "itemId": "k-limitations-of-unit-testing.fc1",
+        "passage": {
+          "id": "p39",
+          "text": "Testing will not catch every error in the program, because it cannot evaluate every execution path in any but the most trivial programs. This problem is a superset of the halting problem, which is undecidable. The same is true for unit testing. Additionally, unit testing by definition only tests the functionality of the units themselves. Therefore, it will not catch integration errors or broader system-level errors (such as functions performed across multiple units, or non-functional test areas such as performance). Unit testing should be done in conjunction with other software testing activities, as they can only show the presence or absence of particular errors; they cannot prove a complete absence of errors."
+        },
+        "item": {
+          "question": "Why can testing not catch every error in a program?",
+          "answer": "It cannot evaluate every execution path in any but the most trivial programs.",
+          "quote": "Testing will not catch every error in the program, because it cannot evaluate every execution path in any but the most trivial programs."
+        }
+      },
+      {
+        "itemId": "k-limitations-of-unit-testing.qq1",
+        "passage": {
+          "id": "p39",
+          "text": "Testing will not catch every error in the program, because it cannot evaluate every execution path in any but the most trivial programs. This problem is a superset of the halting problem, which is undecidable. The same is true for unit testing. Additionally, unit testing by definition only tests the functionality of the units themselves. Therefore, it will not catch integration errors or broader system-level errors (such as functions performed across multiple units, or non-functional test areas such as performance). Unit testing should be done in conjunction with other software testing activities, as they can only show the presence or absence of particular errors; they cannot prove a complete absence of errors."
+        },
+        "item": {
+          "question": "Will unit testing by definition catch integration errors?",
+          "answer": "No, it will not catch them",
+          "quote": "Therefore, it will not catch integration errors or broader system-level errors"
+        }
+      }
+    ]
+  },
+  {
+    "noteHash": "f8e36750fbe1b1c4a6f36af4ed15ec4beb4ce3ec42e78c67cbb8e75baec453d0",
+    "items": [
+      {
+        "itemId": "k-moores-lov.fc1",
+        "passage": {
+          "id": "p3",
+          "text": "Moores lov (Moore's Law) er en berømt observasjon og et empirisk prinsipp som ble formulert av Gordon Moore (medgründer av Intel) i 1965."
+        },
+        "item": {
+          "question": "Hvem formulerte Moores lov, og når?",
+          "answer": "Gordon Moore (medgründer av Intel) i 1965",
+          "quote": "ble formulert av Gordon Moore (medgründer av Intel) i 1965"
+        }
+      },
+      {
+        "itemId": "k-moores-lov.fc2",
+        "passage": {
+          "id": "p4",
+          "text": "Kort fortalt sier loven at antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år, mens produksjonskostnadene per transistor samtidig synker."
+        },
+        "item": {
+          "question": "Hva sier Moores lov?",
+          "answer": "Antallet transistorer på en integrert krets dobles omtrent annethvert år",
+          "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
+        }
+      },
+      {
+        "itemId": "k-moores-lov.qq1",
+        "passage": {
+          "id": "p4",
+          "text": "Kort fortalt sier loven at antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år, mens produksjonskostnadene per transistor samtidig synker."
+        },
+        "item": {
+          "question": "Hvor ofte dobles antallet transistorer ifølge Moores lov?",
+          "answer": "Annethvert år",
+          "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
+        }
+      },
+      {
+        "itemId": "k-turingmaskin.fc1",
+        "passage": {
+          "id": "p65",
+          "text": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin, som ble utensjonert av den britiske matematikeren og logikeren Alan Turing i 1936 – lenge før de første elektroniske datamaskinene ble bygd."
+        },
+        "item": {
+          "question": "Hvem utviklet Turingmaskinen, og når?",
+          "answer": "Alan Turing i 1936",
+          "quote": "den britiske matematikeren og logikeren Alan Turing i 1936"
+        }
+      },
+      {
+        "itemId": "k-turingmaskin.qq1",
+        "passage": {
+          "id": "p65",
+          "text": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin, som ble utensjonert av den britiske matematikeren og logikeren Alan Turing i 1936 – lenge før de første elektroniske datamaskinene ble bygd."
+        },
+        "item": {
+          "question": "Hva er en Turingmaskin?",
+          "answer": "En teoretisk matematisk modell av en datamaskin",
+          "quote": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin"
+        }
+      },
+      {
+        "itemId": "k-bit-og-byte.fc1",
+        "passage": {
+          "id": "p14",
+          "text": "Byte: Fordi én enkelt bit gir altfor lite informasjon (den kan jo bare være 0 eller 1), samler vi dem i grupper på 8 bit, som kalles en byte."
+        },
+        "item": {
+          "question": "Hva er en byte?",
+          "answer": "En gruppe på 8 bit",
+          "quote": "samler vi dem i grupper på 8 bit, som kalles en byte"
+        }
+      },
+      {
+        "itemId": "k-bit-og-byte.fc2",
+        "passage": {
+          "id": "p12",
+          "text": "Ordet bit kommer fra engelsk binary digit (binært siffer)."
+        },
+        "item": {
+          "question": "Hva står ordet bit for?",
+          "answer": "Binary digit (binært siffer)",
+          "quote": "Ordet bit kommer fra engelsk binary digit (binært siffer)"
+        }
+      },
+      {
+        "itemId": "k-bit-og-byte.qq1",
+        "passage": {
+          "id": "p14",
+          "text": "Byte: Fordi én enkelt bit gir altfor lite informasjon (den kan jo bare være 0 eller 1), samler vi dem i grupper på 8 bit, som kalles en byte."
+        },
+        "item": {
+          "question": "Hvor mange bit er det i en byte?",
+          "answer": "8",
+          "quote": "samler vi dem i grupper på 8 bit, som kalles en byte"
+        }
+      },
+      {
+        "itemId": "k-cpu-og-gpu.fc1",
+        "passage": {
+          "id": "p82",
+          "text": "GPU (Graphics Processing Unit): Er bygd for massiv parallellprosessering. Den har tusenvis av mindre, enklere kjerner som kan utføre mange enkle regnestykker (som beregning av farger, piksler og geometriske punkter i 3D) på nøyaktig samme tid."
+        },
+        "item": {
+          "question": "Hva er en GPU bygget for?",
+          "answer": "Massiv parallellprosessering",
+          "quote": "Er bygd for massiv parallellprosessering"
+        }
+      },
+      {
+        "itemId": "k-cpu-og-gpu.fc2",
+        "passage": {
+          "id": "p81",
+          "text": "CPU (Central Processing Unit): Er \"hjernen\" i datamaskinen og er bygd for å håndtere komplekse, generelle oppgaver sekvensielt. Den har som regel et lite antall kjerner (f.eks. 4 til 16 kraftige kjerner) som kan utføre ulike oppgaver raskt etter hverandre."
+        },
+        "item": {
+          "question": "Hva er CPU-ens rolle i datamaskinen?",
+          "answer": "Å håndtere komplekse, generelle oppgaver sekvensielt",
+          "quote": "er bygd for å håndtere komplekse, generelle oppgaver sekvensielt"
+        }
+      },
+      {
+        "itemId": "k-cpu-og-gpu.qq1",
+        "passage": {
+          "id": "p81",
+          "text": "CPU (Central Processing Unit): Er \"hjernen\" i datamaskinen og er bygd for å håndtere komplekse, generelle oppgaver sekvensielt. Den har som regel et lite antall kjerner (f.eks. 4 til 16 kraftige kjerner) som kan utføre ulike oppgaver raskt etter hverandre."
+        },
+        "item": {
+          "question": "Hvor mange kjerner har en CPU som regel ifølge Noten?",
+          "answer": "4 til 16",
+          "quote": "Den har som regel et lite antall kjerner (f.eks. 4 til 16 kraftige kjerner)"
+        }
+      },
+      {
+        "itemId": "k-heksadesimale-tall.fc1",
+        "passage": {
+          "id": "p24",
+          "text": "Magien med heksadesimale tall er at én heksadesimal siffer svarer nøyaktig til 4 bit ()."
+        },
+        "item": {
+          "question": "Hvor mange bit tilsvarer ett heksadesimalt siffer?",
+          "answer": "4 bit",
+          "quote": "at én heksadesimal siffer svarer nøyaktig til 4 bit"
+        }
+      },
+      {
+        "itemId": "k-heksadesimale-tall.qq1",
+        "passage": {
+          "id": "p27",
+          "text": "I heksadesimalt skrives 1111 enkelt som F."
+        },
+        "item": {
+          "question": "Hva er 1111 binært i heksadesimalt?",
+          "answer": "F",
+          "quote": "I heksadesimalt skrives 1111 enkelt som F."
+        }
+      },
+      {
+        "itemId": "k-a-d-omformer.fc1",
+        "passage": {
+          "id": "p90",
+          "text": "En A/D-omformer (Analog-to-Digital Converter, ofte forkortet ADC) er en elektronisk komponent eller krets som oversetter analoge signaler (kontinuerlige fysiske verdier i den virkelige verden) til digitale verdier (tallrekker bestående av 0 og 1) som datamaskinen kan lagre, behandle og forstå."
+        },
+        "item": {
+          "question": "Hva gjør en A/D-omformer?",
+          "answer": "Oversetter analoge signaler til digitale verdier",
+          "quote": "oversetter analoge signaler (kontinuerlige fysiske verdier i den virkelige verden) til digitale verdier"
+        }
+      },
+      {
+        "itemId": "k-a-d-omformer.fc2",
+        "passage": {
+          "id": "p95",
+          "text": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom (samplingfrekvens, f.eks. 44 100 ganger i sekundet for lyd på CD-kvalitet)."
+        },
+        "item": {
+          "question": "Hva er det første trinnet i en A/D-omformer?",
+          "answer": "Sampling (prøvetaking)",
+          "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom"
+        }
+      },
+      {
+        "itemId": "k-a-d-omformer.qq1",
+        "passage": {
+          "id": "p95",
+          "text": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom (samplingfrekvens, f.eks. 44 100 ganger i sekundet for lyd på CD-kvalitet)."
+        },
+        "item": {
+          "question": "Hvilket trinn måler signalet med jevne tidsmellomrom?",
+          "answer": "Sampling",
+          "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom"
+        }
+      },
+      {
+        "itemId": "k-asymmetrisk-kryptering.fc1",
+        "passage": {
+          "id": "p43",
+          "text": "Den løser problemet med nøkkelutveksling, ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst uten at den hemmelige private nøkkelen avsløres."
+        },
+        "item": {
+          "question": "Hva er en fordel med asymmetrisk kryptering?",
+          "answer": "Den løser problemet med nøkkelutveksling",
+          "quote": "Den løser problemet med nøkkelutveksling, ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst"
+        }
+      },
+      {
+        "itemId": "k-asymmetrisk-kryptering.qq1",
+        "passage": {
+          "id": "p43",
+          "text": "Den løser problemet med nøkkelutveksling, ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst uten at den hemmelige private nøkkelen avsløres."
+        },
+        "item": {
+          "question": "Hvilken nøkkel kan deles trygt ved asymmetrisk kryptering?",
+          "answer": "Den offentlige nøkkelen",
+          "quote": "ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst"
+        }
+      },
+      {
+        "itemId": "k-tcp.fc1",
+        "passage": {
+          "id": "p40",
+          "text": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet."
+        },
+        "item": {
+          "question": "Hva er hovedformålet med TCP?",
+          "answer": "Å sikre pålitelig, feilfri og korrekt rekkefølge på datapakker",
+          "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet"
+        }
+      },
+      {
+        "itemId": "k-tcp.qq1",
+        "passage": {
+          "id": "p40",
+          "text": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet."
+        },
+        "item": {
+          "question": "Hva sørger TCP for?",
+          "answer": "Pålitelig, feilfri levering av datapakker",
+          "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet"
+        }
+      }
+    ]
+  }
+]
