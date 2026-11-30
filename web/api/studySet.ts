@@ -56,6 +56,11 @@ export function sendMode(settings: Settings): SendMode {
   return settings.demoMode === true ? "demo" : "live";
 }
 
+/** The mode a POST sent now would use, from freshly read settings (Story 3.3: the cache lookup's mode). */
+export function currentSendMode(): SendMode {
+  return sendMode(readSettings());
+}
+
 /**
  * True when the gate's answer depends on /api/status: a live request with Consent accepted. Demo Mode
  * and a missing Consent decide without it, so they never wait for the status (AD-6).

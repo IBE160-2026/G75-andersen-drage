@@ -1,7 +1,7 @@
 // Round composition (FR-18, AD-3, Story 2.1). Pure: the Round ID, the time and the random source are
 // arguments. storage/db.ts › startRound writes the result in one transaction and assigns `number`.
 import { sortConcepts } from "./overview";
-import type { VerifiedKeyConcept } from "./types";
+import type { VerifiedKeyConcept, VerifiedQuizQuestion } from "./types";
 
 export type MasteryState = "new" | "shaky" | "known";
 
@@ -52,6 +52,11 @@ export type Round = {
   status: RoundStatus;
   startedAt: string;
   completedAt: string | null;
+  /**
+   * Story 3.3 (F1): a copy of the Round's Quiz Questions, in Round order, so Resultat stays correct after
+   * the Study Set is replaced under the same key. Absent on Rounds stored before 3.3.
+   */
+  quizQuestions?: VerifiedQuizQuestion[];
 };
 
 /** At most this many concepts per Round. */
@@ -150,6 +155,7 @@ export function composeRound(input: ComposeRoundInput): RoundComposition | null 
 
   const flashcardIds: string[] = [];
   const quizQuestionIds: string[] = [];
+  const quizQuestions: VerifiedQuizQuestion[] = [];
   const optionOrder: Record<string, number[]> = {};
   const usedQuizQuestionIds: Record<string, string | null> = {};
   for (const { concept, lastUsed } of included) {
@@ -159,6 +165,7 @@ export function composeRound(input: ComposeRoundInput): RoundComposition | null 
     if (questionId === null) continue;
     quizQuestionIds.push(questionId);
     const question = concept.quizQuestions.find((q) => q.id === questionId)!;
+    quizQuestions.push({ ...question, options: [...question.options] });
     optionOrder[questionId] = shuffledIndices(question.options.length, input.random);
   }
 
@@ -175,6 +182,7 @@ export function composeRound(input: ComposeRoundInput): RoundComposition | null 
       status: "active",
       startedAt: input.now,
       completedAt: null,
+      quizQuestions,
     },
     eligibleConceptIds: eligible.map((c) => c.concept.id),
     usedQuizQuestionIds,

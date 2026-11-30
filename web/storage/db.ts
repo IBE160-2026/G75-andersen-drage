@@ -24,6 +24,13 @@ const KEY_PATHS: Record<StoreName, string | string[]> = {
 
 const PassageSchema = z.object({ id: z.string(), text: z.string() });
 const QuoteRef = { passageId: z.string(), quote: z.string() };
+const QuizQuestionSchema = z.object({
+  id: z.string(),
+  question: z.string(),
+  options: z.array(z.string()),
+  correctIndex: z.number().int(),
+  ...QuoteRef,
+});
 
 export const NoteRecordSchema = z.looseObject({
   schemaVersion: z.literal(RECORD_SCHEMA_VERSION),
@@ -54,15 +61,7 @@ export const StudySetRecordSchema = z.looseObject({
       centralityRank: z.number().int(),
       covered: z.boolean(),
       flashcards: z.array(z.object({ id: z.string(), front: z.string(), back: z.string(), ...QuoteRef })),
-      quizQuestions: z.array(
-        z.object({
-          id: z.string(),
-          question: z.string(),
-          options: z.array(z.string()),
-          correctIndex: z.number().int(),
-          ...QuoteRef,
-        }),
-      ),
+      quizQuestions: z.array(QuizQuestionSchema),
     }),
   ),
 });
@@ -99,6 +98,9 @@ export const RoundRecordSchema = z.looseObject({
   status: z.enum(["active", "complete", "abandoned"]),
   startedAt: Timestamp,
   completedAt: Timestamp.nullable(),
+  // Story 3.3 (F1): the Round's own copy of its Quiz Questions, in Round order. Optional, so no
+  // schemaVersion bump; a Round stored before 3.3 has none and reads its questions from the Study Set.
+  quizQuestions: z.array(QuizQuestionSchema).optional(),
 });
 
 export type NoteRecord = Note & { schemaVersion: typeof RECORD_SCHEMA_VERSION };
@@ -161,8 +163,9 @@ async function withDb<T>(run: (db: IDBPDatabase<TorsaDb>) => Promise<StorageResu
 /**
  * Writes the Note and its Study Set in one `readwrite` transaction (AD-21). A first save writes both as
  * given. When a valid Note is already stored under the same key, the Study Set is replaced (AD-21 ›
- * "Replacing a Study Set"): the stored `title`, `archived`, `importanceLevel` and `lastPractisedAt` are
- * kept and everything else comes from `note`; every other `studySets` record of the Note (the old set
+ * "Replacing a Study Set"): the stored `title`, `importanceLevel` and `lastPractisedAt` are kept,
+ * `archived` becomes false (Story 3.3: re-supplying an archived Note restores it), and everything else
+ * comes from `note`; every other `studySets` record of the Note (the old set
  * when the cache key changed, and any earlier orphan) is deleted; the Note's `conceptProgress` rows for
  * concept IDs not in `set` are deleted (the others stay unchanged); and every valid `active` Round of the
  * Note becomes `abandoned` (answers kept), same cache key or not, since the replaced Items may be gone.
@@ -186,13 +189,13 @@ export function saveGeneratedNote(note: Note, set: VerifiedStudySet): Promise<St
       if (!parsed.success) {
         writes.push(noteStore.put(fresh));
       } else {
-        const { title, archived, importanceLevel, lastPractisedAt } = parsed.data;
+        const { title, importanceLevel, lastPractisedAt } = parsed.data;
         const [setKeys, progressKeys, noteRounds] = await Promise.all([
           setStore.index("noteHash").getAllKeys(note.noteHash),
           progressStore.index("noteHash").getAllKeys(note.noteHash),
           roundStore.index("noteHash").getAll(note.noteHash),
         ]);
-        writes.push(noteStore.put({ ...fresh, title, archived, importanceLevel, lastPractisedAt }));
+        writes.push(noteStore.put({ ...fresh, title, archived: false, importanceLevel, lastPractisedAt }));
         for (const key of setKeys) {
           if (key !== set.cacheKey) writes.push(setStore.delete(key));
         }
@@ -210,6 +213,35 @@ export function saveGeneratedNote(note: Note, set: VerifiedStudySet): Promise<St
       writes.push(setStore.put(setRecord));
       await Promise.all([...writes, done]);
       return { ok: true, value: undefined };
+    } catch {
+      await abortQuietly(tx, [...writes, done]);
+      return FAILED;
+    }
+  });
+}
+
+/**
+ * Story 3.3 (FR-4): reopens a stored Note without a request. A hit is a valid Note under `noteKey` whose
+ * current Study Set is valid and, when `cacheKey` is given (live), whose `currentCacheKey` equals it; a
+ * `null` key (Demo) matches whatever key the Fixture gave. On a hit the Note gets `archived: false` in the
+ * same `readwrite` transaction and nothing else changes; resolves to true. A miss writes nothing and
+ * resolves to false. Unreadable storage → not ok (the caller treats it as a miss).
+ */
+export function reopenStoredNote(noteKey: string, cacheKey: string | null): Promise<StorageResult<boolean>> {
+  return withDb(async (db) => {
+    const tx = db.transaction(["notes", "studySets"], "readwrite");
+    const done = tx.done;
+    const writes: Promise<unknown>[] = [];
+    try {
+      const noteStore = tx.objectStore("notes");
+      const note = NoteRecordSchema.safeParse(await noteStore.get(noteKey));
+      const hit =
+        note.success &&
+        (cacheKey === null || note.data.currentCacheKey === cacheKey) &&
+        StudySetRecordSchema.safeParse(await tx.objectStore("studySets").get(note.data.currentCacheKey)).success;
+      if (hit && note.data.archived) writes.push(noteStore.put({ ...note.data, archived: false }));
+      await Promise.all([...writes, done]);
+      return { ok: true, value: hit };
     } catch {
       await abortQuietly(tx, [...writes, done]);
       return FAILED;

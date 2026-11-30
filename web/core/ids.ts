@@ -43,6 +43,25 @@ export function isDemoKey(key: string): boolean {
   return key.startsWith(DEMO_PREFIX);
 }
 
+/** Structural subset of `/api/status`, so core/ does not depend on api/. */
+export type LookupStatus = { promptVersion: string; model: string };
+
+/**
+ * Story 3.3 (FR-4, AD-9): where a supplied Note's stored records would be. Live: the Note key is the
+ * Note Hash and the cache key comes from the status; without a status there is no lookup (null). Demo:
+ * the Note key is `demo:{noteHash}` and the cache key is null (any stored key matches: it came from the
+ * Fixture, whose metadata the browser cannot know without a request).
+ */
+export function lookupKey(
+  noteHash: string,
+  mode: "live" | "demo",
+  status: LookupStatus | null,
+): { noteKey: string; cacheKey: string | null } | null {
+  if (mode === "demo") return { noteKey: demoKey(noteHash), cacheKey: null };
+  if (!status) return null;
+  return { noteKey: noteHash, cacheKey: cacheKey(noteHash, status.promptVersion, status.model) };
+}
+
 /** The bare Note Hash of a Note key (live or `demo:`), as sent in a POST. */
 export function bareNoteHash(noteKey: string): string {
   return noteKey.startsWith(DEMO_PREFIX) ? noteKey.slice(DEMO_PREFIX.length) : noteKey;

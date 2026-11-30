@@ -6,6 +6,7 @@
 // Story 3.1: the answer that completes a Round sets the Note's lastPractisedAt; 'Dine notater' lists it first (FR-25).
 // Story 3.2: a mark raises the top bar's Readiness Score at once (FR-19).
 // Story 3.5: an interrupted Round shows the banner on Notatoversikt; F2a/F2b across tabs (FR-15, AD-11, AD-21, UX-DR20).
+// Story 3.3: a complete Round keeps its own copy of its Quiz Questions; Resultat survives a same-key replace (F1).
 // Records are seeded straight into IndexedDB; nothing is POSTed, so nothing reaches
 // the provider.
 import { createHash } from "node:crypto";
@@ -1427,5 +1428,41 @@ test.describe("Story 3.5", () => {
     expect(first.status).toBe("abandoned");
     expect(first.answers).toHaveLength(1);
     expect(rounds.find((r) => r.number === 2)!.answers).toEqual([]);
+  });
+});
+
+test.describe("Story 3.3", () => {
+  test("F1: a same-key replace after a completed Round; its Resultat still shows its own questions and score", async ({ page }) => {
+    await startRound(page, { cards: false });
+    for (let x = 1; x <= QUIZ_COUNT; x++) {
+      await answerQuestion(page, x, x % 2 === 1, 0);
+      if (x < QUIZ_COUNT) {
+        await button(page, MSG.next).click();
+        await expect(questionHeading(page, x + 1)).toBeFocused();
+      }
+    }
+    const [round] = await readStore(page, "rounds");
+    expect(round.status).toBe("complete");
+    expect((round.quizQuestions as { id: string }[]).map((q) => q.id)).toEqual(
+      (round.itemIds as string[]).filter((id) => id.includes(".qq")),
+    );
+
+    // The Study Set is replaced in place under the same cache key: new stems, another right option.
+    const { note, studySet } = records(BARE_HASH, { cards: false });
+    const concepts = studySet.concepts as { quizQuestions: Record<string, unknown>[] }[];
+    const replaced = {
+      ...studySet,
+      concepts: concepts.map((c) => ({
+        ...c,
+        quizQuestions: c.quizQuestions.map((q) => ({ ...q, question: `Nytt spørsmål ${String(q.id)}`, correctIndex: 3 })),
+      })),
+    };
+    await seedNoteRecords(page, note, replaced);
+
+    await page.goto(`/notat/${BARE_HASH}/runde/${String(round.roundId)}/resultat`);
+    await expect(resultH1(page)).toBeFocused();
+    await expect(scoreLine(page)).toHaveText("2 av 4 riktige");
+    await expectResultRows(page, round);
+    await expect(page.getByText(/^Nytt spørsmål/)).toHaveCount(0);
   });
 });

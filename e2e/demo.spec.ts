@@ -298,3 +298,42 @@ test("Demo loop, no key: Norwegian sample → cards → quiz → Resultat → ju
   expect([...new Set(api)].sort()).toEqual(["GET /api/status", "POST /api/study-set"]);
   expect(bodies.map((b) => [b.mode, b.noteHash])).toEqual([["demo", scrum.noteHash]]);
 });
+
+test("Story 3.3: re-picking a stored sample opens its stored Note with no request, un-archived", async ({ page }) => {
+  const bodies = recordStudySetBodies(page);
+  await seedSettings(page, { consent: "declined" });
+  await page.goto("/demo");
+  const [scrum] = SAMPLES;
+  const sample = page.getByRole("button", { name: new RegExp(`^${scrum.title}`) });
+  await sample.click();
+  await expect(page).toHaveURL(routeFor(scrum.noteHash), { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Sammendrag" })).toBeVisible();
+  expect(bodies).toHaveLength(1);
+  await page.evaluate(async (key) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open("torsa", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const store = db.transaction("notes", "readwrite").objectStore("notes");
+      const get = store.get(key);
+      get.onsuccess = () => {
+        const put = store.put({ ...get.result, archived: true });
+        put.onsuccess = () => resolve();
+        put.onerror = () => reject(put.error);
+      };
+      get.onerror = () => reject(get.error);
+    });
+    db.close();
+  }, `demo:${scrum.noteHash}`);
+
+  await page.goto("/demo");
+  await expect(page.getByRole("heading", { level: 1, name: MSG.demoH1 })).toBeFocused();
+  await sample.click();
+  await expect(page).toHaveURL(routeFor(scrum.noteHash));
+  await expect(page.getByRole("heading", { name: "Sammendrag" })).toBeVisible();
+  expect(bodies).toHaveLength(1);
+  const [note] = await readStore(page, "notes");
+  expect(note.archived).toBe(false);
+});
