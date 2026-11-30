@@ -16,6 +16,10 @@
   summary: MAX_OUTPUT_TOKENS = 16 000 may not fit in the 40 s attempt timeout, so a long valid Study Set could time out (504) instead of finishing.
   evidence: Review pass 1 BH2 (maybe-false). Not settled in Story 1.13 (epic-1 retro A6); now an AC of Story 5.1. Settle it there by measuring real output tokens and tokens per second on the reference notes, then size MAX_OUTPUT_TOKENS and the prompt's field lengths to finish well inside 40 s (NFR-4).
 
+- source_spec: `.docs/implementation-artifacts/spec-3-7-robust-storage.md`
+  summary: Before the first `schemaVersion` bump, make records with a newer version than the running code be skipped (not listed, not reset, not overwritten by `saveGeneratedNote`) instead of reset.
+  evidence: Review pass 1 BH1/EC4 on Story 3.7. `migrateRecord` returns a newer record unchanged, Zod rejects it and `listNotes` / `resetNoteIfInvalid` delete the Note, so a tab or a rollback running older code deletes data written by newer code. No bump is planned before delivery (AD-10: optional fields never bump), so this only matters in the story that first bumps `schemaVersion`; do it there (Tor, 2026-11-30, option C; D-32).
+
 - source_spec: `.docs/implementation-artifacts/spec-fix-gate-waits-for-status.md`
   summary: Add tests for the status wait beyond the logic already covered: a component test for `AppSettingsProvider.waitForStatus` (settles once, not on a Strict Mode abort), an e2e where status never answers (wait, then `err.noKey`), an e2e that Demo Mode and a missing Consent do not wait, and a second drop during the wait being ignored.
   evidence: Blind Hunter review of the fix; `gateNeedsStatus` (web/api/studySet.test.ts) and `fetchStatus` timeout (web/api/status.test.ts) are unit-tested, the three race e2e tests fail on the old code, but these paths have no direct test.
