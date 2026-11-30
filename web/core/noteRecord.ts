@@ -16,7 +16,20 @@ export function noteTitle(fileName: string): string {
   return [...title].slice(0, TITLE_MAX_CODE_POINTS).join("");
 }
 
-/** `extracted.sourceType` is `fileType(fileName)` from extract/, passed in so core/ does not import it. */
+/**
+ * Story 3.4: the title of pasted text: its first non-blank line with whitespace runs collapsed to one
+ * space, cut to 80 code points. Nothing is stripped (a paste has no extension; dots are kept).
+ */
+export function pasteTitle(text: string): string {
+  const line = text.split(/\r\n|\r|\n/).find((l) => l.trim() !== "") ?? "";
+  const collapsed = line.replace(/\s+/g, " ").trim();
+  return [...collapsed].slice(0, TITLE_MAX_CODE_POINTS).join("").trimEnd();
+}
+
+/**
+ * `extracted.sourceType` is `fileType(fileName)` from extract/ (or `"paste"`), passed in so core/ does not
+ * import it. `extracted.title` (a paste, or a stored Note rebuilt for 'Prøv igjen') wins over the file name.
+ */
 export function buildNoteRecord(
   extracted: ExtractedNote & { sourceType: SourceType },
   noteHash: string,
@@ -24,7 +37,7 @@ export function buildNoteRecord(
 ): Note {
   return {
     noteHash,
-    title: noteTitle(extracted.fileName),
+    title: extracted.title ?? noteTitle(extracted.fileName),
     sourceType: extracted.sourceType,
     wordCount: extracted.wordCount,
     passages: extracted.passages.map((p) => ({ id: p.id, text: p.text })),

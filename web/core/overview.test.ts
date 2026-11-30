@@ -55,11 +55,23 @@ describe("extractedFromNote", () => {
       wordCount: 321,
       normalizationVersion: 1,
       encodingFallback: false,
+      title: "Forelesning 7.final",
+      sourceType: "pdf",
     });
   });
 
   it("copies the Passages", () => {
     expect(extractedFromNote(note).passages[0]).not.toBe(note.passages[0]);
+  });
+
+  it("a pasted Note (Story 3.4): the bare title as file name; title and sourceType paste carried", () => {
+    const pasted: Note = { ...note, title: "Kapittel 3. Normalformer", sourceType: "paste" };
+    expect(noteFileName(pasted)).toBe("Kapittel 3. Normalformer");
+    expect(extractedFromNote(pasted)).toMatchObject({
+      fileName: "Kapittel 3. Normalformer",
+      title: "Kapittel 3. Normalformer",
+      sourceType: "paste",
+    });
   });
 });
 

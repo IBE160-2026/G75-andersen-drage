@@ -10,6 +10,8 @@ export type ExtractErrorKey =
   | "err.type"
   | "err.size"
   | "err.noText"
+  /** Story 3.4: empty or whitespace-only pasted text (the file wording of `err.noText` does not fit). */
+  | "err.noText.paste"
   | "err.scanned"
   | "err.unreadable"
   | "err.tooShort"

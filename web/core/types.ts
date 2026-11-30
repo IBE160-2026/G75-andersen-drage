@@ -11,6 +11,13 @@ export type ExtractedNote = {
   normalizationVersion: number;
   /** True when the bytes were not valid UTF-8 and were decoded as windows-1252 (`warn.encoding`). */
   encodingFallback: boolean;
+  /**
+   * Story 3.4: set for pasted text (its first line, `pasteTitle`) and for a stored Note rebuilt for
+   * 'Prøv igjen'. Without it the title comes from `fileName`.
+   */
+  title?: string;
+  /** Story 3.4: `"paste"` for pasted text; a stored Note rebuilt for 'Prøv igjen' carries its own. Otherwise from `fileName`. */
+  sourceType?: SourceType;
 };
 
 // Study Set shapes (Story 1.8). `RawStudySet` is structural, like `GateStatus` in gate.ts, so core/
@@ -74,13 +81,19 @@ export type VerifiedStudySet = {
 
 // Stored Note (AD-21, Story 1.9). storage/db.ts adds `schemaVersion` and validates it on read.
 
-/** The accepted file types (`extract/types.ts` › `fileType`), repeated structurally so core/ stays pure. */
-export type SourceType = "txt" | "md" | "docx" | "pdf";
+/**
+ * The accepted file types (`extract/types.ts` › `fileType`), repeated structurally so core/ stays pure,
+ * plus `"paste"` for text pasted on Start (Story 3.4).
+ */
+export type SourceType = "txt" | "md" | "docx" | "pdf" | "paste";
 
 /** One Note as stored in the `notes` store, keyed by `noteHash`. */
 export type Note = {
   noteHash: string;
-  /** File name without its extension, at most 80 code points; set at creation and never changed. */
+  /**
+   * File name without its extension (a paste: its first non-blank line), at most 80 code points;
+   * set at creation and never changed.
+   */
   title: string;
   sourceType: SourceType;
   wordCount: number;

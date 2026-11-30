@@ -11,6 +11,7 @@ import { EmptyState } from "../components/EmptyState/EmptyState";
 import { ErrorMessage } from "../components/ErrorMessage/ErrorMessage";
 import { Generating } from "../components/Generating/Generating";
 import { NoteRow } from "../components/NoteRow/NoteRow";
+import { PasteField } from "../components/PasteField/PasteField";
 import { Screen, ScreenHeading } from "../components/Screen/Screen";
 import { lookupKey } from "../core/ids";
 import { notesForMode, sortNotes } from "../core/notesList";
@@ -18,18 +19,28 @@ import { readiness } from "../core/readiness";
 import { notePath } from "../core/routes";
 import type { ExtractedNote } from "../core/types";
 import { checkFile, extractInWorker } from "../extract/client";
-import type { ExtractErrorKey } from "../extract/text";
+import { extractPastedText, type ExtractErrorKey, type ExtractResult } from "../extract/text";
 import { format, t } from "../i18n/messages";
 import { listNotes, reopenStoredNote, type NoteListEntry } from "../storage/db";
 import styles from "./page.module.css";
 
 const INPUT_ID = "note-file";
 const ERROR_ID = "note-file-error";
+const PASTE_ID = "note-paste";
+const PASTE_ERROR_ID = "note-paste-error";
 
-type Extracted = { meta: string; noteHash: string; encodingFallback: boolean; note: ExtractedNote };
+/** Which input supplied the Note (Story 3.4): its errors show, and take focus, under that input. */
+type Source = "file" | "paste";
+type Extracted = { meta: string; noteHash: string; encodingFallback: boolean; note: ExtractedNote; source: Source };
 type GateCode = Exclude<StudySetErrorCode, "err.generation">;
-/** `field` errors are about the file itself and mark the input invalid; gate errors do not (the file is fine). */
-type StartError = { key: ExtractErrorKey; field: true; seq: number } | { key: GateCode; field: false; seq: number };
+/**
+ * `field` errors are about the input itself and mark it invalid; gate errors do not (the input is fine).
+ * Both show under the input in `source`.
+ */
+type StartError = { source: Source; seq: number } & ({ key: ExtractErrorKey; field: true } | { key: GateCode; field: false });
+type Supplied = Extract<ExtractResult, { ok: true }>;
+
+const errorIdFor = (source: Source) => (source === "paste" ? PASTE_ERROR_ID : ERROR_ID);
 
 const number = new Intl.NumberFormat("nb-NO");
 
@@ -49,6 +60,10 @@ const number = new Intl.NumberFormat("nb-NO");
 // the status's cache key; Demo: `demo:{noteHash}`, any key). A hit opens Notatoversikt with no request,
 // no Consent and no key needed, and un-archives the Note; the drop zone stays busy until the route changes.
 // A miss (or a storage failure, or a live lookup without a status) goes through the gate as before.
+// Story 3.4 (FR-2): 'Lim inn tekst' under the drop zone. Pasted text runs the `.txt` pipeline on the main
+// thread (`extractPastedText`), then the same lookup → gate → Genererer path (`supply`). Errors show, and
+// take focus, under the input that was used; a rejected paste keeps its text. While busy, both inputs are
+// aria-disabled and a second file or submit is ignored.
 export default function StartPage() {
   const router = useRouter();
   const { waitForStatus, settings, status: appStatus } = useAppSettings();
@@ -60,6 +75,8 @@ export default function StartPage() {
   const [error, setError] = useState<StartError | null>(null);
   const [extracted, setExtracted] = useState<Extracted | null>(null);
   const [generating, setGenerating] = useState<Extracted | null>(null);
+  // Held here, not in PasteField, so the text survives Genererer replacing the Start content.
+  const [pasteText, setPasteText] = useState("");
 
   useEffect(() => {
     let current = true;
@@ -72,7 +89,7 @@ export default function StartPage() {
   }, []);
 
   useEffect(() => {
-    if (error) document.getElementById(ERROR_ID)?.focus();
+    if (error) document.getElementById(errorIdFor(error.source))?.focus();
   }, [error]);
 
   // Accepting via the inline 'godta nå' link resolves that gate error; the next file goes through.
@@ -80,12 +97,12 @@ export default function StartPage() {
     if (settings.consent === "accepted") setError((prev) => (prev?.key === "consent.declined" ? null : prev));
   }, [settings.consent]);
 
-  function reject(key: ExtractErrorKey) {
-    setError((prev) => ({ key, field: true, seq: (prev?.seq ?? 0) + 1 }));
+  function reject(key: ExtractErrorKey, source: Source) {
+    setError((prev) => ({ key, field: true, source, seq: (prev?.seq ?? 0) + 1 }));
   }
 
-  function block(key: GateCode) {
-    setError((prev) => ({ key, field: false, seq: (prev?.seq ?? 0) + 1 }));
+  function block(key: GateCode, source: Source) {
+    setError((prev) => ({ key, field: false, source, seq: (prev?.seq ?? 0) + 1 }));
   }
 
   async function onFile(file: File) {
@@ -93,7 +110,7 @@ export default function StartPage() {
     setExtracted(null);
     const problem = checkFile(file);
     if (problem) {
-      reject(problem);
+      reject(problem, "file");
       return;
     }
     busyRef.current = true;
@@ -102,9 +119,28 @@ export default function StartPage() {
     if (!result.ok) {
       busyRef.current = false;
       setBusy(false);
-      reject(result.error);
+      reject(result.error, "file");
       return;
     }
+    await supply(result, "file");
+  }
+
+  /** Story 3.4: pasted text, extracted on the main thread (synchronous), then the same path as a file. */
+  async function onPaste(text: string) {
+    if (busyRef.current) return;
+    setExtracted(null);
+    const result = extractPastedText(text);
+    if (!result.ok) {
+      reject(result.error, "paste");
+      return;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    await supply(result, "paste");
+  }
+
+  /** After a successful extraction (busy already set): the Note meta, the cache lookup, the gate, Genererer. */
+  async function supply(result: Supplied, source: Source) {
     const { note } = result;
     const next: Extracted = {
       meta: format("note.meta", {
@@ -115,6 +151,7 @@ export default function StartPage() {
       noteHash: result.noteHash,
       encodingFallback: note.encodingFallback,
       note,
+      source,
     };
     setExtracted(next);
     // The lookup and the gate need the settled /api/status (Epic 1 retrospective R5): a drop before it
@@ -137,7 +174,7 @@ export default function StartPage() {
     setBusy(false);
     const gate = checkSendGate(status);
     if (!gate.ok) {
-      block(gate.code);
+      block(gate.code, source);
       return;
     }
     setError(null);
@@ -146,11 +183,12 @@ export default function StartPage() {
     setGenerating(next);
   }
 
-  /** The file was fine, but Demo Mode only serves the sample notes: back to Start, meta kept, error inline. */
+  /** The input was fine, but Demo Mode only serves the sample notes: back to Start, meta kept, error inline. */
   function rejectedInDemo(code: "err.demoOnly") {
+    const source = generating?.source ?? "file";
     busyRef.current = false;
     setGenerating(null);
-    block(code);
+    block(code, source);
   }
 
   function backToStart() {
@@ -178,18 +216,29 @@ export default function StartPage() {
   const notes = sortNotes(notesForMode(stored.map((e) => e.note), settings.demoMode === true));
   const entries = new Map(stored.map((e) => [e.note.noteHash, e]));
   const now = new Date();
-  const fieldError = error?.field ? ERROR_ID : undefined;
+  const fieldError = (source: Source) => (error?.field && error.source === source ? errorIdFor(source) : undefined);
+  const errorAt = (source: Source) =>
+    error?.source === source ? (
+      <ErrorMessage
+        key={error.seq}
+        id={errorIdFor(source)}
+        text={error.key === "consent.declined" ? <ConsentDeclinedText /> : t(error.key)}
+      />
+    ) : null;
   const add = (
     <>
       <div className={styles.upload}>
-        <DropZone id={INPUT_ID} busy={busy} errorId={fieldError} onFile={onFile} />
-        {error ? (
-          <ErrorMessage
-            key={error.seq}
-            id={ERROR_ID}
-            text={error.key === "consent.declined" ? <ConsentDeclinedText /> : t(error.key)}
-          />
-        ) : null}
+        <DropZone id={INPUT_ID} busy={busy} errorId={fieldError("file")} onFile={onFile} />
+        {errorAt("file")}
+        <PasteField
+          id={PASTE_ID}
+          value={pasteText}
+          busy={busy}
+          errorId={fieldError("paste")}
+          onChange={setPasteText}
+          onSubmit={(text) => void onPaste(text)}
+        />
+        {errorAt("paste")}
         <div role="status" className={styles.status} data-note-hash={extracted?.noteHash}>
           {extracted ? <p>{extracted.meta}</p> : null}
           {extracted?.encodingFallback ? <p>{t("warn.encoding")}</p> : null}

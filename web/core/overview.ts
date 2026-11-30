@@ -15,9 +15,9 @@ export function hasCoveredConcept(concepts: readonly Pick<VerifiedKeyConcept, "c
   return concepts.some((c) => c.covered);
 }
 
-/** The Note's file name as shown in the source panel: `{title}.{sourceType}`. */
+/** The Note's file name as shown in the source panel: `{title}.{sourceType}`, or the bare title for a paste (Story 3.4). */
 export function noteFileName(note: Pick<Note, "title" | "sourceType">): string {
-  return `${note.title}.${note.sourceType}`;
+  return note.sourceType === "paste" ? note.title : `${note.title}.${note.sourceType}`;
 }
 
 /**
@@ -31,6 +31,9 @@ export function extractedFromNote(note: Note): ExtractedNote {
     wordCount: note.wordCount,
     normalizationVersion: note.normalizationVersion,
     encodingFallback: false,
+    // Story 3.4: kept as stored, so a pasted Note stays "paste" and every Note keeps its title.
+    title: note.title,
+    sourceType: note.sourceType,
   };
 }
 

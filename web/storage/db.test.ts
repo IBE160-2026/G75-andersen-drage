@@ -12,6 +12,7 @@ import {
   DB_NAME,
   DB_VERSION,
   listNotes,
+  NoteRecordSchema,
   openDb,
   readConceptProgress,
   readInterruptedRound,
@@ -122,6 +123,14 @@ describe("saveGeneratedNote", () => {
     expect(note.ok && note.value.title).toBe("Scrum");
     const set = await readStudySet(SET.cacheKey);
     expect(set.ok && set.value.language).toBe("en");
+  });
+
+  it("a pasted Note (Story 3.4): saved and read back validated with sourceType paste", async () => {
+    const pasted: Note = { ...NOTE, title: "Kapittel 3. Normalformer", sourceType: "paste" };
+    expect((await saveGeneratedNote(pasted, SET)).ok).toBe(true);
+    expect(await readNote(HASH)).toEqual({ ok: true, value: { ...pasted, schemaVersion: 1 } });
+    expect(NoteRecordSchema.safeParse({ ...pasted, schemaVersion: 1 }).success).toBe(true);
+    expect(NoteRecordSchema.safeParse({ ...pasted, sourceType: "html", schemaVersion: 1 }).success).toBe(false);
   });
 
   it("a rejected write aborts the transaction: both stores stay empty", async () => {

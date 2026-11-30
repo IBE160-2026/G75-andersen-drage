@@ -5,6 +5,7 @@
 // Story 3.2: the row meta adds the Readiness Score and the gap note (only when > 0); without a readable
 // Study Set, or with zero eligible concepts, the meta is the label alone.
 // Story 3.3: a supplied file is looked up before the gate; a hit pushes Notatoversikt with no Genererer.
+// Story 3.4: pasted text takes the same path; its errors show under the text area only.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,7 +41,14 @@ vi.mock("../components/AppSettings/AppSettings", () => ({
   useAppSettings: () => ({ settings, status: appStatus, waitForStatus, provider: "OpenRouter", openConsent: vi.fn() }),
 }));
 vi.mock("../extract/client", () => ({ checkFile: () => null, extractInWorker: (file: File) => extractInWorker(file) }));
-vi.mock("../components/Generating/Generating", () => ({ Generating: () => <p id="generating-stub" /> }));
+/** The props of the last Genererer render (Story 3.4 checks the pasted Note it gets). */
+const generatingProps = vi.fn();
+vi.mock("../components/Generating/Generating", () => ({
+  Generating: (props: unknown) => {
+    generatingProps(props);
+    return <p id="generating-stub" />;
+  },
+}));
 
 const { default: StartPage } = await import("./page");
 
@@ -288,5 +296,160 @@ describe("cache lookup on a supplied file (Story 3.3)", () => {
     expect(waitForStatus).not.toHaveBeenCalled();
     expect(reopenStoredNote).toHaveBeenCalledWith(`demo:${H}`, null);
     expect(push).toHaveBeenCalledWith(`/notat/demo:${H}`);
+  });
+});
+
+describe("Paste (Story 3.4)", () => {
+  const words = (n: number) => Array.from({ length: n }, () => "ord").join(" ");
+  const VALID = `Kapittel 3.   Normalformer\n\n${words(200)}.`;
+  const TITLE = "Kapittel 3. Normalformer";
+
+  beforeEach(() => {
+    push.mockReset();
+    reopenStoredNote.mockReset().mockResolvedValue({ ok: true, value: false });
+    waitForStatus.mockReset().mockResolvedValue(STATUS);
+    currentSendMode.mockReset().mockReturnValue("live");
+    checkSendGate.mockReset().mockImplementation((status: typeof STATUS | null) => canSend(settings, status, currentSendMode()));
+    extractInWorker.mockReset();
+    generatingProps.mockReset();
+  });
+
+  const area = () => container.querySelector<HTMLTextAreaElement>("textarea#note-paste")!;
+  const button = () => container.querySelector<HTMLButtonElement>(`button[data-variant="primary"]`)!;
+  const fileInput = () => container.querySelector<HTMLInputElement>("input[type=file]")!;
+  const generating = () => container.querySelector("#generating-stub");
+
+  function type(text: string) {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    act(() => {
+      setValue.call(area(), text);
+      area().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  async function paste(text: string, notes: NoteRecord[] = []) {
+    await render({ ok: true, value: notes });
+    type(text);
+    await act(async () => button().click());
+  }
+
+  it("sits under the drop zone, labelled, in DOM (Tab) order: file input → text area → button; empty or not", async () => {
+    for (const notes of [[], [note(HASH("a"), "A", null)]]) {
+      act(() => root.unmount());
+      root = createRoot(container);
+      await render({ ok: true, value: notes });
+      expect(container.querySelector("label[for=note-paste]")?.textContent).toBe(t("start.paste.label"));
+      expect(button().textContent).toBe(t("start.paste.submit"));
+      expect(fileInput().compareDocumentPosition(area()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(area().compareDocumentPosition(button()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("valid text: lookup miss, the gate, then Genererer with the pasted Note (title, sourceType paste)", async () => {
+    await paste(VALID);
+    expect(extractInWorker).not.toHaveBeenCalled();
+    expect(reopenStoredNote).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f]{64}$/), expect.stringMatching(/:2:m$/));
+    expect(checkSendGate).toHaveBeenCalledWith(STATUS);
+    expect(generating()).not.toBeNull();
+    const props = generatingProps.mock.lastCall![0] as { note: { title: string; sourceType: string; fileName: string }; meta: string };
+    expect(props.note).toMatchObject({ title: TITLE, sourceType: "paste", fileName: TITLE });
+    expect(props.meta).toBe(`${TITLE} · 203 ord · 2 avsnitt`);
+  });
+
+  it.each([
+    ["whitespace only", "  ", "err.noText.paste"],
+    ["10 words", words(10), "err.tooShort"],
+    ["15 001 words", words(15_001), "err.tooLong"],
+  ] as const)("%s: %s under the text area only, focused; text kept; no lookup, no request", async (_name, text, key) => {
+    await paste(text);
+    const error = container.querySelector<HTMLElement>("#note-paste-error")!;
+    expect(error.textContent).toContain(t(key));
+    expect(document.activeElement).toBe(error);
+    expect(container.querySelector("#note-file-error")).toBeNull();
+    expect(area().getAttribute("aria-invalid")).toBe("true");
+    expect(area().getAttribute("aria-describedby")).toBe("note-paste-error");
+    expect(fileInput().hasAttribute("aria-invalid")).toBe(false);
+    expect(fileInput().hasAttribute("aria-describedby")).toBe(false);
+    // The error sits right under the text area's button.
+    expect(button().compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(area().value).toBe(text);
+    expect(reopenStoredNote).not.toHaveBeenCalled();
+    expect(generating()).toBeNull();
+  });
+
+  it("a file error then a paste error: the error moves under the text area and the file input is valid again", async () => {
+    await render({ ok: true, value: [] });
+    extractInWorker.mockResolvedValue({ ok: false, error: "err.tooShort" });
+    Object.defineProperty(fileInput(), "files", { configurable: true, value: [new File(["x"], "kort.txt")] });
+    await act(async () => {
+      fileInput().dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(fileInput().getAttribute("aria-invalid")).toBe("true");
+    type(words(10));
+    await act(async () => button().click());
+    expect(container.querySelector("#note-file-error")).toBeNull();
+    expect(fileInput().hasAttribute("aria-invalid")).toBe(false);
+    expect(container.querySelector("#note-paste-error")).not.toBeNull();
+  });
+
+  it("hit: pushes the stored Note with no gate and no Genererer; everything stays aria-disabled", async () => {
+    reopenStoredNote.mockResolvedValue({ ok: true, value: true });
+    await paste(VALID);
+    expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/notat\/[0-9a-f]{64}$/));
+    expect(checkSendGate).not.toHaveBeenCalled();
+    expect(generating()).toBeNull();
+    expect(area().getAttribute("aria-disabled")).toBe("true");
+    expect(button().getAttribute("aria-disabled")).toBe("true");
+    expect(fileInput().getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("Consent declined: consent.declined under the text area, which is not marked invalid; text kept", async () => {
+    settings.consent = "declined";
+    await paste(VALID);
+    const error = container.querySelector<HTMLElement>("#note-paste-error")!;
+    expect(error.textContent).toContain("Du har ikke godtatt");
+    expect(document.activeElement).toBe(error);
+    expect(container.querySelector("#note-file-error")).toBeNull();
+    expect(area().hasAttribute("aria-invalid")).toBe(false);
+    expect(area().value).toBe(VALID);
+    expect(generating()).toBeNull();
+  });
+
+  it("Demo Mode, lookup miss, Genererer rejects with err.demoOnly: the error under the text area, text kept", async () => {
+    currentSendMode.mockReturnValue("demo");
+    await paste(VALID);
+    expect(generating()).not.toBeNull();
+    const props = generatingProps.mock.lastCall![0] as { onRejected: (code: "err.demoOnly") => void };
+    act(() => props.onRejected("err.demoOnly"));
+    expect(generating()).toBeNull();
+    const error = container.querySelector<HTMLElement>("#note-paste-error")!;
+    expect(error.textContent).toContain(t("err.demoOnly"));
+    expect(document.activeElement).toBe(error);
+    expect(container.querySelector("#note-file-error")).toBeNull();
+    expect(area().hasAttribute("aria-invalid")).toBe(false);
+    expect(area().value).toBe(VALID);
+  });
+
+  it("no key: err.noKey under the text area", async () => {
+    waitForStatus.mockResolvedValue(null);
+    await paste(VALID);
+    expect(container.querySelector("#note-paste-error")?.textContent).toContain(t("err.noKey"));
+    expect(container.querySelector("#note-file-error")).toBeNull();
+  });
+
+  it("busy: text area, button and drop zone aria-disabled; a second submit and a file are ignored", async () => {
+    waitForStatus.mockReturnValue(new Promise(() => {}));
+    await paste(VALID);
+    expect(area().getAttribute("aria-disabled")).toBe("true");
+    expect(area().readOnly).toBe(true);
+    expect(button().getAttribute("aria-disabled")).toBe("true");
+    expect(fileInput().getAttribute("aria-disabled")).toBe("true");
+    await act(async () => button().click());
+    expect(waitForStatus).toHaveBeenCalledTimes(1);
+    Object.defineProperty(fileInput(), "files", { configurable: true, value: [new File(["x"], "notat.txt")] });
+    await act(async () => {
+      fileInput().dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(extractInWorker).not.toHaveBeenCalled();
   });
 });

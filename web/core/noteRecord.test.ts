@@ -1,6 +1,6 @@
 // Story 1.9: the Note record (AD-21) and its title (spec I/O matrix, row "title").
 import { describe, expect, it } from "vitest";
-import { buildNoteRecord, noteTitle, recordsForMode, TITLE_MAX_CODE_POINTS } from "./noteRecord";
+import { buildNoteRecord, noteTitle, pasteTitle, recordsForMode, TITLE_MAX_CODE_POINTS } from "./noteRecord";
 import type { ExtractedNote, VerifiedStudySet } from "./types";
 
 describe("noteTitle", () => {
@@ -88,5 +88,46 @@ describe("recordsForMode (Story 1.14)", () => {
     expect(records.set.model).toBe(set.model);
     expect(note.noteHash).toBe(hash);
     expect(set.cacheKey).toBe(key);
+  });
+});
+
+describe("pasteTitle (Story 3.4)", () => {
+  it("is the first non-blank line, whitespace collapsed, dots kept", () => {
+    expect(pasteTitle("\n  \n\t Kapittel 3.\t  Normalformer.final  \nresten")).toBe("Kapittel 3. Normalformer.final");
+    expect(pasteTitle("notat.txt\r\nmer")).toBe("notat.txt");
+    expect(pasteTitle("én linje")).toBe("én linje");
+  });
+
+  it("cuts to 80 code points, not UTF-16 units", () => {
+    const title = pasteTitle(`${"æ".repeat(79)}😀😀😀\nmer`);
+    expect([...title]).toHaveLength(TITLE_MAX_CODE_POINTS);
+    expect(title).toBe(`${"æ".repeat(79)}😀`);
+  });
+
+  it("does not end in a space after the cut", () => {
+    expect(pasteTitle(`${"a".repeat(79)} bcd`)).toBe("a".repeat(79));
+  });
+
+  it("is empty for blank text", () => {
+    expect(pasteTitle(" \n\t\n")).toBe("");
+  });
+});
+
+describe("buildNoteRecord with a title (Story 3.4)", () => {
+  const set = { cacheKey: "abc:2:m/x" } as VerifiedStudySet;
+  const base = { passages: [{ id: "p1", text: "Første avsnitt." }], wordCount: 2, normalizationVersion: 1, encodingFallback: false };
+
+  it("a paste: the given title and sourceType paste, no extension stripped", () => {
+    const record = buildNoteRecord(
+      { ...base, fileName: "Kapittel 3. Normalformer", title: "Kapittel 3. Normalformer", sourceType: "paste" },
+      "abc",
+      set,
+    );
+    expect(record).toMatchObject({ title: "Kapittel 3. Normalformer", sourceType: "paste" });
+    expect(record).not.toHaveProperty("fileName");
+  });
+
+  it("without a title: from the file name, as before", () => {
+    expect(buildNoteRecord({ ...base, fileName: "Forelesning.md", sourceType: "md" }, "abc", set).title).toBe("Forelesning");
   });
 });
