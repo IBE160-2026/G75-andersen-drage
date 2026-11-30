@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { seedConsent, seedNoteRecords, type SeedConceptProgress, type SeedNote, type SeedPassage, type SeedStudySet } from "./seed";
+import { readStore, seedConsent, seedNoteRecords, type SeedConceptProgress, type SeedNote, type SeedPassage, type SeedStudySet } from "./seed";
 
 const MODEL = "anthropic/claude-haiku-5.5";
 const PROMPT_VERSION = "2";
@@ -348,11 +348,13 @@ test("Study Set missing: Note stored without its Study Set shows note.missing", 
   await expect(page.getByRole("complementary")).toHaveCount(0);
 });
 
-test("Study Set invalid: a record that fails validation shows note.missing", async ({ page }) => {
+test("Study Set invalid: the Note is reset and shows storage.reset (Story 3.7; it was note.missing)", async ({ page }) => {
   const { concepts: _dropped, ...invalid } = studySet();
   void _dropped;
   await openOverview(page, invalid as SeedStudySet);
-  await expect(page.getByRole("heading", { level: 1, name: MSG.missing })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Lagrede data kunne ikke leses og er tilbakestilt." })).toBeFocused();
+  expect(await readStore(page, "notes")).toEqual([]);
+  expect(await readStore(page, "studySets")).toEqual([]);
 });
 
 test("language und: generated content and Passages get lang=\"\", axe stays clean", async ({ page }) => {

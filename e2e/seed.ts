@@ -105,3 +105,43 @@ export async function readStore(
     }
   }, store);
 }
+
+/**
+ * Story 3.7: one record put as given (no schemaVersion added), to store an unreadable record. Creates the
+ * stores as `seedNoteRecords` does when the app has not opened the database yet.
+ */
+export async function putRaw(page: Page, store: "notes" | "conceptProgress" | "rounds" | "studySets", value: Record<string, unknown>) {
+  await page.evaluate(
+    async ([store, value]) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open("torsa", 1);
+        req.onupgradeneeded = (event) => {
+          if (event.oldVersion >= 1) return;
+          const keyPaths: Record<string, string | string[]> = {
+            notes: "noteHash",
+            studySets: "cacheKey",
+            conceptProgress: ["noteHash", "keyConceptId"],
+            rounds: "roundId",
+          };
+          for (const [name, keyPath] of Object.entries(keyPaths)) {
+            req.result.createObjectStore(name, { keyPath }).createIndex("noteHash", "noteHash");
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(store, "readwrite");
+          tx.objectStore(store).put(value);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error ?? new Error("aborted"));
+        });
+      } finally {
+        db.close();
+      }
+    },
+    [store, value] as const,
+  );
+}

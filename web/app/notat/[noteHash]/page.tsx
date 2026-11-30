@@ -16,6 +16,7 @@ import {
   readInterruptedRound,
   readNote,
   readStudySet,
+  resetNoteIfInvalid,
   type ConceptProgressRecord,
   type NoteRecord,
   type RoundRecord,
@@ -30,7 +31,7 @@ type Records = {
   /** Story 3.5: the interrupted Round whose Items all resolve in `studySet`, or null. */
   interrupted: RoundRecord | null;
 };
-type State = { kind: "loading" } | ({ kind: "found" } & Records) | { kind: "missing" };
+type State = { kind: "loading" } | ({ kind: "found" } & Records) | { kind: "missing" } | { kind: "reset" };
 
 /**
  * Both validated records, or null if either is missing or invalid, plus the Note's progress rows for the
@@ -53,7 +54,8 @@ async function loadRecords(noteHash: string): Promise<Records | null> {
 const number = new Intl.NumberFormat("nb-NO");
 
 // Notatoversikt (Story 1.11): the stored Note and its Study Set, both validated, in the NoteSession
-// context while this page shows them, with the Note's progress rows (Story 3.2). A missing or invalid record gets the `note.missing` empty state.
+// context while this page shows them, with the Note's progress rows (Story 3.2). A missing record gets the
+// `note.missing` empty state; an unreadable one is reset first and gets `storage.reset` (Story 3.7).
 // After `err.noConcepts`, 'Prøv igjen' renders Genererer in place; once it has saved, the records reload.
 export default function NoteOverviewPage() {
   const params = useParams<{ noteHash: string }>();
@@ -68,11 +70,18 @@ export default function NoteOverviewPage() {
   useEffect(() => {
     let live = true;
     setLoaded({ kind: "loading" });
-    void loadRecords(noteHash).then((records) => {
-      if (!live) return;
-      setLoaded(records ? { kind: "found", ...records } : { kind: "missing" });
-      setRegenerating(false);
-    });
+    void loadRecords(noteHash)
+      .then(async (records): Promise<State> => {
+        if (records) return { kind: "found", ...records };
+        // Story 3.7 (epic-1 retro R4): unreadable, not missing → the Note is reset and says so.
+        const reset = await resetNoteIfInvalid(noteHash);
+        return reset.ok && reset.value ? { kind: "reset" } : { kind: "missing" };
+      })
+      .then((next) => {
+        if (!live) return;
+        setLoaded(next);
+        setRegenerating(false);
+      });
     return () => {
       live = false;
     };
@@ -92,6 +101,7 @@ export default function NoteOverviewPage() {
 
   if (state.kind === "loading") return null;
   if (state.kind === "missing") return <NoteMissing />;
+  if (state.kind === "reset") return <NoteMissing reset />;
   if (regenerating) {
     const extracted = extractedFromNote(state.note);
     return (

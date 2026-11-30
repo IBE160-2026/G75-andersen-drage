@@ -5,6 +5,7 @@ import { t } from "../../i18n/messages";
 import { AppSettingsProvider } from "../AppSettings/AppSettings";
 import { ConsentDialog } from "../ConsentDialog/ConsentDialog";
 import { NoteSessionProvider, useNoteSession } from "../NoteSession/NoteSession";
+import { StorageNotice } from "../StorageNotice/StorageNotice";
 import { TopBar } from "../TopBar/TopBar";
 import { AsideSlotContext } from "./asideSlot";
 import { MAIN_ID, SKIP_LINK_ID } from "./ids";
@@ -26,7 +27,8 @@ function focusMainHeading(event: MouseEvent<HTMLAnchorElement>) {
  * DOM order: skip link → header → main (EXPERIENCE.md › Page structure); the Consent
  * dialog is portalled to the end of body. Story 1.11: `main` sits in a layout element that is also the
  * aside slot (Notatoversikt portals its `<aside>` there, after `main`); while a Note is open the layout
- * takes the split grid (source panel left, study panel right, from 768 px).
+ * takes the split grid (source panel left, study panel right, from 768 px). Story 3.7: the storage strip
+ * (`storage.unavailable`) sits between the header and the layout.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -51,6 +53,7 @@ function ShellBody({ children }: { children: ReactNode }) {
         {t("skip.link")}
       </a>
       <TopBar />
+      <StorageNotice />
       <div ref={setSlot} className={session ? `${styles.layout} ${styles.split}` : styles.layout}>
         <main id={MAIN_ID} className={styles.main}>
           <AsideSlotContext.Provider value={slot}>{children}</AsideSlotContext.Provider>

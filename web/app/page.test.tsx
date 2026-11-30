@@ -6,16 +6,18 @@
 // Study Set, or with zero eligible concepts, the meta is the label alone.
 // Story 3.3: a supplied file is looked up before the gate; a hit pushes Notatoversikt with no Genererer.
 // Story 3.4: pasted text takes the same path; its errors show under the text area only.
+// Story 3.7: `storage.reset` after the list read reset a Note; `storage.warning` once after the Consent decision.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { canSend } from "../core/gate";
 import { t } from "../i18n/messages";
-import type { NoteListEntry, NoteRecord, StorageResult } from "../storage/db";
+import type { NoteList, NoteListEntry, NoteRecord, StorageResult } from "../storage/db";
 
-const listNotes = vi.fn<() => Promise<StorageResult<NoteListEntry[]>>>();
+const listNotes = vi.fn<() => Promise<StorageResult<NoteList>>>();
 const reopenStoredNote = vi.fn<(noteKey: string, cacheKey: string | null) => Promise<StorageResult<boolean>>>();
-const settings: { consent: "accepted" | "declined"; demoMode?: boolean } = { consent: "accepted" };
+const settings: { consent?: "accepted" | "declined"; demoMode?: boolean; storageWarningShown?: boolean } = { consent: "accepted" };
+const markStorageWarningShown = vi.fn();
 const STATUS = { keyConfigured: true, model: "m", provider: "OpenRouter", promptVersion: "2" };
 const waitForStatus = vi.fn<() => Promise<typeof STATUS | null>>();
 /** `useAppSettings().status`: null until /api/status has answered. */
@@ -38,7 +40,7 @@ vi.mock("../api/studySet", () => ({
 }));
 vi.mock("../components/AppSettings/AppSettings", () => ({
   DEMO_PATH: "/demo",
-  useAppSettings: () => ({ settings, status: appStatus, waitForStatus, provider: "OpenRouter", openConsent: vi.fn() }),
+  useAppSettings: () => ({ settings, status: appStatus, waitForStatus, provider: "OpenRouter", openConsent: vi.fn(), markStorageWarningShown }),
 }));
 vi.mock("../extract/client", () => ({ checkFile: () => null, extractInWorker: (file: File) => extractInWorker(file) }));
 /** The props of the last Genererer render (Story 3.4 checks the pasted Note it gets). */
@@ -83,6 +85,9 @@ beforeEach(() => {
   root = createRoot(container);
   delete settings.demoMode;
   settings.consent = "accepted";
+  // Story 3.7: the warning was shown on an earlier visit, unless a test says otherwise.
+  settings.storageWarningShown = true;
+  markStorageWarningShown.mockReset();
   appStatus = null;
 });
 
@@ -93,10 +98,10 @@ afterEach(() => {
 });
 
 /** Notes without a readable Study Set (Story 3.1 shape), or full entries (Story 3.2). */
-async function render(result: StorageResult<(NoteRecord | NoteListEntry)[]>) {
+async function render(result: StorageResult<(NoteRecord | NoteListEntry)[]>, reset = 0) {
   listNotes.mockResolvedValue(
     result.ok
-      ? { ok: true, value: result.value.map((v) => ("note" in v ? v : { note: v, concepts: null, progress: [] })) }
+      ? { ok: true, value: { reset, entries: result.value.map((v) => ("note" in v ? v : { note: v, concepts: null, progress: [] })) } }
       : result,
   );
   await act(async () => root.render(<StartPage />));
@@ -106,11 +111,11 @@ const rows = () => [...container.querySelectorAll("ul > li")];
 
 describe("Start ('Dine notater', Story 3.1)", () => {
   it("renders nothing until the list read settles", async () => {
-    let settle: (r: StorageResult<NoteListEntry[]>) => void = () => {};
+    let settle: (r: StorageResult<NoteList>) => void = () => {};
     listNotes.mockReturnValue(new Promise((resolve) => (settle = resolve)));
     await act(async () => root.render(<StartPage />));
     expect(container.innerHTML).toBe("");
-    await act(async () => settle({ ok: true, value: [] }));
+    await act(async () => settle({ ok: true, value: { entries: [], reset: 0 } }));
     expect(container.querySelector("h1")?.textContent).toBe(t("start.empty"));
   });
 
@@ -451,5 +456,70 @@ describe("Paste (Story 3.4)", () => {
       fileInput().dispatchEvent(new Event("change", { bubbles: true }));
     });
     expect(extractInWorker).not.toHaveBeenCalled();
+  });
+});
+
+describe("storage notices (Story 3.7)", () => {
+  const notices = () => [...container.querySelectorAll("main p, p")].map((p) => p.textContent);
+
+  it("storage.warning on the first Start after the Consent decision: shown and marked once, no live region", async () => {
+    delete settings.storageWarningShown;
+    await render({ ok: true, value: [note(HASH("a"), "A", null)] });
+    expect(notices()).toContain(t("storage.warning"));
+    expect(markStorageWarningShown).toHaveBeenCalledTimes(1);
+    const p = [...container.querySelectorAll("p")].find((el) => el.textContent === t("storage.warning"))!;
+    expect(p.closest("[role=status], [aria-live]")).toBeNull();
+    // Under the h1, before the rows.
+    expect(container.querySelector("h1")!.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(p.compareDocumentPosition(container.querySelector("ul")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("not marked while the list read is pending (nothing of Start shows yet)", async () => {
+    delete settings.storageWarningShown;
+    listNotes.mockReturnValue(new Promise(() => {}));
+    await act(async () => root.render(<StartPage />));
+    expect(markStorageWarningShown).not.toHaveBeenCalled();
+  });
+
+  it("no warning once it has been shown, or before the Consent decision", async () => {
+    await render({ ok: true, value: [] });
+    expect(notices()).not.toContain(t("storage.warning"));
+    act(() => root.unmount());
+    root = createRoot(container);
+    delete settings.storageWarningShown;
+    delete settings.consent;
+    await render({ ok: true, value: [] });
+    expect(notices()).not.toContain(t("storage.warning"));
+    expect(markStorageWarningShown).not.toHaveBeenCalled();
+  });
+
+  it("a decision made in the dialog over Start: accept shows the warning, decline does not", async () => {
+    delete settings.storageWarningShown;
+    delete settings.consent;
+    await render({ ok: true, value: [] });
+    settings.consent = "declined";
+    await act(async () => root.render(<StartPage />));
+    expect(notices()).not.toContain(t("storage.warning"));
+    settings.consent = "accepted";
+    await act(async () => root.render(<StartPage />));
+    expect(notices()).toContain(t("storage.warning"));
+    expect(markStorageWarningShown).toHaveBeenCalledTimes(1);
+  });
+
+  it("storage.reset when the list read reset a Note; the remaining rows still render", async () => {
+    await render({ ok: true, value: [note(HASH("a"), "A", null)] }, 1);
+    expect(notices()).toContain(t("storage.reset"));
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("storage.reset in the empty state too, under start.empty", async () => {
+    await render({ ok: true, value: [] }, 2);
+    expect(container.querySelector("h1")?.textContent).toBe(t("start.empty"));
+    expect(notices()).toContain(t("storage.reset"));
+  });
+
+  it("no reset notice when nothing was reset", async () => {
+    await render({ ok: true, value: [note(HASH("a"), "A", null)] });
+    expect(notices()).not.toContain(t("storage.reset"));
   });
 });

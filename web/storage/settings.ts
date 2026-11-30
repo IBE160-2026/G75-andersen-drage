@@ -12,6 +12,8 @@ const SettingsSchema = z.looseObject({
   consent: z.enum(["accepted", "declined"]).optional(),
   /** Demo Mode (FR-23, Story 1.14): on → every POST is `mode: "demo"`. Absent means off. */
   demoMode: z.boolean().optional(),
+  /** Story 3.7 (FR-21): `storage.warning` has been shown on Start once. Absent means not yet. */
+  storageWarningShown: z.boolean().optional(),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;

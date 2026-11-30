@@ -30,6 +30,8 @@ type AppSettingsValue = {
   withdraw(): void;
   /** Demo Mode on/off (Story 1.14): persisted at once; api/ reads it before every POST. */
   setDemoMode(on: boolean): void;
+  /** Story 3.7: stores that `storage.warning` was shown on Start, so it is not shown again. */
+  markStorageWarningShown(): void;
   /** Opens the Consent dialog; focus returns to `trigger` on close when it is still in the page. */
   openConsent(trigger?: HTMLElement | null): void;
   /** Where focus goes when the dialog closes (called by ConsentDialog's onCloseAutoFocus). */
@@ -99,6 +101,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
 
   const decide = useCallback((consent: ConsentDecision) => update({ consent }), [update]);
   const setDemoMode = useCallback((demoMode: boolean) => update({ demoMode }), [update]);
+  const markStorageWarningShown = useCallback(() => update({ storageWarningShown: true }), [update]);
 
   const close = useCallback(
     (consent: ConsentDecision) => {
@@ -150,10 +153,11 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       decline: () => close("declined"),
       withdraw: () => decide("declined"),
       setDemoMode,
+      markStorageWarningShown,
       openConsent,
       restoreFocus,
     };
-  }, [settings, status, waitForStatus, consentOpen, close, decide, setDemoMode, openConsent, restoreFocus]);
+  }, [settings, status, waitForStatus, consentOpen, close, decide, setDemoMode, markStorageWarningShown, openConsent, restoreFocus]);
 
   return <AppSettingsContext.Provider value={value}>{children}</AppSettingsContext.Provider>;
 }

@@ -4,6 +4,8 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { z } from "zod";
 import type { ConceptProgress, MasteryState, Round, RoundAnswer, RoundComposition } from "../core/round";
 import type { Note, VerifiedStudySet } from "../core/types";
+import { createMemoryDb } from "./memoryDb";
+import { migrateRecord } from "./migrate";
 
 export const DB_NAME = "torsa";
 export const DB_VERSION = 1;
@@ -125,9 +127,41 @@ interface TorsaDb extends DBSchema {
   rounds: { key: string; value: RoundRecord; indexes: { noteHash: string } };
 }
 
-/** Message keys only (AD-16). The UI shows storage failures as `err.generation` until Story 3.7. */
+const SCHEMAS = {
+  notes: NoteRecordSchema,
+  studySets: StudySetRecordSchema,
+  conceptProgress: ConceptProgressRecordSchema,
+  rounds: RoundRecordSchema,
+} as const;
+
+/** Story 3.7 (AD-10): every stored row is migrated to the current `schemaVersion`, then validated. */
+type RecordOf = { notes: NoteRecord; studySets: StudySetRecord; conceptProgress: ConceptProgressRecord; rounds: RoundRecord };
+
+function parseRecord<S extends StoreName>(store: S, row: unknown): z.ZodSafeParseResult<RecordOf[S]> {
+  const schema = SCHEMAS[store] as unknown as z.ZodType<RecordOf[S]>;
+  return schema.safeParse(migrateRecord(store, row, RECORD_SCHEMA_VERSION));
+}
+
+/** Message keys only (AD-16). A failed read or write is shown as `err.generation`. */
 export type StorageResult<T> = { ok: true; value: T } | { ok: false; code: "err.generation" };
 const FAILED = { ok: false, code: "err.generation" } as const;
+/** Same shape as FAILED; `withDb` tells them apart by identity and switches to memory (Story 3.7). */
+const QUOTA = { ok: false, code: "err.generation" } as const;
+
+function isQuota(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { name?: unknown }).name === "QuotaExceededError";
+}
+
+/** A failed transaction's result: QUOTA when the disk is full (the error or the transaction's own error). */
+function failure(error: unknown, tx?: { error?: unknown }): typeof FAILED | typeof QUOTA {
+  let txError: unknown = null;
+  try {
+    txError = tx?.error ?? null;
+  } catch {
+    // Reading `error` on a live transaction can throw in some engines.
+  }
+  return isQuota(error) || isQuota(txError) ? QUOTA : FAILED;
+}
 
 /** Opens (and on first use creates) the database. Rejects when IndexedDB is missing or blocked. */
 export function openDb(): Promise<IDBPDatabase<TorsaDb>> {
@@ -144,20 +178,94 @@ export function openDb(): Promise<IDBPDatabase<TorsaDb>> {
   });
 }
 
-async function withDb<T>(run: (db: IDBPDatabase<TorsaDb>) => Promise<StorageResult<T>>): Promise<StorageResult<T>> {
-  let db: IDBPDatabase<TorsaDb>;
+// ---- Story 3.7 (FR-21): in-memory fallback for the rest of the page's life. ----
+
+type Db = IDBPDatabase<TorsaDb>;
+
+/** Set once, on the first failure; never cleared (outside tests). */
+let memory: Promise<Db> | null = null;
+const listeners = new Set<() => void>();
+
+/** True once records live in memory only: progress is lost on reload (`storage.unavailable`). */
+export function isStorageUnavailable(): boolean {
+  return memory !== null;
+}
+
+/** Calls `listener` when storage switches to memory. Returns the unsubscribe function. */
+export function subscribeStorage(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Tests only: back to IndexedDB, with an empty memory. */
+export function __resetStorageForTests(): void {
+  memory = null;
+}
+
+/**
+ * Switches to memory (once). With `from` (a quota error), every stored record is copied first, so stored
+ * Notes stay usable for the session; if the copy fails, memory starts empty.
+ */
+function useMemory(from: Db | null): Promise<Db> {
+  if (memory) return memory;
+  memory = (async () => {
+    const mem = createMemoryDb<StoreName>(KEY_PATHS);
+    if (from) {
+      try {
+        const tx = from.transaction([...STORES], "readonly");
+        const rows = await Promise.all(STORES.map((name) => tx.objectStore(name).getAll()));
+        await tx.done;
+        STORES.forEach((name, i) => mem.load(name, rows[i]));
+      } catch {
+        // Start empty.
+      }
+    }
+    return asDb(mem);
+  })();
+  for (const listener of listeners) listener();
+  return memory;
+}
+
+/** The memory database implements the part of `IDBPDatabase` this module uses. */
+function asDb(mem: unknown): Db {
+  return mem as unknown as Db;
+}
+
+async function runOn<T>(db: Db, run: (db: Db) => Promise<StorageResult<T>>): Promise<StorageResult<T>> {
+  try {
+    return await run(db);
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/**
+ * Runs `run` on IndexedDB, or on memory once storage has failed: when IndexedDB cannot be opened, or a
+ * transaction fails with a quota error (then `run` is retried once on memory). Never throws.
+ */
+async function withDb<T>(run: (db: Db) => Promise<StorageResult<T>>): Promise<StorageResult<T>> {
+  if (memory) return runOn(await memory, run);
+  let db: Db;
   try {
     db = await openDb();
   } catch {
-    return FAILED;
+    return runOn(await useMemory(null), run);
   }
   try {
-    return await run(db);
-  } catch {
-    return FAILED;
+    const result = await runOn(db, run);
+    if (result !== QUOTA) return result;
+    const mem = await useMemory(db);
+    return runOn(mem, run);
   } finally {
     db.close();
   }
+}
+
+/** Opens storage once (the app shell calls it on mount), so a missing IndexedDB is reported on any screen. */
+export function checkStorage(): Promise<StorageResult<void>> {
+  return withDb(async () => ({ ok: true, value: undefined }));
 }
 
 /**
@@ -169,7 +277,8 @@ async function withDb<T>(run: (db: IDBPDatabase<TorsaDb>) => Promise<StorageResu
  * when the cache key changed, and any earlier orphan) is deleted; the Note's `conceptProgress` rows for
  * concept IDs not in `set` are deleted (the others stay unchanged); and every valid `active` Round of the
  * Note becomes `abandoned` (answers kept), same cache key or not, since the replaced Items may be gone.
- * A stored Note that fails validation is treated as missing: it is overwritten and nothing is deleted.
+ * A stored Note that fails validation is treated as missing: it is overwritten, and (Story 3.7) its other
+ * `studySets`, `conceptProgress` and `rounds` rows are deleted, as a reset would.
  * If any request fails, the transaction is aborted: nothing changes.
  */
 export function saveGeneratedNote(note: Note, set: VerifiedStudySet): Promise<StorageResult<void>> {
@@ -184,9 +293,19 @@ export function saveGeneratedNote(note: Note, set: VerifiedStudySet): Promise<St
       const setStore = tx.objectStore("studySets");
       const progressStore = tx.objectStore("conceptProgress");
       const roundStore = tx.objectStore("rounds");
-      const parsed = NoteRecordSchema.safeParse(await noteStore.get(note.noteHash));
+      const parsed = parseRecord("notes", await noteStore.get(note.noteHash));
 
       if (!parsed.success) {
+        // Story 3.7: the stored Note is unreadable, so its old rows are dropped with it; otherwise the next
+        // sweep would find an invalid leftover row and reset the Note just saved.
+        const [setKeys, progressKeys, roundKeys] = await Promise.all([
+          setStore.index("noteHash").getAllKeys(note.noteHash),
+          progressStore.index("noteHash").getAllKeys(note.noteHash),
+          roundStore.index("noteHash").getAllKeys(note.noteHash),
+        ]);
+        for (const key of setKeys) if (key !== set.cacheKey) writes.push(setStore.delete(key));
+        for (const key of progressKeys) writes.push(progressStore.delete(key));
+        for (const key of roundKeys) writes.push(roundStore.delete(key));
         writes.push(noteStore.put(fresh));
       } else {
         const { title, importanceLevel, lastPractisedAt } = parsed.data;
@@ -204,7 +323,7 @@ export function saveGeneratedNote(note: Note, set: VerifiedStudySet): Promise<St
           if (!conceptIds.has(key[1])) writes.push(progressStore.delete(key));
         }
         for (const row of noteRounds) {
-          const round = RoundRecordSchema.safeParse(row);
+          const round = parseRecord("rounds", row);
           if (round.success && round.data.status === "active") {
             writes.push(roundStore.put({ ...round.data, status: "abandoned" }));
           }
@@ -213,9 +332,9 @@ export function saveGeneratedNote(note: Note, set: VerifiedStudySet): Promise<St
       writes.push(setStore.put(setRecord));
       await Promise.all([...writes, done]);
       return { ok: true, value: undefined };
-    } catch {
+    } catch (error) {
       await abortQuietly(tx, [...writes, done]);
-      return FAILED;
+      return failure(error, tx);
     }
   });
 }
@@ -234,17 +353,17 @@ export function reopenStoredNote(noteKey: string, cacheKey: string | null): Prom
     const writes: Promise<unknown>[] = [];
     try {
       const noteStore = tx.objectStore("notes");
-      const note = NoteRecordSchema.safeParse(await noteStore.get(noteKey));
+      const note = parseRecord("notes", await noteStore.get(noteKey));
       const hit =
         note.success &&
         (cacheKey === null || note.data.currentCacheKey === cacheKey) &&
-        StudySetRecordSchema.safeParse(await tx.objectStore("studySets").get(note.data.currentCacheKey)).success;
+        parseRecord("studySets", await tx.objectStore("studySets").get(note.data.currentCacheKey)).success;
       if (hit && note.data.archived) writes.push(noteStore.put({ ...note.data, archived: false }));
       await Promise.all([...writes, done]);
       return { ok: true, value: hit };
-    } catch {
+    } catch (error) {
       await abortQuietly(tx, [...writes, done]);
-      return FAILED;
+      return failure(error, tx);
     }
   });
 }
@@ -266,7 +385,7 @@ async function abortQuietly(tx: { abort(): void; done: Promise<void> }, pending:
 /** The stored Note, validated. Missing, invalid or unreadable → not ok. */
 export function readNote(noteHash: string): Promise<StorageResult<NoteRecord>> {
   return withDb(async (db) => {
-    const parsed = NoteRecordSchema.safeParse(await db.get("notes", noteHash));
+    const parsed = parseRecord("notes", await db.get("notes", noteHash));
     return parsed.success ? { ok: true, value: parsed.data } : FAILED;
   });
 }
@@ -280,47 +399,152 @@ export type NoteListEntry = {
   progress: Pick<ConceptProgressRecord, "keyConceptId" | "state">[];
 };
 
+/** 'Dine notater' (Story 3.1): the entries, and how many Notes were reset because a record was unreadable. */
+export type NoteList = { entries: NoteListEntry[]; reset: number };
+
+const CHILD_STORES = ["studySets", "conceptProgress", "rounds"] as const;
+
+/**
+ * Story 3.7 (FR-21): the Note Hashes to reset. A Note is reset when its Note record (keyed by Note Hash) or
+ * any row carrying its `noteHash` is present but fails validation after migration, which includes an
+ * unknown `schemaVersion`. A child row without a string `noteHash` belongs to no Note and is ignored.
+ */
+function invalidNoteHashes(
+  noteRows: { key: unknown; value: unknown }[],
+  childRows: Record<(typeof CHILD_STORES)[number], unknown[]>,
+  setAt: (cacheKey: string) => unknown,
+): Set<string> {
+  const bad = new Set<string>();
+  for (const { key, value } of noteRows) {
+    if (typeof key !== "string") continue;
+    const note = parseRecord("notes", value);
+    if (!note.success) bad.add(key);
+    // The current Study Set is found by its key, so an invalid one without the Note's `noteHash` counts too.
+    else {
+      const set = setAt(note.data.currentCacheKey);
+      if (set !== undefined && !parseRecord("studySets", set).success) bad.add(key);
+    }
+  }
+  for (const store of CHILD_STORES) {
+    for (const row of childRows[store]) {
+      const hash = (row as { noteHash?: unknown } | null)?.noteHash;
+      if (typeof hash === "string" && !parseRecord(store, row).success) bad.add(hash);
+    }
+  }
+  return bad;
+}
+
+/** Deletes every record of each Note in `hashes` (all four stores), in one `readwrite` transaction. */
+async function deleteNotes(db: Db, hashes: Iterable<string>): Promise<void> {
+  const tx = db.transaction([...STORES], "readwrite");
+  const done = tx.done;
+  const writes: Promise<unknown>[] = [];
+  try {
+    for (const hash of hashes) {
+      writes.push(tx.objectStore("notes").delete(hash));
+      for (const store of CHILD_STORES) {
+        const keys = await tx.objectStore(store).index("noteHash").getAllKeys(hash);
+        for (const key of keys) writes.push(tx.objectStore(store).delete(key));
+      }
+    }
+    await Promise.all([...writes, done]);
+  } catch (error) {
+    await abortQuietly(tx, [...writes, done]);
+    throw error;
+  }
+}
+
 /**
  * Story 3.1 ('Dine notater'): every valid, non-archived stored Note, live and `demo:` alike, in store order.
- * A record that fails validation is left out. Unreadable storage → not ok. Story 3.2: each entry also
- * carries its Study Set's concepts and its progress rows, read in the same `readonly` transaction (no
- * Proxy call), so the row can show its Readiness Score.
+ * Story 3.2: each entry also carries its Study Set's concepts and its progress rows (no Proxy call), so the
+ * row can show its Readiness Score. Story 3.7: the read also sweeps every Note: a Note with an unreadable
+ * record (`invalidNoteHashes`) is deleted with all its records, left out of the list and counted in
+ * `reset` (`storage.reset`). If that delete fails, the Notes are still left out and `reset` is 0.
+ * Unreadable storage → not ok.
  */
-export function listNotes(): Promise<StorageResult<NoteListEntry[]>> {
+export function listNotes(): Promise<StorageResult<NoteList>> {
   return withDb(async (db) => {
-    const tx = db.transaction(["notes", "studySets", "conceptProgress"], "readonly");
+    const tx = db.transaction([...STORES], "readonly");
     // Captured up front and awaited with the reads, so a failed request leaves no unhandled rejection.
     const done = tx.done;
     done.catch(() => {});
-    const rows = await tx.objectStore("notes").getAll();
-    const notes = rows.flatMap((row) => {
-      const parsed = NoteRecordSchema.safeParse(row);
-      return parsed.success && !parsed.data.archived ? [parsed.data] : [];
-    });
-    const setStore = tx.objectStore("studySets");
-    const progressIndex = tx.objectStore("conceptProgress").index("noteHash");
-    const [entries] = await Promise.all([
-      Promise.all(
-        notes.map(async (note): Promise<NoteListEntry> => {
-          const [set, progress] = await Promise.all([setStore.get(note.currentCacheKey), progressIndex.getAll(note.noteHash)]);
-          const parsedSet = StudySetRecordSchema.safeParse(set);
-          return {
-            note,
-            concepts: parsedSet.success ? parsedSet.data.concepts.map(({ id, covered }) => ({ id, covered })) : null,
-            progress: validRows(progress).map(({ keyConceptId, state }) => ({ keyConceptId, state })),
-          };
-        }),
-      ),
+    const [noteKeys, noteValues, sets, progress, rounds] = await Promise.all([
+      tx.objectStore("notes").getAllKeys(),
+      tx.objectStore("notes").getAll(),
+      tx.objectStore("studySets").getAll(),
+      tx.objectStore("conceptProgress").getAll(),
+      tx.objectStore("rounds").getAll(),
       done,
     ]);
-    return { ok: true, value: entries };
+    const noteRows = noteKeys.map((key, i) => ({ key, value: noteValues[i] }));
+    const setsByKey = new Map<unknown, unknown>(sets.map((set) => [(set as { cacheKey?: unknown }).cacheKey, set]));
+    const bad = invalidNoteHashes(noteRows, { studySets: sets, conceptProgress: progress, rounds }, (k) => setsByKey.get(k));
+
+    let reset = 0;
+    if (bad.size > 0) {
+      const existing = new Set(noteKeys);
+      try {
+        await deleteNotes(db, bad);
+        reset = [...bad].filter((hash) => existing.has(hash)).length;
+      } catch (error) {
+        if (failure(error) === QUOTA) throw error;
+      }
+    }
+
+    const entries = noteRows.flatMap(({ key, value }): NoteListEntry[] => {
+      if (typeof key !== "string" || bad.has(key)) return [];
+      const parsed = parseRecord("notes", value);
+      if (!parsed.success || parsed.data.archived) return [];
+      const note = parsed.data;
+      const parsedSet = parseRecord("studySets", setsByKey.get(note.currentCacheKey));
+      const rows = validRows(progress.filter((row) => (row as { noteHash?: unknown }).noteHash === note.noteHash));
+      return [
+        {
+          note,
+          concepts: parsedSet.success ? parsedSet.data.concepts.map(({ id, covered }) => ({ id, covered })) : null,
+          progress: rows.map(({ keyConceptId, state }) => ({ keyConceptId, state })),
+        },
+      ];
+    });
+    return { ok: true, value: { entries, reset } };
+  });
+}
+
+/**
+ * Story 3.7 (Notatoversikt, epic-1 retro R4): when the stored Note, or any row with its `noteHash`, is
+ * present but unreadable, deletes all its records in one transaction and resolves to true (`storage.reset`).
+ * A missing Note, or one whose records are all valid, writes nothing and resolves to false.
+ */
+export function resetNoteIfInvalid(noteHash: string): Promise<StorageResult<boolean>> {
+  return withDb(async (db) => {
+    const tx = db.transaction([...STORES], "readonly");
+    const done = tx.done;
+    done.catch(() => {});
+    const [note, sets, progress, rounds] = await Promise.all([
+      tx.objectStore("notes").get(noteHash),
+      tx.objectStore("studySets").index("noteHash").getAll(noteHash),
+      tx.objectStore("conceptProgress").index("noteHash").getAll(noteHash),
+      tx.objectStore("rounds").index("noteHash").getAll(noteHash),
+    ]);
+    const current = parseRecord("notes", note);
+    const currentSet = current.success ? await tx.objectStore("studySets").get(current.data.currentCacheKey) : undefined;
+    await done;
+    if (note === undefined) return { ok: true, value: false };
+    const bad = invalidNoteHashes(
+      [{ key: noteHash, value: note }],
+      { studySets: sets, conceptProgress: progress, rounds },
+      () => currentSet,
+    );
+    if (!bad.has(noteHash)) return { ok: true, value: false };
+    await deleteNotes(db, [noteHash]);
+    return { ok: true, value: true };
   });
 }
 
 /** The stored Study Set for `cacheKey`, validated. Missing, invalid or unreadable → not ok. */
 export function readStudySet(cacheKey: string): Promise<StorageResult<StudySetRecord>> {
   return withDb(async (db) => {
-    const parsed = StudySetRecordSchema.safeParse(await db.get("studySets", cacheKey));
+    const parsed = parseRecord("studySets", await db.get("studySets", cacheKey));
     return parsed.success ? { ok: true, value: parsed.data } : FAILED;
   });
 }
@@ -335,7 +559,7 @@ export function readConceptProgress(noteHash: string): Promise<StorageResult<Con
 
 function validRows(rows: unknown[]): ConceptProgressRecord[] {
   return rows.flatMap((row) => {
-    const parsed = ConceptProgressRecordSchema.safeParse(row);
+    const parsed = parseRecord("conceptProgress", row);
     return parsed.success ? [parsed.data] : [];
   });
 }
@@ -350,7 +574,7 @@ export function readInterruptedRound(noteHash: string): Promise<StorageResult<Ro
     const rows = await db.getAllFromIndex("rounds", "noteHash", noteHash);
     let newest: RoundRecord | null = null;
     for (const row of rows) {
-      const parsed = RoundRecordSchema.safeParse(row);
+      const parsed = parseRecord("rounds", row);
       if (!parsed.success || parsed.data.status !== "active" || parsed.data.answers.length === 0) continue;
       if (!newest || parsed.data.startedAt > newest.startedAt) newest = parsed.data;
     }
@@ -374,7 +598,7 @@ export function startRound(composition: RoundComposition): Promise<StorageResult
     const done = tx.done;
     const writes: Promise<unknown>[] = [];
     try {
-      const note = NoteRecordSchema.safeParse(await tx.objectStore("notes").get(round.noteHash));
+      const note = parseRecord("notes", await tx.objectStore("notes").get(round.noteHash));
       if (!note.success || note.data.currentCacheKey !== round.cacheKey) throw new Error("cacheKey");
       const progressStore = tx.objectStore("conceptProgress");
       const roundStore = tx.objectStore("rounds");
@@ -416,9 +640,9 @@ export function startRound(composition: RoundComposition): Promise<StorageResult
       writes.push(roundStore.put(record));
       await Promise.all([...writes, done]);
       return { ok: true, value: record };
-    } catch {
+    } catch (error) {
       await abortQuietly(tx, [...writes, done]);
-      return FAILED;
+      return failure(error, tx);
     }
   });
 }
@@ -426,7 +650,7 @@ export function startRound(composition: RoundComposition): Promise<StorageResult
 /** The stored Round, validated. Missing, invalid or unreadable → not ok. */
 export function readRound(roundId: string): Promise<StorageResult<RoundRecord>> {
   return withDb(async (db) => {
-    const parsed = RoundRecordSchema.safeParse(await db.get("rounds", roundId));
+    const parsed = parseRecord("rounds", await db.get("rounds", roundId));
     return parsed.success ? { ok: true, value: parsed.data } : FAILED;
   });
 }
@@ -491,11 +715,11 @@ function recordAnswer(write: AnswerWrite): Promise<StorageResult<MarkResult>> {
       const noteStore = tx.objectStore("notes");
       const progressStore = tx.objectStore("conceptProgress");
       const roundStore = tx.objectStore("rounds");
-      const parsed = RoundRecordSchema.safeParse(await roundStore.get(write.roundId));
+      const parsed = parseRecord("rounds", await roundStore.get(write.roundId));
       if (!parsed.success) throw new Error("round");
       const round = parsed.data;
       const key: [string, string] = [round.noteHash, write.keyConceptId];
-      const storedRow = ConceptProgressRecordSchema.safeParse(await progressStore.get(key));
+      const storedRow = parseRecord("conceptProgress", await progressStore.get(key));
 
       const owned =
         round.conceptIds.includes(write.keyConceptId) && write.itemId.startsWith(`${write.keyConceptId}${write.kind}`);
@@ -526,15 +750,15 @@ function recordAnswer(write: AnswerWrite): Promise<StorageResult<MarkResult>> {
         answers,
         ...(finished ? { status: "complete" as const, completedAt: write.answeredAt } : {}),
       };
-      const note = finished ? NoteRecordSchema.safeParse(await noteStore.get(round.noteHash)) : null;
+      const note = finished ? parseRecord("notes", await noteStore.get(round.noteHash)) : null;
       writes.push(progressStore.put(progress));
       writes.push(roundStore.put(updated));
       if (note?.success) writes.push(noteStore.put({ ...note.data, lastPractisedAt: write.answeredAt }));
       await Promise.all([...writes, done]);
       return { ok: true, value: { round: updated, progress } };
-    } catch {
+    } catch (error) {
       await abortQuietly(tx, [...writes, done]);
-      return FAILED;
+      return failure(error, tx);
     }
   });
 }
