@@ -110,7 +110,9 @@ describe("NoteOverview start block (D-25)", () => {
     const hint = container.querySelector("#start-hint");
     const summary = container.querySelector("#overview-summary");
     const block = start?.closest("div");
-    expect(block?.parentElement?.firstElementChild).toBe(block);
+    // Story 3.2: only the Readiness Score headline comes before it.
+    expect(block?.previousElementSibling?.textContent?.startsWith("Klar for eksamen")).toBe(true);
+    expect(block?.parentElement?.children[1]).toBe(block);
     expect(block?.contains(hint)).toBe(true);
     expect(precedes(hint, summary)).toBe(true);
   });
@@ -121,5 +123,30 @@ describe("NoteOverview start block (D-25)", () => {
     expect(error?.textContent).toContain(t("err.noConcepts"));
     expect(precedes(error, container.querySelector("#overview-summary"))).toBe(true);
     expect([...container.querySelectorAll("button")].some((b) => b.textContent === t("overview.start"))).toBe(false);
+  });
+});
+
+describe("NoteOverview Readiness Score (Story 3.2)", () => {
+  it("leads the study panel at headline size, before 'Start runde', with the gap note", () => {
+    // 4 covered (k-a known), 1 not covered: 25 % and readiness.gapOne.
+    render([row("k-a", "known"), row("k-b", "shaky")]);
+    const headline = container.querySelector("p strong")?.closest("p");
+    expect(headline?.textContent).toBe(`Klar for eksamen 25 % ${t("readiness.gapOne")}`);
+    expect(headline?.parentElement?.firstElementChild).toBe(headline);
+    const start = [...container.querySelectorAll("button")].find((b) => b.textContent === t("overview.start"));
+    expect(precedes(headline!, start!)).toBe(true);
+    expect(headline?.querySelector("a, button, [tabindex]")).toBeNull();
+  });
+
+  it("before the first Round (no rows): 0 %", () => {
+    render([]);
+    expect(container.textContent).toContain("Klar for eksamen 0 %");
+  });
+
+  it("zero eligible concepts: no score and no gap note, only err.noConcepts", () => {
+    render([], { ...SET, concepts: [concept("k-x", 1, false), concept("k-y", 2, false)] });
+    expect(container.textContent).not.toContain("Klar for eksamen");
+    expect(container.textContent).not.toContain("begreper uten verifiserte elementer");
+    expect(container.querySelector("#no-concepts-error")).not.toBeNull();
   });
 });

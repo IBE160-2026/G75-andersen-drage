@@ -121,11 +121,20 @@
 }
 
 .statusStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-3);
   padding: var(--spacing-2) var(--spacing-gutter-mobile);
   margin-inline: calc(-1 * var(--spacing-gutter-mobile));
   background: var(--colors-surface);
   border-bottom: 1px solid var(--colors-line);
   color: var(--colors-ink-muted);
+}
+
+.stripName {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 768px) {

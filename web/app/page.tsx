@@ -12,11 +12,12 @@ import { Generating } from "../components/Generating/Generating";
 import { NoteRow } from "../components/NoteRow/NoteRow";
 import { Screen, ScreenHeading } from "../components/Screen/Screen";
 import { notesForMode, sortNotes } from "../core/notesList";
+import { readiness } from "../core/readiness";
 import type { ExtractedNote } from "../core/types";
 import { checkFile, extractInWorker } from "../extract/client";
 import type { ExtractErrorKey } from "../extract/text";
 import { format, t } from "../i18n/messages";
-import { listNotes, type NoteRecord } from "../storage/db";
+import { listNotes, type NoteListEntry } from "../storage/db";
 import styles from "./page.module.css";
 
 const INPUT_ID = "note-file";
@@ -33,7 +34,8 @@ const number = new Intl.NumberFormat("nb-NO");
 // `demo:` Notes, off → only live ones) as Note rows, newest `lastPractisedAt` first, then 'Legg til et notat'
 // (h2) over the drop zone. Without Notes it is the `start.empty` state, with no h2. Nothing renders until
 // the list read settles (no empty-state flash; the h1 is focused once, on mount); a failed read shows the
-// empty state (storage errors are Story 3.7).
+// empty state (storage errors are Story 3.7). Story 3.2: each row's meta adds its Readiness Score and gap
+// note, computed here from the entry's Study Set concepts and progress rows (none without a readable set).
 // A file is checked (type, size) on the main thread, then extracted in a Web Worker (Story 1.4).
 // Story 1.9: after a successful extraction the send gate runs (AD-20). If it blocks, its code is shown
 // inline at the drop zone and the Note meta stays; if it passes, Genererer replaces the Start content.
@@ -43,7 +45,7 @@ const number = new Intl.NumberFormat("nb-NO");
 export default function StartPage() {
   const { waitForStatus, settings } = useAppSettings();
   // null until the IndexedDB list read settles.
-  const [stored, setStored] = useState<NoteRecord[] | null>(null);
+  const [stored, setStored] = useState<NoteListEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   // `seq` remounts the alert for every rejection, so a repeated error is announced and focused again.
@@ -153,7 +155,8 @@ export default function StartPage() {
 
   if (stored === null) return null;
 
-  const notes = sortNotes(notesForMode(stored, settings.demoMode === true));
+  const notes = sortNotes(notesForMode(stored.map((e) => e.note), settings.demoMode === true));
+  const entries = new Map(stored.map((e) => [e.note.noteHash, e]));
   const now = new Date();
   const fieldError = error?.field ? ERROR_ID : undefined;
   const add = (
@@ -195,9 +198,11 @@ export default function StartPage() {
     <Screen key="notes" title="title.notes">
       <ScreenHeading>{t("title.notes")}</ScreenHeading>
       <ul className={styles.rows}>
-        {notes.map((note) => (
-          <NoteRow key={note.noteHash} note={note} now={now} />
-        ))}
+        {notes.map((note) => {
+          const entry = entries.get(note.noteHash);
+          const score = entry?.concepts ? readiness(entry.concepts, entry.progress) : null;
+          return <NoteRow key={note.noteHash} note={note} now={now} readiness={score} />;
+        })}
       </ul>
       <section className={styles.add}>
         <h2 className={styles.h2}>{t("start.add")}</h2>

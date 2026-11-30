@@ -1,0 +1,62 @@
+/* Readiness Score + gap note (DESIGN.md › Components: readiness-score, top-bar, status-strip, note-row;
+   mockup key-overview.html .ready / .gap-note / .readiness-big). */
+
+.readiness {
+  min-width: 0;
+}
+
+/* The score ("Klar for eksamen 63 %") never breaks inside; the gap note may wrap after it. */
+.score {
+  white-space: nowrap;
+}
+
+.value {
+  color: var(--colors-accent-strong);
+  font-weight: 600;
+}
+
+.gap {
+  color: var(--colors-ink-muted);
+}
+
+/* Top bar and Status strip: score then gap note on one line, wrapping between them when narrow. */
+.bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--spacing-2);
+  color: var(--colors-ink);
+}
+
+.bar .value {
+  font-size: calc(1.25 * var(--typography-body-font-size));
+}
+
+.bar .gap {
+  font-family: var(--typography-reference-font-family);
+  font-size: var(--typography-reference-font-size);
+}
+
+/* Notatoversikt: `headline` size, gap note under the score. */
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.headline .score {
+  font-family: var(--typography-headline-font-family);
+  font-size: var(--typography-headline-font-size);
+  font-weight: var(--typography-headline-font-weight);
+  line-height: var(--typography-headline-line-height);
+  color: var(--colors-ink);
+}
+
+.headline .gap {
+  font-size: var(--typography-reference-font-size);
+}
+
+/* A Note row's meta: inherits the row's reference type and ink-muted color; the value keeps accent-strong. */
+.inline .gap {
+  color: inherit;
+}

@@ -1,10 +1,10 @@
 // Story 1.11: Notatoversikt with summary, Key Concepts and source panel (spec I/O & Edge-Case Matrix;
-// FR-6, FR-10–12, NFR-6, NFR-7). Story 1.12's reference jump (FR-12, UX-DR10, UX-DR11) is at the end, then Story 3.1's 'Dine notater' (FR-25, FR-11). Records are seeded straight into IndexedDB; the only POST ('Prøv igjen'
+// FR-6, FR-10–12, NFR-6, NFR-7). Story 1.12's reference jump (FR-12, UX-DR10, UX-DR11) is at the end, then Story 3.1's 'Dine notater' (FR-25, FR-11), then Story 3.2's Readiness Score (FR-19, UX-DR5, UX-DR6). Records are seeded straight into IndexedDB; the only POST ('Prøv igjen'
 // after err.noConcepts) is stubbed, so nothing reaches the provider.
 import { createHash } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { seedConsent, seedNoteRecords, type SeedNote, type SeedPassage, type SeedStudySet } from "./seed";
+import { seedConsent, seedNoteRecords, type SeedConceptProgress, type SeedNote, type SeedPassage, type SeedStudySet } from "./seed";
 
 const MODEL = "anthropic/claude-haiku-5.5";
 const PROMPT_VERSION = "2";
@@ -236,9 +236,9 @@ test("mobile 390 px: tabs 'Studier' / 'Kilde' with manual activation; the inacti
   await expect(sourceTab).toHaveAttribute("aria-selected", "false");
   await expect(page.getByRole("banner")).toContainText(TITLE);
 
-  // Status strip with the Note name at the top of 'Studier'.
+  // Status strip with the Note name at the top of 'Studier', then the Readiness Score + gap note (Story 3.2).
   const studyPanel = page.getByRole("tabpanel", { name: MSG.study });
-  await expect(studyPanel.locator("p").first()).toHaveText(TITLE);
+  await expect(studyPanel.locator("p").first()).toHaveText(`${TITLE} Klar for eksamen 0 % 1 begrep uten verifiserte elementer`);
   await expect(region(page)).toHaveCount(0);
   await expect(page.getByRole("complementary")).toHaveCount(0);
   expect(await axeBlocking(page)).toEqual([]);
@@ -664,7 +664,12 @@ test.describe("'Dine notater' (Story 3.1)", () => {
     await expect(page).toHaveTitle(`${LIST_H1} · ${BRAND}`);
     await expect(rows(page)).toHaveCount(3);
     await expect(rows(page).getByRole("link")).toHaveText(["B-trær og indekser", TITLE, LONG_TITLE]);
-    await expect(rows(page).locator("p")).toHaveText(["Sist øvd i dag", "Sist øvd i går", "Ikke øvd ennå"]);
+    // Story 3.2: only NOTE has a Study Set, so only its meta carries the score and the gap note.
+    await expect(rows(page).locator("p")).toHaveText([
+      "Sist øvd i dag",
+      "Sist øvd i går · Klar for eksamen 0 % · 1 begrep uten verifiserte elementer",
+      "Ikke øvd ennå",
+    ]);
     await expect(rowLink(page, 1)).toHaveAttribute("href", `/notat/${NOTE_HASH}`);
     await expect(rowLink(page, 2)).toHaveAttribute("title", LONG_TITLE);
     const h2 = page.getByRole("heading", { level: 2, name: ADD_H2 });
@@ -747,5 +752,88 @@ test.describe("'Dine notater' (Story 3.1)", () => {
     await expect(page.getByRole("heading", { level: 1, name: EMPTY_H1 })).toBeFocused();
     await expect(page.getByRole("heading", { level: 2, name: ADD_H2 })).toHaveCount(0);
     await expect(page.locator("main li")).toHaveCount(0);
+  });
+});
+
+test.describe("Readiness Score (Story 3.2)", () => {
+  const SCORE = "Klar for eksamen 50 %";
+  const GAP = "1 begrep uten verifiserte elementer";
+  const row = (keyConceptId: string, state: SeedConceptProgress["state"]): SeedConceptProgress => ({
+    keyConceptId,
+    state,
+    lastShownAt: null,
+    lastUsedQuizQuestionId: null,
+  });
+  /** 4 covered (k-1 and k-2 known), k-5 'Denormalisering' not covered; its row and a pruned concept's row are ignored. */
+  const PROGRESS = [row("k-1", "known"), row("k-2", "known"), row("k-3", "shaky"), row("k-5", "known"), row("k-gone", "known")];
+
+  async function open(page: Page, width: number, set: SeedStudySet = studySet(), progress = PROGRESS) {
+    await page.setViewportSize({ width, height: 800 });
+    await seedConsent(page, "accepted");
+    await page.goto("/innstillinger");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await seedNoteRecords(page, NOTE, set, progress);
+    await page.goto(`/notat/${NOTE_HASH}`);
+    await expect(h1(page)).toBeFocused();
+  }
+
+  const headline = (page: Page) => page.locator("main p", { hasText: "Klar for eksamen" });
+  const barScore = (page: Page) => page.getByRole("banner").getByText("Klar for eksamen");
+
+  test("1280 px: the top bar shows score + gap note before 'Innstillinger'; the headline sits above 'Start runde'; axe clean", async ({ page }) => {
+    await open(page, 1280);
+    const banner = page.getByRole("banner");
+    await expect(banner).toContainText(`${SCORE} ${GAP}`);
+    await expect(barScore(page)).toBeVisible();
+    await expect(banner.locator("strong")).toHaveText("50 %");
+    const scoreBox = (await barScore(page).boundingBox())!;
+    const settingsBox = (await banner.getByRole("link", { name: "Innstillinger" }).boundingBox())!;
+    expect(scoreBox.x + scoreBox.width).toBeLessThanOrEqual(settingsBox.x);
+
+    await expect(headline(page)).toHaveText(`${SCORE} ${GAP}`);
+    const headlineBox = (await headline(page).boundingBox())!;
+    const startBox = (await page.getByRole("button", { name: MSG.start }).boundingBox())!;
+    expect(headlineBox.y + headlineBox.height).toBeLessThanOrEqual(startBox.y);
+    expect(await axeBlocking(page)).toEqual([]);
+  });
+
+  test("390 px: the Status strip holds Note name + score + gap note; the top bar shows no score", async ({ page }) => {
+    await open(page, 390);
+    const strip = page.getByRole("tabpanel", { name: MSG.study }).locator("p").first();
+    await expect(strip).toHaveText(`${TITLE} ${SCORE} ${GAP}`);
+    await expect(barScore(page)).toBeHidden();
+  });
+
+  test("320 px: the strip wraps without horizontal scroll, the top bar holds no score; axe clean", async ({ page }) => {
+    await open(page, 320);
+    await expect(page.getByRole("tabpanel", { name: MSG.study }).locator("p").first()).toContainText(GAP);
+    await expect(barScore(page)).toBeHidden();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await axeBlocking(page)).toEqual([]);
+  });
+
+  test("zero eligible: no 'Klar for eksamen' in the top bar, the strip, the overview or the row", async ({ page }) => {
+    await open(page, 1280, studySet({ covered: () => false }), []);
+    await expect(page.getByText(MSG.noConcepts)).toBeVisible();
+    await expect(page.getByText(/Klar for eksamen/)).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(page.getByRole("tab", { name: MSG.study })).toBeVisible();
+    await expect(page.getByText(/Klar for eksamen/)).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole("link", { name: BRAND }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Dine notater", exact: true })).toBeFocused();
+    await expect(page.locator("main li p")).toHaveText(["Ikke øvd ennå"]);
+  });
+
+  test("'Dine notater': the row meta joins label, score and gap note; axe clean at 1280 and 320 px", async ({ page }) => {
+    await open(page, 1280);
+    await page.getByRole("link", { name: BRAND }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Dine notater", exact: true })).toBeFocused();
+    await expect(page.locator("main li p")).toHaveText([`Ikke øvd ennå · ${SCORE} · ${GAP}`]);
+    expect(await axeBlocking(page)).toEqual([]);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect(page.locator("main li p")).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await axeBlocking(page)).toEqual([]);
   });
 });

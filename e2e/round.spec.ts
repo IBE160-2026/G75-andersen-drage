@@ -4,6 +4,7 @@
 // Story 2.4: Resultat with score and sources (FR-12, FR-14, AD-3, AD-21, NFR-6, UX-DR11, UX-DR17, UX-DR19).
 // Story 2.5: the next Round from Resultat ('Ny runde') targets the weak spots (FR-18, AD-11, AD-21, UX-DR15).
 // Story 3.1: the answer that completes a Round sets the Note's lastPractisedAt; 'Dine notater' lists it first (FR-25).
+// Story 3.2: a mark raises the top bar's Readiness Score at once (FR-19).
 // Records are seeded straight into IndexedDB; nothing is POSTed, so nothing reaches
 // the provider.
 import { createHash } from "node:crypto";
@@ -1111,6 +1112,8 @@ test("keyboard on Resultat: 'Tilbake til oversikten' → 'Ny runde' → 'Kilde: 
 }) => {
   await startRound(page);
   await playToResult(page);
+  // Story 3.2: Resultat's top bar: Funksjonell ended shaky, the other three known → 3/4; 'Denormalisering' is the gap.
+  await expect(page.getByRole("banner")).toContainText("Klar for eksamen 75 % 1 begrep uten verifiserte elementer");
   expect(await axeBlocking(page)).toEqual([]);
 
   await button(page, MSG.backToOverview).focus();
@@ -1232,5 +1235,43 @@ test("Story 3.1: completing a Round sets the Note's lastPractisedAt; the brand l
   await expect(page.getByRole("heading", { level: 1, name: "Dine notater", exact: true })).toBeFocused();
   const rows = page.locator("main ul").first().getByRole("listitem");
   await expect(rows.getByRole("link")).toHaveText([TITLE, "Arkitektur"]);
-  await expect(rows.locator("p")).toHaveText(["Sist øvd i dag", "Sist øvd i går"]);
+  // Story 3.2: the practised Note's meta also carries its score and gap note; the other has no Study Set.
+  await expect(rows.locator("p")).toHaveText([
+    // playToResult: every Item right except Funksjonell's card and question → 3 of 4 known.
+    "Sist øvd i dag · Klar for eksamen 75 % · 1 begrep uten verifiserte elementer",
+    "Sist øvd i går",
+  ]);
+});
+
+// ---- Story 3.2: the Readiness Score follows each mark (FR-19, AD-21) ----
+
+test("Story 3.2: 'Kunne det' on a new concept raises the top bar score without a reload; no store holds a readiness value", async ({ page }) => {
+  await startRound(page);
+  const banner = page.getByRole("banner");
+  // 4 covered concepts, none known; 'Denormalisering' is not covered.
+  await expect(banner).toContainText("Klar for eksamen 0 % 1 begrep uten verifiserte elementer");
+  let navigations = 0;
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) navigations += 1;
+  });
+  await markCard(page, 1, true);
+  await expect(banner).toContainText("Klar for eksamen 25 %");
+  expect(navigations).toBe(0);
+  for (const store of ["notes", "studySets", "conceptProgress", "rounds"] as const) {
+    for (const record of await readStore(page, store)) expect(Object.keys(record)).not.toContain("readiness");
+  }
+});
+
+test("Story 3.2: stored known rows set the Round screen's score on load; one mark moves it from there", async ({ page }) => {
+  const known = (keyConceptId: string): SeedConceptProgress => ({ keyConceptId, state: "known", lastShownAt: null, lastUsedQuizQuestionId: null });
+  await startRound(page, { progress: [known("k-normalisering"), known("k-forste")] });
+  const banner = page.getByRole("banner");
+  // 2 of 4 covered known.
+  await expect(banner).toContainText("Klar for eksamen 50 % 1 begrep uten verifiserte elementer");
+  // New concepts first by rank: the first card is k-tredje's. 'Kunne det' → 3 of 4.
+  // This Round has 4 cards (only one known concept joins, so k-forste's card is left out), so not cardRegion's "av 5".
+  await expect(page.locator("main")).toContainText(front("k-tredje"));
+  await button(page, MSG.reveal).click();
+  await button(page, MSG.known).click();
+  await expect(banner).toContainText("Klar for eksamen 75 % 1 begrep uten verifiserte elementer");
 });

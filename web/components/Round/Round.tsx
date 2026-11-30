@@ -18,6 +18,7 @@ import {
 } from "../../storage/db";
 import { Flashcard } from "../Flashcard/Flashcard";
 import { MasteryChip } from "../MasteryChip/MasteryChip";
+import { mergeProgress, useNoteSession } from "../NoteSession/NoteSession";
 import { QuizQuestion } from "../QuizQuestion/QuizQuestion";
 import { Screen, ScreenHeading } from "../Screen/Screen";
 import { StudyLayout } from "../StudyLayout/StudyLayout";
@@ -41,7 +42,8 @@ const ITEM_HEADING_ID = "round-item-heading";
  * transaction); on success the stored Round and row replace the local ones. A mark shows the next Item
  * at once; an answer shows its feedback, and `quiz.next` the next question. When a mark completes the
  * Round (no Quiz Questions), the screen goes back to Notatoversikt; after the answer that completes it,
- * the control reads `quiz.result` and opens Resultat (Story 2.4).
+ * the control reads `quiz.result` and opens Resultat (Story 2.4). Story 3.2: every stored row is also
+ * merged into the NoteSession (`updateProgress`), so the Readiness Score recomputes on the next render.
  */
 export function RoundScreen({
   note,
@@ -57,6 +59,7 @@ export function RoundScreen({
   wide: boolean;
 }) {
   const router = useRouter();
+  const { updateProgress } = useNoteSession();
   const [round, setRound] = useState(initialRound);
   const [progress, setProgress] = useState(initialProgress);
   const [shown, setShown] = useState(initialRound.answers.length);
@@ -101,7 +104,9 @@ export function RoundScreen({
 
   function keep(next: RoundRecord, row: ConceptProgressRecord) {
     setRound(next);
-    setProgress((rows) => [...rows.filter((p) => p.keyConceptId !== row.keyConceptId), row]);
+    setProgress((rows) => mergeProgress(rows, row));
+    // Story 3.2: the session row too, so the top bar and Status strip Readiness Score change at once.
+    updateProgress(row);
   }
 
   async function mark(knew: boolean) {
@@ -118,6 +123,7 @@ export function RoundScreen({
       answeredAt: new Date().toISOString(),
     });
     if (saved.ok && saved.value.round.status === "complete") {
+      updateProgress(saved.value.progress);
       // Stays pending while the screen leaves: the marks must not fire again during navigation.
       // Replace: a finished Round's URL must not stay in the history, so Back from Notatoversikt skips it.
       router.replace(notePath(note.noteHash));
