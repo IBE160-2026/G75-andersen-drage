@@ -68,7 +68,7 @@ Every route change updates `document.title` and moves focus to the screen's `h1`
 | # | Surface | `document.title` | `h1` | Item / section headings |
 |---|---|---|---|---|
 | 0 | Samtykke | (unchanged underlying page) | — (dialog `h2` `consent.title`) | — |
-| 1 | Start | "Dine notater · Torsas læringsassistent" | "Dine notater"; empty: "Dine notater: ingen ennå" (`start.empty`) | `h2` 'Legg til et notat' `[ASSUMPTION]` (not shown when empty) |
+| 1 | Start | "Dine notater · Torsas læringsassistent" | "Dine notater"; empty: "Dine notater: ingen ennå" (`start.empty`) | `h2` 'Legg til et notat' (`start.add`, D-27; not shown when empty) |
 | 2 | Demovelger | "Velg et eksempelnotat · …" | "Velg et eksempelnotat" | — |
 | 3 | Genererer | "Lager kort og quiz · {notat} · …" | "Lager kort og quiz" | — |
 | 4 | Notatoversikt | "{notat} · …" | Note title | `h2` 'Sammendrag', 'Nøkkelbegreper' `[ASSUMPTION]`, after 'Start runde' and its hint (D-25) |
@@ -119,6 +119,7 @@ The UI strings for every state. **Status:** all strings are drafts by Claude in 
 | err.prefix | Before every error message (visible or AT) *(approved)* | "Feil:" |
 | **Start** | | |
 | start.empty | 'Dine notater' empty (the first string is the `h1`) *(approved)* | "Dine notater: ingen ennå" + "Last opp en fil, lim inn tekst eller prøv et eksempelnotat." |
+| start.add | 'Dine notater' with Notes, `h2` over the drop zone (Story 3.1, D-27) | "Legg til et notat" |
 | start.dropzone | Drop zone, first line *(approved)* (2026-11-23) | "Slipp en fil her eller [velg fil]" ([…] = link-styled part) |
 | start.dropzone.types | Drop zone, accepted types line *(approved)* (2026-11-23) | ".txt .md .docx .pdf · maks 10 MB" |
 | note.meta | Start, Note meta after extraction (`role="status"`) *(approved)* (2026-11-23) | "{filnavn} · {ord} ord · {avsnitt} avsnitt" |
@@ -175,7 +176,7 @@ The UI strings for every state. **Status:** all strings are drafts by Claude in 
 | result.yours / result.correct | Resultat row *(approved)* | "Ditt svar:" / "Rett svar:" (correct answer line only on missed questions) |
 | result.next | Resultat *(approved)* (2026-11-26, D-24) | 'Ny runde' (secondary, after 'Tilbake til oversikten') |
 | **Note rows and Arkiv** | | |
-| row.lastPractised | Note row meta *(approved)* | "Sist øvd i dag" / "Sist øvd i går" / "Sist øvd for {n} dager siden" · "Ikke øvd ennå" |
+| row.lastPractised | Note row meta *(approved)*; keys `row.lastPractised.today` / `.yesterday` / `.days` / `.never` (D-27) | "Sist øvd i dag" / "Sist øvd i går" / "Sist øvd for {n} dager siden" · "Ikke øvd ennå" |
 | importance.name | Importance select, accessible name (AT) *(approved)* (2026-11-25) | "Viktighet for {tittel}: {n} (1 er viktigst)" |
 | importance.changed | After a change, polite live region (AT) *(approved)* (2026-11-25) | "{tittel}: viktighet {n}, nå nummer {p} i listen." |
 | archive.button | 'Arkiver' icon button, accessible name (AT) *(approved)* (2026-11-25) | "Arkiver {tittel}" |

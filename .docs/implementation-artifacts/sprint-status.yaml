@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-22-2026 13:13
-last_updated: '11-29-2026 08:03'
+last_updated: '11-29-2026 08:28'
 project: G75-andersen-drage
 project_key: NOKEY
 tracking_system: file-system
@@ -60,8 +60,8 @@ development_status:
   2-5-the-next-round-targets-my-weak-spots: done
   epic-2-retrospective: done
 
-  epic-3: backlog
-  3-1-dine-notater-start-screen: backlog
+  epic-3: in-progress
+  3-1-dine-notater-start-screen: review
   3-2-readiness-score-and-gap-note: backlog
   3-3-recognize-a-known-note-and-reuse-the-cache: backlog
   3-4-paste-text-as-a-note: backlog
@@ -201,8 +201,9 @@ action_items:
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-11-28.md"
   - id: "epic-2-retro-item-16-when-epic-3-adds-its-next-route-page-and"
     epic: 2
-    action: "When Epic 3 adds its next route page and e2e spec: extract shared route-page
-      loading and the copied e2e helpers into one module; group round.spec.ts by story"
+    action: "When the next story adds a route page and e2e spec (Story 3.1 added neither;
+      currently Story 4.3 Arkiv, /arkiv): extract shared route-page loading and the copied
+      e2e helpers into one module; group round.spec.ts by story"
     owner: "Tor"
     status: open
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-11-28.md"

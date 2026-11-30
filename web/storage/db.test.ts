@@ -1,5 +1,6 @@
 // Story 1.9: IndexedDB records (AD-21) on fake-indexeddb. A fresh factory per test. Story 2.1: Round start.
 // Story 2.2: Flashcard marks. Story 2.3: Quiz answers. Story 2.5: consecutive Rounds.
+// Story 3.1: listNotes and the completing answer's lastPractisedAt.
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import type { Note, VerifiedStudySet } from "../core/types";
 import {
   DB_NAME,
   DB_VERSION,
+  listNotes,
   openDb,
   readConceptProgress,
   readNote,
@@ -989,5 +991,154 @@ describe("consecutive Rounds (Story 2.5)", () => {
     const second = await begin("r-2", T2);
     expect(second).toMatchObject({ number: 2, review: true });
     expect([...second.conceptIds].sort()).toEqual(["k-a", "k-b", "k-c"]);
+  });
+});
+
+// ---- Story 3.1: 'Dine notater' ----
+
+describe("listNotes (Story 3.1)", () => {
+  const other = { ...NOTE, noteHash: "b".repeat(64), title: "Annet", currentCacheKey: `${"b".repeat(64)}:2:m` };
+  const demo = { ...NOTE, noteHash: DEMO_HASH, currentCacheKey: `${DEMO_HASH}:2:m` };
+
+  it("an empty store: ok, no Notes", async () => {
+    expect(await listNotes()).toEqual({ ok: true, value: [] });
+  });
+
+  it("lists every valid non-archived Note, live and demo: alike; archived and invalid rows are left out", async () => {
+    const db = await openDb();
+    await db.put("notes", { ...NOTE, schemaVersion: 1 });
+    await db.put("notes", { ...demo, schemaVersion: 1 });
+    await db.put("notes", { ...other, schemaVersion: 1, archived: true });
+    await db.put("notes", { ...other, noteHash: "c".repeat(64), schemaVersion: 1, importanceLevel: "high" } as never);
+    db.close();
+    const listed = await listNotes();
+    expect(listed.ok && listed.value.map((n) => n.noteHash).sort()).toEqual([HASH, DEMO_HASH].sort());
+    expect(listed.ok && listed.value.find((n) => n.noteHash === HASH)).toEqual({ ...NOTE, schemaVersion: 1 });
+  });
+
+  it("only an archived Note stored: an empty list", async () => {
+    const db = await openDb();
+    await db.put("notes", { ...NOTE, schemaVersion: 1, archived: true });
+    db.close();
+    expect(await listNotes()).toEqual({ ok: true, value: [] });
+  });
+
+  it("without IndexedDB: not ok, no throw", async () => {
+    globalThis.indexedDB = undefined as unknown as IDBFactory;
+    expect(await listNotes()).toEqual({ ok: false, code: "err.generation" });
+  });
+});
+
+describe("lastPractisedAt on the completing answer (Story 3.1)", () => {
+  const T3 = "2026-11-25T12:00:00.000Z";
+  const T4 = "2026-11-25T12:05:00.000Z";
+  const demoNote = { ...NOTE, noteHash: DEMO_HASH, currentCacheKey: `${DEMO_HASH}:2:m` };
+  const demoSet = { ...SET, cacheKey: `${DEMO_HASH}:2:m` };
+  const markOf = (itemId: string): FlashcardMark => ({
+    roundId: "r-1",
+    itemId,
+    keyConceptId: itemId.split(".")[0],
+    knew: true,
+    state: "known",
+    answeredAt: T3,
+  });
+  const answerOf = (itemId: string): QuizAnswerInput => ({
+    roundId: "r-1",
+    itemId,
+    keyConceptId: itemId.split(".")[0],
+    choice: 0,
+    state: "known",
+    answeredAt: T4,
+  });
+  const storedNote = async () => {
+    const db = await openDb();
+    try {
+      return await db.get("notes", DEMO_HASH);
+    } finally {
+      db.close();
+    }
+  };
+  const snapshot = async () => ({ ...(await all()), note: await storedNote() });
+  /** A started Round of the stored demo Note; `cardsOnly` trims it to two Flashcards. */
+  const started = async ({ cardsOnly = false, withNote = true } = {}) => {
+    if (withNote) await saveGeneratedNote(demoNote, demoSet);
+    const saved = await startRound(await compose("r-1", T1));
+    if (!saved.ok) throw new Error("start failed");
+    if (cardsOnly) {
+      const db = await openDb();
+      await db.put("rounds", { ...saved.value, itemIds: ["k-a.fc1", "k-b.fc1"], optionOrder: {} });
+      db.close();
+    }
+  };
+
+  it("a Flashcard-only Round: the last mark sets lastPractisedAt = answeredAt with the complete Round; earlier marks do not", async () => {
+    await started({ cardsOnly: true });
+    expect((await recordFlashcardMark(markOf("k-a.fc1"))).ok).toBe(true);
+    expect((await storedNote())?.lastPractisedAt).toBeNull();
+    expect((await recordFlashcardMark(markOf("k-b.fc1"))).ok).toBe(true);
+    expect(await storedNote()).toEqual({ ...demoNote, schemaVersion: 1, lastPractisedAt: T3 });
+    const read = await readRound("r-1");
+    expect(read.ok && read.value).toMatchObject({ status: "complete", completedAt: T3 });
+  });
+
+  it("a Round with Quiz Questions: the last Quiz answer sets it; the last Flashcard does not", async () => {
+    await started();
+    for (const itemId of ["k-a.fc1", "k-b.fc1", "k-c.fc1"]) await recordFlashcardMark(markOf(itemId));
+    expect((await recordQuizAnswer(answerOf("k-a.qq1"))).ok).toBe(true);
+    expect((await storedNote())?.lastPractisedAt).toBeNull();
+    expect((await recordQuizAnswer(answerOf("k-b.qq1"))).ok).toBe(true);
+    expect((await storedNote())?.lastPractisedAt).toBe(T4);
+  });
+
+  it("a repeat of the completing answer (double press) writes nothing", async () => {
+    await started({ cardsOnly: true });
+    await recordFlashcardMark(markOf("k-a.fc1"));
+    await recordFlashcardMark(markOf("k-b.fc1"));
+    const before = await snapshot();
+    expect((await recordFlashcardMark({ ...markOf("k-b.fc1"), answeredAt: T4 })).ok).toBe(true);
+    expect(await snapshot()).toEqual(before);
+    expect(before.note?.lastPractisedAt).toBe(T3);
+  });
+
+  it("a missing Note record: the Round still completes, no Note is created", async () => {
+    await started({ cardsOnly: true, withNote: false });
+    await recordFlashcardMark(markOf("k-a.fc1"));
+    expect((await recordFlashcardMark(markOf("k-b.fc1"))).ok).toBe(true);
+    const read = await readRound("r-1");
+    expect(read.ok && read.value.status).toBe("complete");
+    expect(await storedNote()).toBeUndefined();
+  });
+
+  it("an invalid Note record: the Round still completes, the record is left as is", async () => {
+    await started({ cardsOnly: true, withNote: false });
+    const bad = { ...demoNote, schemaVersion: 1, importanceLevel: "high" };
+    const db = await openDb();
+    await db.put("notes", bad as never);
+    db.close();
+    await recordFlashcardMark(markOf("k-a.fc1"));
+    expect((await recordFlashcardMark(markOf("k-b.fc1"))).ok).toBe(true);
+    expect(await storedNote()).toEqual(bad);
+  });
+
+  it("the Note write fails: the transaction aborts, neither the Round nor lastPractisedAt changes", async () => {
+    await started({ cardsOnly: true });
+    await recordFlashcardMark(markOf("k-a.fc1"));
+    const before = await snapshot();
+    const original = IDBObjectStore.prototype.put;
+    // The Note put becomes an `add` of an existing key: it fails later with ConstraintError, after the
+    // progress and Round puts were queued.
+    const spy = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (this: IDBObjectStore, value, key) {
+      if (this.name === "notes") return this.add(value, key);
+      return original.call(this, value, key);
+    });
+    try {
+      expect(await recordFlashcardMark(markOf("k-b.fc1"))).toEqual({ ok: false, code: "err.generation" });
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await snapshot()).toEqual(before);
+    const read = await readRound("r-1");
+    expect(read.ok && read.value.status).toBe("active");
   });
 });

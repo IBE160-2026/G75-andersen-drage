@@ -1,0 +1,63 @@
+/* Note row (DESIGN.md › Components: Note row, tokens `note-row`; mockups/key-start.html frame b). */
+
+.row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing-1);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: 1px solid var(--colors-line);
+  background: var(--colors-surface);
+}
+
+.row:hover {
+  background: var(--colors-surface-hover);
+}
+
+/* note-row.title-type / title-color: body, ink; no underline until hover or focus; one line with an ellipsis. */
+.title {
+  display: block;
+  font-family: var(--typography-body-font-family);
+  font-size: var(--typography-body-font-size);
+  font-weight: var(--typography-body-font-weight);
+  line-height: var(--typography-body-line-height);
+  color: var(--colors-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title:hover,
+.title:focus-visible {
+  text-decoration: underline;
+}
+
+/* The link's hit area covers the whole row. */
+.title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* The focus ring draws around the whole row, not the clipped title. */
+.title:focus-visible {
+  outline: none;
+}
+
+.title:focus-visible::after {
+  outline: var(--spacing-focus-width) solid var(--colors-focus);
+  outline-offset: calc(-1 * var(--spacing-focus-width));
+}
+
+/* note-row.meta-color: ink-muted, reference size. */
+.meta {
+  font-family: var(--typography-reference-font-family);
+  font-size: var(--typography-reference-font-size);
+  font-weight: var(--typography-reference-font-weight);
+  line-height: var(--typography-body-line-height);
+  color: var(--colors-ink-muted);
+}

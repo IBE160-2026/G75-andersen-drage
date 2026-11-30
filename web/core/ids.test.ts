@@ -5,6 +5,7 @@ import {
   cacheKey,
   demoKey,
   flashcardId,
+  isDemoKey,
   keyConceptId,
   quizQuestionId,
   summaryPointId,
@@ -55,6 +56,11 @@ describe("demoKey / bareNoteHash (Story 1.14)", () => {
   it("strips demo: back to the bare Note Hash; a live key is unchanged", () => {
     expect(bareNoteHash(demoKey(hash))).toBe(hash);
     expect(bareNoteHash(hash)).toBe(hash);
+  });
+
+  it("isDemoKey (Story 3.1): true only for a demo: key", () => {
+    expect(isDemoKey(demoKey(hash))).toBe(true);
+    expect(isDemoKey(hash)).toBe(false);
   });
 });
 

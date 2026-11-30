@@ -52,6 +52,13 @@ export const messages = {
   "note.meta": "{filnavn} · {ord} ord · {avsnitt} avsnitt",
   // Link to Demovelger (EXPERIENCE.md › Screen inventory, Story 1.14, D-16).
   "start.demo": "Prøv demomodus",
+  // 'Dine notater' with stored Notes (Story 3.1, D-27): the h2 over the drop zone (EXPERIENCE.md › Page structure).
+  "start.add": "Legg til et notat",
+  // Note row meta (EXPERIENCE.md › Microcopy row.lastPractised, approved; one key per variant, D-27).
+  "row.lastPractised.today": "Sist øvd i dag",
+  "row.lastPractised.yesterday": "Sist øvd i går",
+  "row.lastPractised.days": "Sist øvd for {n} dager siden",
+  "row.lastPractised.never": "Ikke øvd ennå",
 
   // Demovelger (Story 1.14, D-16). demo.lang.* is each sample note's language, shown under its title.
   "demo.h1": "Velg et eksempelnotat",

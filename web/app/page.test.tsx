@@ -1,0 +1,134 @@
+// @vitest-environment happy-dom
+// Story 3.1: Start ('Dine notater'). With stored Notes: h1 "Dine notater", the rows in order with their
+// links, `title` and meta line, then the 'Legg til et notat' h2. Without Notes (or a failed read): the
+// start.empty state and no h2. Nothing renders before the read settles. Storage and the settings are stubbed.
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { t } from "../i18n/messages";
+import type { NoteRecord, StorageResult } from "../storage/db";
+
+const listNotes = vi.fn<() => Promise<StorageResult<NoteRecord[]>>>();
+const settings: { consent: "accepted"; demoMode?: boolean } = { consent: "accepted" };
+
+vi.mock("../storage/db", () => ({ listNotes: () => listNotes() }));
+vi.mock("../components/AppSettings/AppSettings", () => ({
+  DEMO_PATH: "/demo",
+  useAppSettings: () => ({ settings, waitForStatus: vi.fn(), provider: "OpenRouter", openConsent: vi.fn() }),
+}));
+vi.mock("../extract/client", () => ({ checkFile: vi.fn(), extractInWorker: vi.fn() }));
+vi.mock("../components/Generating/Generating", () => ({ Generating: () => null }));
+
+const { default: StartPage } = await import("./page");
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const HASH = (c: string) => c.repeat(64);
+const note = (noteHash: string, title: string, lastPractisedAt: string | null): NoteRecord => ({
+  schemaVersion: 1,
+  noteHash,
+  title,
+  sourceType: "md",
+  wordCount: 200,
+  passages: [],
+  normalizationVersion: 1,
+  currentCacheKey: `${noteHash}:2:m`,
+  archived: false,
+  importanceLevel: 2,
+  lastPractisedAt,
+});
+const daysAgo = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString();
+};
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  delete settings.demoMode;
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  listNotes.mockReset();
+});
+
+async function render(result: StorageResult<NoteRecord[]>) {
+  listNotes.mockResolvedValue(result);
+  await act(async () => root.render(<StartPage />));
+}
+
+const rows = () => [...container.querySelectorAll("ul > li")];
+
+describe("Start ('Dine notater', Story 3.1)", () => {
+  it("renders nothing until the list read settles", async () => {
+    let settle: (r: StorageResult<NoteRecord[]>) => void = () => {};
+    listNotes.mockReturnValue(new Promise((resolve) => (settle = resolve)));
+    await act(async () => root.render(<StartPage />));
+    expect(container.innerHTML).toBe("");
+    await act(async () => settle({ ok: true, value: [] }));
+    expect(container.querySelector("h1")?.textContent).toBe(t("start.empty"));
+  });
+
+  it("lists the rows newest first, never practised last; each title a link with its full title; then the h2", async () => {
+    const a = note(HASH("a"), "A forelesning", daysAgo(1));
+    const b = note(HASH("b"), "B forelesning med en svært lang tittel som kuttes med ellipse på smale skjermer", daysAgo(0));
+    const c = note(HASH("c"), "C forelesning", null);
+    const d = note(HASH("d"), "D forelesning", daysAgo(4));
+    await render({ ok: true, value: [c, a, d, b] });
+
+    const h1 = container.querySelector("h1")!;
+    expect(h1.textContent).toBe(t("title.notes"));
+    expect(document.activeElement).toBe(h1);
+    expect(rows().map((li) => li.querySelector("a")?.textContent)).toEqual([b.title, a.title, d.title, c.title]);
+    expect(rows().map((li) => li.querySelector("p")?.textContent)).toEqual([
+      "Sist øvd i dag",
+      "Sist øvd i går",
+      "Sist øvd for 4 dager siden",
+      "Ikke øvd ennå",
+    ]);
+    const link = rows()[0].querySelector("a")!;
+    expect(link.getAttribute("href")).toBe(`/notat/${b.noteHash}`);
+    expect(link.getAttribute("title")).toBe(b.title);
+    // One Tab stop per row: the link is the row's only control, and the meta line is outside it.
+    expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === 1)).toBe(true);
+
+    const h2 = container.querySelector("h2")!;
+    expect(h2.textContent).toBe(t("start.add"));
+    // The drop zone sits under the h2.
+    expect(h2.compareDocumentPosition(container.querySelector("input[type=file]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector("ul")!.compareDocumentPosition(h2) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("Demo Mode on: only demo: Notes; off: only live Notes", async () => {
+    const live = note(HASH("a"), "Live", null);
+    const demo = note(`demo:${HASH("b")}`, "Demo", null);
+    await render({ ok: true, value: [live, demo] });
+    expect(rows().map((li) => li.textContent)).toEqual(["LiveIkke øvd ennå"]);
+    act(() => root.unmount());
+    root = createRoot(container);
+    settings.demoMode = true;
+    await render({ ok: true, value: [live, demo] });
+    expect(rows().map((li) => li.querySelector("a")?.getAttribute("href"))).toEqual([`/notat/demo:${HASH("b")}`]);
+  });
+
+  it("no Notes of the current mode: the start.empty state, no h2", async () => {
+    await render({ ok: true, value: [note(`demo:${HASH("b")}`, "Demo", null)] });
+    expect(container.querySelector("h1")?.textContent).toBe(t("start.empty"));
+    expect(container.querySelector("h2")).toBeNull();
+    expect(rows()).toHaveLength(0);
+  });
+
+  it("a failed list read shows the empty state", async () => {
+    await render({ ok: false, code: "err.generation" });
+    expect(container.querySelector("h1")?.textContent).toBe(t("start.empty"));
+    expect(container.querySelector("h2")).toBeNull();
+    expect(container.querySelector("input[type=file]")).not.toBeNull();
+  });
+});

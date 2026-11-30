@@ -9,11 +9,14 @@ import { DropZone } from "../components/DropZone/DropZone";
 import { EmptyState } from "../components/EmptyState/EmptyState";
 import { ErrorMessage } from "../components/ErrorMessage/ErrorMessage";
 import { Generating } from "../components/Generating/Generating";
-import { Screen } from "../components/Screen/Screen";
+import { NoteRow } from "../components/NoteRow/NoteRow";
+import { Screen, ScreenHeading } from "../components/Screen/Screen";
+import { notesForMode, sortNotes } from "../core/notesList";
 import type { ExtractedNote } from "../core/types";
 import { checkFile, extractInWorker } from "../extract/client";
 import type { ExtractErrorKey } from "../extract/text";
 import { format, t } from "../i18n/messages";
+import { listNotes, type NoteRecord } from "../storage/db";
 import styles from "./page.module.css";
 
 const INPUT_ID = "note-file";
@@ -26,7 +29,11 @@ type StartError = { key: ExtractErrorKey; field: true; seq: number } | { key: Ga
 
 const number = new Intl.NumberFormat("nb-NO");
 
-// Start — 'Dine notater'. Stored Notes are not listed yet, so this is still the empty state.
+// Start — 'Dine notater'. Story 3.1: the stored non-archived Notes of the current mode (Demo Mode on → only
+// `demo:` Notes, off → only live ones) as Note rows, newest `lastPractisedAt` first, then 'Legg til et notat'
+// (h2) over the drop zone. Without Notes it is the `start.empty` state, with no h2. Nothing renders until
+// the list read settles (no empty-state flash; the h1 is focused once, on mount); a failed read shows the
+// empty state (storage errors are Story 3.7).
 // A file is checked (type, size) on the main thread, then extracted in a Web Worker (Story 1.4).
 // Story 1.9: after a successful extraction the send gate runs (AD-20). If it blocks, its code is shown
 // inline at the drop zone and the Note meta stays; if it passes, Genererer replaces the Start content.
@@ -35,12 +42,24 @@ const number = new Intl.NumberFormat("nb-NO");
 // and the Proxy's 404 comes back through Genererer's `onRejected` as `err.demoOnly`, inline at the drop zone.
 export default function StartPage() {
   const { waitForStatus, settings } = useAppSettings();
+  // null until the IndexedDB list read settles.
+  const [stored, setStored] = useState<NoteRecord[] | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   // `seq` remounts the alert for every rejection, so a repeated error is announced and focused again.
   const [error, setError] = useState<StartError | null>(null);
   const [extracted, setExtracted] = useState<Extracted | null>(null);
   const [generating, setGenerating] = useState<Extracted | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    void listNotes().then((result) => {
+      if (current) setStored(result.ok ? result.value : []);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (error) document.getElementById(ERROR_ID)?.focus();
@@ -132,10 +151,13 @@ export default function StartPage() {
     );
   }
 
+  if (stored === null) return null;
+
+  const notes = sortNotes(notesForMode(stored, settings.demoMode === true));
+  const now = new Date();
   const fieldError = error?.field ? ERROR_ID : undefined;
-  return (
-    <Screen title="title.notes">
-      <EmptyState heading={t("start.empty")} next={t("start.empty.next")} />
+  const add = (
+    <>
       <div className={styles.upload}>
         <DropZone id={INPUT_ID} busy={busy} errorId={fieldError} onFile={onFile} />
         {error ? (
@@ -156,6 +178,31 @@ export default function StartPage() {
         </ButtonLink>
       </div>
       {error?.key === "consent.declined" ? null : <ConsentNotice />}
+    </>
+  );
+
+  if (notes.length === 0) {
+    return (
+      <Screen key="empty" title="title.notes">
+        <EmptyState heading={t("start.empty")} next={t("start.empty.next")} />
+        {add}
+      </Screen>
+    );
+  }
+
+  return (
+    // Keyed per branch: should the list empty or fill while Start is open, the new h1 is focused as on a mount.
+    <Screen key="notes" title="title.notes">
+      <ScreenHeading>{t("title.notes")}</ScreenHeading>
+      <ul className={styles.rows}>
+        {notes.map((note) => (
+          <NoteRow key={note.noteHash} note={note} now={now} />
+        ))}
+      </ul>
+      <section className={styles.add}>
+        <h2 className={styles.h2}>{t("start.add")}</h2>
+        {add}
+      </section>
     </Screen>
   );
 }
