@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { VerifiedFlashcard } from "../../core/types";
 import { format, t } from "../../i18n/messages";
 import { Button } from "../Button/Button";
@@ -11,6 +11,9 @@ import styles from "./Flashcard.module.css";
 
 const MARK_ERROR_ID = "mark-error";
 
+/** Story 3.6: 'Forklar enklere' for the actions row and its output below, both owned by the Round screen. */
+export type SimplerSlot = { button: ReactNode; result: ReactNode };
+
 /**
  * Flashcard region (UX-DR13, Story 2.2). A `section` labelled by the Item `h2` ("Kort {x} av {y}", which
  * the Round screen renders in its progress line), with the concept chip on top. Front: the question in
@@ -20,7 +23,8 @@ const MARK_ERROR_ID = "mark-error";
  * the mobile 'Kilde' tab unmounting the card during a reference jump; focus moves to the answer only on
  * the reveal itself, never when a revealed card mounts again (the return focuses the reference). While
  * a mark saves (`pending`) both marks are `aria-disabled`; `failed` shows `err.generation` inline, named
- * by both marks.
+ * by both marks. Story 3.6: on the back, `simpler.button` goes in the actions row after the marks and
+ * `simpler.result` below it.
  */
 export function Flashcard({
   card,
@@ -33,6 +37,7 @@ export function Flashcard({
   pending,
   failed,
   onMark,
+  simpler,
 }: {
   card: VerifiedFlashcard;
   conceptName: string;
@@ -45,6 +50,7 @@ export function Flashcard({
   pending: boolean;
   failed: boolean;
   onMark: (knew: boolean) => void;
+  simpler?: SimplerSlot;
 }) {
   const answerRef = useRef<HTMLParagraphElement>(null);
   const justRevealed = useRef(false);
@@ -86,8 +92,10 @@ export function Flashcard({
             <Button variant="primary" pending={pending} aria-describedby={describedBy} onClick={() => onMark(true)}>
               {t("card.known")}
             </Button>
+            {simpler?.button}
           </div>
           {failed ? <ErrorMessage id={MARK_ERROR_ID} text={t("err.generation")} /> : null}
+          {simpler?.result}
         </>
       ) : (
         <>

@@ -169,6 +169,7 @@ The UI strings for every state. **Status:** all strings are drafts by Claude in 
 | quiz.wrong | Wrong answer *(approved)* (2026-11-25) | "Feil. Rett svar er {svar}." + Quote |
 | quiz.next | Advance control *(approved)* (2026-11-25) | 'Neste spørsmål' (last: 'Se resultatet') |
 | simpler.button / fail | Explain Simpler *(approved)* (2026-11-25) | 'Forklar enklere' · "Fant ingen enklere forklaring med verifisert kilde. Her er sitatet fra notatet ditt." |
+| simpler.pending | Explain Simpler loading line under the button, `role="status"` *(approved)* (2026-11-30, Story 3.6, D-33) | "Lager en enklere forklaring …" |
 | **Kildepanel** | | |
 | quote.start / end | Around the highlighted Quote (AT) *(approved)* (2026-11-25) | "Sitat start" / "Sitat slutt" |
 | return.label | Return control *(approved)* (2026-11-25) | "Viser {Pn} fra {kort x / spørsmål x / resultatet}" · 'Tilbake til kortet' / 'Tilbake til spørsmålet' / 'Tilbake til resultatet' |
@@ -272,7 +273,7 @@ Behavioral. Visual specs in `DESIGN.md` › Components (same names, same order);
 | Before first Round | Notatoversikt, top bar | "Klar for eksamen 0 %" + gap note (FR-19). |
 | Review round | Round start | `round.review` (FR-18). |
 | Interrupted Round | Notatoversikt | `banner.interrupted` with 'Fortsett' / 'Ny runde' (FR-15). |
-| Explain Simpler pending / failed | Flashcard back, Quiz | Inline loading; `simpler.fail` + Item's Quote (FR-16). |
+| Explain Simpler pending / failed | Flashcard back, Quiz | Inline loading (`simpler.pending` under the button, which is `aria-disabled`; D-33); `simpler.fail` + Item's Quote (FR-16). |
 | Shortcuts off | Round screens | 'Hurtigtaster' off in Innstillinger: Space / 1 / 2 / 1–4 do nothing, keyboard hints hidden; buttons work as usual. |
 | Archived / restored / deleted | 'Dine notater', Arkiv | Row removed; `archive.done` / `restore.done` / `delete.done` in a polite status region; focus: Accessibility Floor › Focus management. After archiving, a status toast `archive.toast` (bottom center) with 'Angre' (restores the Note to its place) and 'Vis arkiv'. |
 | Storage unavailable/full | Global, persistent: a strip under the top bar on every screen, `role="status"` (D-32) | `storage.unavailable`; app keeps working for the session (FR-21). |

@@ -285,7 +285,116 @@
     ],
     "language": "nb"
   },
-  "simpler": {},
+  "simpler": {
+    "k-smidig-utvikling.fc1": {
+      "text": "Smidig utvikling betyr å levere arbeid i korte runder. Teamet lager en liten del av produktet som fungerer, viser den fram og får tilbakemelding. Deretter justerer de planen. Endring regnes som normalt, ikke som et avvik.",
+      "passageId": "p5",
+      "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen.",
+      "language": "nb"
+    },
+    "k-smidig-utvikling.qq1": {
+      "text": "Smidig utvikling leverer arbeidet i korte runder. Teamet lager først en liten del av produktet som fungerer, viser den fram og får tilbakemelding. Deretter justerer de planen ut fra tilbakemeldingen.",
+      "passageId": "p5",
+      "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen.",
+      "language": "nb"
+    },
+    "k-scrum.fc1": {
+      "text": "Scrum er en måte å jobbe smidig på. Det forteller hvilke roller som finnes, hvilke hendelser som skjer og hvilke artefakter som brukes. Det sier derimot ingenting om hvordan teamet skal programmere eller teste.",
+      "passageId": "p15",
+      "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste.",
+      "language": "nb"
+    },
+    "k-scrum.qq1": {
+      "text": "Scrum forteller hvilke roller, hendelser og artefakter som finnes, men ikke hvordan teamet skal programmere. Det er altså ikke en oppskrift for selve kodingen. Svaret er derfor at Scrum ikke beskriver hvordan teamet skal programmere.",
+      "passageId": "p15",
+      "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste.",
+      "language": "nb"
+    },
+    "k-sprint.fc1": {
+      "text": "En sprint er en fast periode som varer i én måned eller kortere, ofte bare to uker. Når en sprint er ferdig, starter den neste med en gang. Sprintmålet endres ikke underveis.",
+      "passageId": "p26",
+      "quote": "en fast periode på én måned eller kortere, ofte to uker",
+      "language": "nb"
+    },
+    "k-sprint.qq1": {
+      "text": "Sprintmålet er det som ikke endres under en sprint. En sprint er en fast periode på én måned eller kortere, ofte to uker. Når en sprint er ferdig, starter den neste straks.",
+      "passageId": "p26",
+      "quote": "Under sprinten endres ikke sprintmålet.",
+      "language": "nb"
+    },
+    "k-det-smidige-manifestet.fc1": {
+      "text": "Det smidige manifestet ble skrevet av sytten utviklere i 2001. Svaret er fire, fordi manifestet består av fire verdier. Teksten bruker altså et enkelt tall for å si hvor mange verdier det er.",
+      "passageId": "p7",
+      "quote": "Det består av fire verdier.",
+      "language": "nb"
+    },
+    "k-det-smidige-manifestet.qq1": {
+      "text": "Svaret er 2001. Det står i teksten at sytten utviklere skrev det smidige manifestet det året.",
+      "passageId": "p7",
+      "quote": "I 2001 skrev sytten utviklere det smidige manifestet.",
+      "language": "nb"
+    },
+    "k-produkteier.fc1": {
+      "text": "Produkteieren (Product Owner) er den som prioriterer produktkøen i Scrum. Det betyr at vedkommende bestemmer hva som er viktigst å lage først. Det er én person som gjør dette, ikke en komité.",
+      "passageId": "p21",
+      "quote": "Produkteieren eier og prioriterer produktkøen og bestemmer hva som er viktigst å lage først.",
+      "language": "nb"
+    },
+    "k-produkteier.qq1": {
+      "text": "Et Scrum-team har bare én produkteier, og det er én person, ikke en komité (altså ikke en gruppe som tar beslutninger sammen). Produkteieren har ansvar for å maksimere verdien av produktet og bestemmer hva som er viktigst å lage først.",
+      "passageId": "p21",
+      "quote": "Det er én person, ikke en komité.",
+      "language": "nb"
+    },
+    "k-fossefallsmodellen.fc1": {
+      "text": "Fossefallsmodellen er en måte å utvikle systemer på, der arbeidet deles inn i faste faser: krav, design, implementering, testing og drift. Fasene kommer etter hverandre, og hver fase må være ferdig før den neste starter. Problemet er at kundens behov kan endre seg underveis, og at feil i kravene ofte oppdages sent, når de er dyre å rette.",
+      "passageId": "p4",
+      "quote": "Hver fase skal være ferdig før neste starter.",
+      "language": "nb"
+    },
+    "k-fossefallsmodellen.qq1": {
+      "text": "I fossefallsmodellen kommer fasene etter hverandre, og hver fase må være ferdig før den neste starter. Et problem er at feil i kravene ofte oppdages sent, når de er dyre å rette. Det henger sammen med at kundens behov kan endre seg underveis.",
+      "passageId": "p4",
+      "quote": "Problemet er at kundens behov endrer seg underveis, og at feil i kravene først oppdages sent, når de er dyre å rette.",
+      "language": "nb"
+    },
+    "k-definisjonen-av-ferdig.fc1": {
+      "text": "Et element blir bare med i inkrementet når det oppfyller definisjonen av ferdig. Det betyr at kravene for å være ferdig er oppfylt, for eksempel at koden er testet, gjennomgått og dokumentert.",
+      "passageId": "p34",
+      "quote": "Et element regnes bare som en del av inkrementet når det oppfyller",
+      "language": "nb"
+    },
+    "k-definisjonen-av-ferdig.qq1": {
+      "text": "Et element blir bare en del av inkrementet når det oppfyller definisjonen av ferdig. Dette er et sett med krav, for eksempel at koden er testet, gjennomgått og dokumentert. Inkrementet er summen av alt som er ferdig, altså et brukbart steg mot produktmålet.",
+      "passageId": "p34",
+      "quote": "Et element regnes bare som en del av inkrementet når det oppfyller",
+      "language": "nb"
+    },
+    "k-kanban.fc1": {
+      "text": "Den viktigste regelen i Kanban er å begrense hvor mye arbeid som pågår samtidig, med en WIP-grense. Det betyr at en kolonne bare kan ha et visst antall kort om gangen. Dermed må teamet gjøre ferdig det de holder på med før de starter på noe nytt, og flaskehalser blir lettere å se.",
+      "passageId": "p41",
+      "quote": "en kolonne kan bare ha et visst antall kort samtidig",
+      "language": "nb"
+    },
+    "k-kanban.qq1": {
+      "text": "Kanban har ikke faste sprinter. I stedet flyter arbeidet hele tiden, og du kan følge det på en tavle med kolonner. Rytmen er altså kontinuerlig, ikke delt inn i perioder.",
+      "passageId": "p41",
+      "quote": "I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner",
+      "language": "nb"
+    },
+    "k-brukerhistorier.fc1": {
+      "text": "INVEST er en huskeregel som forteller hva en god brukerhistorie bør være. Ifølge regelen bør historien være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar.",
+      "passageId": "p38",
+      "quote": "Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar.",
+      "language": "nb"
+    },
+    "k-brukerhistorier.qq1": {
+      "text": "Testbar er en av egenskapene i huskeregelen INVEST, som sier hvordan en god brukerhistorie bør være. Det betyr at historien skal kunne testes, altså at man kan sjekke om den er oppfylt. Akseptansekriteriene hjelper til med dette, fordi de sier konkret når historien er oppfylt.",
+      "passageId": "p38",
+      "quote": "Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar.",
+      "language": "nb"
+    }
+  },
   "model": "anthropic/claude-haiku-5.5",
   "promptVersion": "2"
 }

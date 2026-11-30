@@ -21,6 +21,9 @@ vi.mock("../../storage/db", () => ({
   readRound: vi.fn(async () => ({ ok: false, code: "err.generation" })),
 }));
 
+// Story 3.6: the Round screen reads the settled status for 'Forklar enklere'.
+vi.mock("../AppSettings/AppSettings", () => ({ useAppSettings: () => ({ waitForStatus: async () => null }) }));
+
 const { RoundScreen } = await import("../Round/Round");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

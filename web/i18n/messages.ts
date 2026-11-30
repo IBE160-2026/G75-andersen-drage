@@ -147,6 +147,11 @@ export const messages = {
   "quiz.result": "Se resultatet",
   "return.from.question": "spørsmål {x}",
   "return.question": "Tilbake til spørsmålet",
+  // Explain Simpler (Story 3.6, FR-16): simpler.button / simpler.fail from EXPERIENCE.md › Microcopy (approved
+  // 2026-11-25); simpler.pending is the loading line under the button (D-33, Tor 2026-11-30).
+  "simpler.button": "Forklar enklere",
+  "simpler.fail": "Fant ingen enklere forklaring med verifisert kilde. Her er sitatet fra notatet ditt.",
+  "simpler.pending": "Lager en enklere forklaring …",
   // Resultat (Story 2.4, D-23): texts approved in EXPERIENCE.md › Microcopy 2026-11-25. result.title is the
   // h1 and the page-title segment; result.score ({n} right of {m} questions) and result.back split the
   // result.score row; result.yours / result.correct label the row's answer lines; return.from.result

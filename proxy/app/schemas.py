@@ -8,6 +8,9 @@ Three groups live here:
 - the draft the model is asked to return (`StudySetDraft` and its `Draft*` parts;
   loosely constrained so `app.rules` can drop and trim instead of failing whole),
 - the contract response (`StudySet`), which only `app.rules.validate_study_set` builds.
+
+Explain Simpler (Story 3.6) follows the same split: `SimplerRequest`, `SimplerDraft` and the response
+`SimplerExplanation`, which only `app.simpler.validate_simpler` builds.
 """
 
 from typing import Annotated, Literal
@@ -145,6 +148,55 @@ class SummaryPoint(ContractModel):
 class StudySet(ContractModel):
     concepts: list[KeyConcept]
     summary_points: list[SummaryPoint]
+    language: NonEmptyStr
+    model: str
+    prompt_version: str
+
+
+# --- Explain Simpler (Story 3.6, FR-16) --------------------------------------------
+
+MAX_SIMPLER_ITEM_CHARS = 4_000
+
+
+class SimplerItem(ContractModel):
+    """The Item to explain, from the verified Study Set: Flashcard front/back, or Quiz stem/correct option."""
+
+    question: Annotated[str, StringConstraints(pattern=r"\S", max_length=MAX_SIMPLER_ITEM_CHARS)]
+    answer: Annotated[str, StringConstraints(pattern=r"\S", max_length=MAX_SIMPLER_ITEM_CHARS)]
+    quote: Annotated[str, StringConstraints(pattern=r"\S", max_length=MAX_SIMPLER_ITEM_CHARS)]
+
+
+class SimplerRequest(ContractModel):
+    mode: Literal["live", "demo"]
+    note_hash: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    # `k-{slug}.fc{n}` / `k-{slug}.qq{n}` (web/core/ids.ts); the slug never holds `.` or whitespace.
+    item_id: Annotated[str, StringConstraints(pattern=r"^k-[^\s.]+\.(fc|qq)[1-9][0-9]*$", max_length=300)]
+    # Demo Mode sends both as null (D-21): the Fixture entry is found by Note Hash and Item ID.
+    passage: Passage | None
+    item: SimplerItem | None
+
+    @model_validator(mode="after")
+    def _check_live(self) -> "SimplerRequest":
+        if self.mode == "live" and (self.passage is None or self.item is None):
+            raise ValueError("live needs passage and item")
+        if self.passage is not None and len(self.passage.text) > MAX_TOTAL_CHARS:
+            raise ValueError("passage too long")
+        return self
+
+
+class SimplerDraft(ContractModel):
+    """What the Simpler agent returns (NativeOutput)."""
+
+    text: DraftStr
+    passage_id: DraftStr
+    quote: DraftStr
+    language: DraftStr
+
+
+class SimplerExplanation(ContractModel):
+    text: NonEmptyStr
+    passage_id: NonEmptyStr
+    quote: NonEmptyStr
     language: NonEmptyStr
     model: str
     prompt_version: str

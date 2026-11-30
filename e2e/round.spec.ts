@@ -605,13 +605,15 @@ test("keyboard only: reveal and mark every card (Tab / Enter / Space), states st
     for (const l of "ABCD") await expect(optionButton(page, l)).toHaveAttribute("aria-disabled", "true");
     await expect(questionRegion(page, x).locator("blockquote")).toHaveCount(1);
     if (x === 2) expect(await axeBlocking(page)).toEqual([]);
-    // Tab: the remaining options, the Quote's reference, then the advance control.
+    // Tab: the remaining options, the Quote's reference, 'Forklar enklere' (Story 3.6), then the advance control.
     for (const l of "ABCD".slice("ABCD".indexOf(letter) + 1)) {
       await page.keyboard.press("Tab");
       await expect(optionButton(page, l)).toBeFocused();
     }
     await page.keyboard.press("Tab");
     await expect(questionRegion(page, x).locator("figcaption").getByRole("button")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(button(page, "Forklar enklere")).toBeFocused();
     await page.keyboard.press("Tab");
     const control = button(page, x < QUIZ_COUNT ? MSG.next : MSG.result);
     await expect(control).toBeFocused();
