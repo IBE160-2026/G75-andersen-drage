@@ -1,0 +1,31 @@
+/* DESIGN.md › Components: banner (Story 3.5): `surface`, 1 px `line` border, a `{spacing.quote-rule}`
+   `accent` rule on the left (square there, `rounded.sm` on the right, like the Quote block); mockup
+   key-overview.html `.banner`. Text and buttons wrap at 320 px. */
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--colors-surface);
+  border: 1px solid var(--colors-line);
+  border-left: var(--spacing-quote-rule) solid var(--colors-accent);
+  border-radius: 0 var(--rounded-sm) var(--rounded-sm) 0;
+}
+
+.text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--colors-ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.error {
+  flex-basis: 100%;
+}

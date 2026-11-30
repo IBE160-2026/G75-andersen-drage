@@ -5,6 +5,7 @@ import type { Round } from "./round";
 import {
   displayOrder,
   itemsResolve,
+  resumable,
   resultReady,
   roundFlashcards,
   roundPosition,
@@ -36,6 +37,29 @@ describe("itemsResolve", () => {
 
   it("is true for empty itemIds", () => {
     expect(itemsResolve({ itemIds: [] }, SET)).toBe(true);
+  });
+});
+
+describe("resumable (Story 3.5)", () => {
+  const KEYED = { ...SET, cacheKey: "h:2:m" };
+  const answer = { itemId: "k-a.fc1", knew: true, answeredAt: "2026-11-30T10:00:00.000Z" };
+  const round = {
+    cacheKey: "h:2:m",
+    status: "active" as Round["status"],
+    itemIds: ["k-a.fc1", "k-a.qq1"],
+    answers: [answer],
+  };
+
+  it("an active Round with an answer on the shown set's key, every Item resolving: true", () => {
+    expect(resumable(round, KEYED)).toBe(true);
+  });
+
+  it("0 answers, not active, another key or an Item gone (stale): false", () => {
+    expect(resumable({ ...round, answers: [] }, KEYED)).toBe(false);
+    expect(resumable({ ...round, status: "complete" }, KEYED)).toBe(false);
+    expect(resumable({ ...round, status: "abandoned" }, KEYED)).toBe(false);
+    expect(resumable({ ...round, cacheKey: "h:3:m" }, KEYED)).toBe(false);
+    expect(resumable({ ...round, itemIds: ["k-a.fc1", "k-z.qq1"] }, KEYED)).toBe(false);
   });
 });
 

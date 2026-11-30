@@ -110,6 +110,11 @@ export const messages = {
   "overview.start": "Start runde",
   "overview.start.hint": "Usikre begreper kommer først.",
   "err.noConcepts": "Fant ingen nøkkelbegreper med verifisert kilde, så runden kan ikke starte.",
+  // Interrupted Round banner (Story 3.5, D-29): banner.interrupted approved in EXPERIENCE.md › Microcopy
+  // 2026-11-25; banner.label names the region, banner.continue is its primary 'Fortsett'. 'Ny runde' is result.next.
+  "banner.interrupted": "Du har en uferdig runde ({n} av {m} besvart).",
+  "banner.label": "Uferdig runde",
+  "banner.continue": "Fortsett",
 
   // Runde (Story 2.1, D-18; approved by Tor 2026-11-25). round.title is the h1 and the page-title segment;
   // round.review ships with its EXPERIENCE.md text. mastery.* label the Mastery chip (text, never colour alone).

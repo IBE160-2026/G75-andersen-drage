@@ -5,6 +5,7 @@
 // Story 2.5: the next Round from Resultat ('Ny runde') targets the weak spots (FR-18, AD-11, AD-21, UX-DR15).
 // Story 3.1: the answer that completes a Round sets the Note's lastPractisedAt; 'Dine notater' lists it first (FR-25).
 // Story 3.2: a mark raises the top bar's Readiness Score at once (FR-19).
+// Story 3.5: an interrupted Round shows the banner on Notatoversikt; F2a/F2b across tabs (FR-15, AD-11, AD-21, UX-DR20).
 // Records are seeded straight into IndexedDB; nothing is POSTed, so nothing reaches
 // the provider.
 import { createHash } from "node:crypto";
@@ -1274,4 +1275,157 @@ test("Story 3.2: stored known rows set the Round screen's score on load; one mar
   await button(page, MSG.reveal).click();
   await button(page, MSG.known).click();
   await expect(banner).toContainText("Klar for eksamen 75 % 1 begrep uten verifiserte elementer");
+});
+
+// ---- Story 3.5: survive an interrupted Round (FR-15, AD-11, AD-21, NFR-8, UX-DR20) ----
+
+test.describe("Story 3.5", () => {
+  const ITEM_COUNT = CARD_COUNT + QUIZ_COUNT;
+  const bannerRegion = (page: Page) => page.getByRole("region", { name: "Uferdig runde" });
+  const continueButton = (page: Page) => bannerRegion(page).getByRole("button", { name: "Fortsett", exact: true });
+  const newRoundButton = (page: Page) => bannerRegion(page).getByRole("button", { name: MSG.nextRound, exact: true });
+  const overviewH1 = (page: Page) => page.getByRole("heading", { level: 1, name: TITLE });
+  const focusRing = (page: Page) => page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
+
+  /** Opens Notatoversikt and checks the banner: "{n} av {m} besvart", under the score, no 'Start runde'. */
+  async function expectBanner(page: Page, answered: number) {
+    await page.goto(`/notat/${BARE_HASH}`);
+    await expect(overviewH1(page)).toBeFocused();
+    await expect(bannerRegion(page)).toContainText(`Du har en uferdig runde (${answered} av ${ITEM_COUNT} besvart).`);
+    await expect(startButton(page)).toHaveCount(0);
+    await expect(page.getByText("Usikre begreper kommer først.")).toHaveCount(0);
+    // The banner sits right under the Readiness Score headline, before 'Sammendrag'.
+    const previous = await bannerRegion(page).evaluate((el) => el.previousElementSibling?.textContent ?? "");
+    expect(previous.startsWith("Klar for eksamen")).toBe(true);
+  }
+
+  test("reload mid-Flashcards: answers kept; the banner reads 2 av 9; keyboard reaches 'Fortsett' then 'Ny runde'; 'Fortsett' opens card 3; axe clean", async ({ page }) => {
+    await startRound(page);
+    await markCard(page, 1, true);
+    await markCard(page, 2, false);
+    await page.reload();
+    await expect(cardHeading(page, 3)).toBeVisible();
+    const [round] = await readStore(page, "rounds");
+    expect(round).toMatchObject({ status: "active" });
+    expect(round.answers).toHaveLength(2);
+
+    await expectBanner(page, 2);
+    await page.reload();
+    await expect(overviewH1(page)).toBeFocused();
+    await expect(bannerRegion(page)).toContainText(`(2 av ${ITEM_COUNT} besvart)`);
+    expect(await axeBlocking(page)).toEqual([]);
+
+    // The first Tab on a screen goes to the skip link (Screen); start again from the h1.
+    await page.keyboard.press("Tab");
+    await overviewH1(page).focus();
+    await page.keyboard.press("Tab");
+    await expect(continueButton(page)).toBeFocused();
+    await expect(continueButton(page)).toHaveAttribute("data-variant", "primary");
+    expect(await focusRing(page)).toBe("solid");
+    await page.keyboard.press("Tab");
+    await expect(newRoundButton(page)).toBeFocused();
+    await expect(newRoundButton(page)).toHaveAttribute("data-variant", "secondary");
+    expect(await focusRing(page)).toBe("solid");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Kilde: P1" })).toBeFocused();
+
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(continueButton(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/notat/${BARE_HASH}/runde/${round.roundId}$`));
+    await expect(roundH1(page)).toBeFocused();
+    await expect(cardHeading(page, 3)).toBeVisible();
+    await expect(cardRegion(page, 3)).toContainText(front("k-forste"));
+  });
+
+  test("mid-Quiz: 6 av 9; 'Fortsett' opens 'Spørsmål 2 av 4' unanswered", async ({ page }) => {
+    await startRound(page);
+    await markAllCards(page);
+    await answerQuestion(page, 1, true);
+    await expectBanner(page, CARD_COUNT + 1);
+    await continueButton(page).click();
+    await expect(roundH1(page)).toBeFocused();
+    await expect(questionHeading(page, 2)).toBeVisible();
+    await expect(feedback(page)).toHaveText("");
+  });
+
+  test("not started (0 answers): no banner, 'Start runde' shows", async ({ page }) => {
+    await startRound(page);
+    await page.goto(`/notat/${BARE_HASH}`);
+    await expect(overviewH1(page)).toBeFocused();
+    await expect(startButton(page)).toBeVisible();
+    await expect(bannerRegion(page)).toHaveCount(0);
+  });
+
+  test("'Ny runde': the old Round abandoned with its answers, Mastery unchanged, 'Runde 2' opens; the banner is gone afterwards", async ({ page }) => {
+    await startRound(page);
+    await markCard(page, 1, true);
+    await markCard(page, 2, false);
+    await expectBanner(page, 2);
+    const [old] = await readStore(page, "rounds");
+    const states = Object.fromEntries((await readStore(page, "conceptProgress")).map((p) => [p.keyConceptId, p.state]));
+
+    await newRoundButton(page).click();
+    await expect(roundH1(page, 2)).toBeFocused();
+    const rounds = await readStore(page, "rounds");
+    const byNumber = Object.fromEntries(rounds.map((r) => [r.number as number, r]));
+    expect(byNumber[1]).toMatchObject({ roundId: old.roundId, status: "abandoned", answers: old.answers });
+    expect(byNumber[2]).toMatchObject({ status: "active", answers: [] });
+    const after = Object.fromEntries((await readStore(page, "conceptProgress")).map((p) => [p.keyConceptId, p.state]));
+    expect(after).toEqual(states);
+
+    await page.goto(`/notat/${BARE_HASH}`);
+    await expect(overviewH1(page)).toBeFocused();
+    await expect(bannerRegion(page)).toHaveCount(0);
+    await expect(startButton(page)).toBeVisible();
+  });
+
+  test("320 px 'Studier': the banner wraps without horizontal scroll, buttons ≥ 44 px, axe clean", async ({ page }) => {
+    await startRound(page, { width: 320 });
+    await markCard(page, 1, true);
+    await markCard(page, 2, true);
+    await expectBanner(page, 2);
+    await expect(page.getByRole("tab", { name: MSG.study })).toHaveAttribute("aria-selected", "true");
+    for (const b of [continueButton(page), newRoundButton(page)]) {
+      const box = (await b.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+    }
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await axeBlocking(page)).toEqual([]);
+  });
+
+  test("F2a: another tab replaced the Study Set; 'Start runde' composes from the new set and the Round opens", async ({ page }) => {
+    await openOverview(page);
+    const newKey = `${BARE_HASH}:3:${MODEL}`;
+    const { note, studySet } = records(BARE_HASH);
+    await seedNoteRecords(page, { ...note, currentCacheKey: newKey }, { ...studySet, cacheKey: newKey, promptVersion: "3" });
+    await startButton(page).click();
+    await expect(roundH1(page)).toBeFocused();
+    const [round] = await readStore(page, "rounds");
+    expect(round).toMatchObject({ cacheKey: newKey, status: "active" });
+  });
+
+  test("F2b: a Round abandoned in another tab: the next mark is not stored and the page replaces to Notatoversikt", async ({ page, context }) => {
+    await startRound(page);
+    await markCard(page, 1, true);
+
+    const other = await context.newPage();
+    await other.setViewportSize({ width: 1280, height: 800 });
+    await expectBanner(other, 1);
+    await newRoundButton(other).click();
+    await expect(roundH1(other, 2)).toBeFocused();
+
+    await button(page, MSG.reveal).click();
+    await button(page, MSG.known).click();
+    await expect(page).toHaveURL(new RegExp(`/notat/${BARE_HASH}$`));
+    await expect(overviewH1(page)).toBeFocused();
+    await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+    const rounds = await readStore(page, "rounds");
+    const first = rounds.find((r) => r.number === 1)!;
+    expect(first.status).toBe("abandoned");
+    expect(first.answers).toHaveLength(1);
+    expect(rounds.find((r) => r.number === 2)!.answers).toEqual([]);
+  });
 });

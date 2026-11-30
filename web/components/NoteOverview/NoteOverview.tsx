@@ -1,12 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { contentLang, hasCoveredConcept, sortConcepts } from "../../core/overview";
 import { readiness } from "../../core/readiness";
 import type { MasteryState } from "../../core/round";
+import { resumable } from "../../core/roundItems";
+import { roundPath } from "../../core/routes";
 import { t } from "../../i18n/messages";
-import type { ConceptProgressRecord, NoteRecord, StudySetRecord } from "../../storage/db";
+import type { ConceptProgressRecord, NoteRecord, RoundRecord, StudySetRecord } from "../../storage/db";
 import { Button } from "../Button/Button";
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage";
+import { InterruptedBanner } from "../InterruptedBanner/InterruptedBanner";
 import { MasteryChip } from "../MasteryChip/MasteryChip";
 import { QuoteBlock } from "../QuoteBlock/QuoteBlock";
 import { ReadinessScore } from "../ReadinessScore/ReadinessScore";
@@ -30,6 +34,9 @@ const NO_CONCEPTS_ID = "no-concepts-error";
  * Story 2.4: each covered concept's Mastery chip shows its stored state from `progress` (no row → 'ny').
  * Story 3.2: the Readiness Score + gap note in `headline` size lead the study panel, above the start block
  * (plain text, no Tab stop); with zero eligible concepts nothing shows there (`err.noConcepts` does).
+ * Story 3.5: with an interrupted Round (`interrupted`, `core/roundItems` › `resumable`), the banner takes the start
+ * block's slot under the score: 'Fortsett' opens the Round URL (which resumes at the first unanswered Item),
+ * 'Ny runde' is the same `useStartRound` path as 'Start runde', which is not rendered meanwhile.
  */
 export function NoteOverview({
   note,
@@ -37,17 +44,23 @@ export function NoteOverview({
   progress,
   wide,
   onRetry,
+  interrupted = null,
 }: {
   note: NoteRecord;
   studySet: StudySetRecord;
   /** The Note's `conceptProgress` rows; empty when the read failed (every chip then reads 'ny'). */
   progress: readonly Pick<ConceptProgressRecord, "keyConceptId" | "state">[];
   wide: boolean;
+  /** Story 3.5: the Note's interrupted Round, its Items all in `studySet`; null for none. */
+  interrupted?: Pick<RoundRecord, "roundId" | "cacheKey" | "status" | "answers" | "itemIds"> | null;
   /** 'Prøv igjen' after `err.noConcepts`. */
   onRetry: () => void;
 }) {
   const lang = contentLang(studySet.language);
   const { start, pending, failed } = useStartRound(note, studySet);
+  const router = useRouter();
+  // A stale Round (another key, or Items gone from this set) or one no longer active shows no banner.
+  const resume = interrupted && resumable(interrupted, studySet) ? interrupted : null;
 
   return (
     <Screen note={note.title}>
@@ -65,6 +78,8 @@ export function NoteOverview({
             onStart={() => void start()}
             pending={pending}
             failed={failed}
+            interrupted={resume}
+            onContinue={() => resume && router.push(roundPath(note.noteHash, resume.roundId))}
           />
         }
       />
@@ -85,6 +100,8 @@ function StudyPanel({
   onStart,
   pending,
   failed,
+  interrupted,
+  onContinue,
 }: {
   studySet: StudySetRecord;
   progress: readonly Pick<ConceptProgressRecord, "keyConceptId" | "state">[];
@@ -93,6 +110,8 @@ function StudyPanel({
   onStart: () => void;
   pending: boolean;
   failed: boolean;
+  interrupted: Pick<RoundRecord, "answers" | "itemIds"> | null;
+  onContinue: () => void;
 }) {
   const concepts = sortConcepts(studySet.concepts);
   const states = new Map<string, MasteryState>(progress.map((p) => [p.keyConceptId, p.state]));
@@ -101,7 +120,16 @@ function StudyPanel({
       {/* D-25: the start block leads the study panel, so the primary action shows without scrolling.
           Story 3.2 puts the Readiness Score above it; the Story 3.5 banner replaces it. */}
       <ReadinessScore value={readiness(studySet.concepts, progress)} variant="headline" />
-      {hasCoveredConcept(studySet.concepts) ? (
+      {interrupted ? (
+        <InterruptedBanner
+          answered={interrupted.answers.length}
+          total={interrupted.itemIds.length}
+          onContinue={onContinue}
+          onNewRound={onStart}
+          pending={pending}
+          failed={failed}
+        />
+      ) : hasCoveredConcept(studySet.concepts) ? (
         <div className={styles.start}>
           <Button
             variant="primary"

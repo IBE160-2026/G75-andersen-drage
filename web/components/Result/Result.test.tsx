@@ -15,7 +15,10 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const readConceptProgress = vi.fn<(noteHash: string) => Promise<StorageResult<ConceptProgressRecord[]>>>();
 const startRound = vi.fn<(composition: { round: Omit<RoundRecord, "number" | "schemaVersion"> }) => Promise<StorageResult<RoundRecord>>>();
-vi.mock("../../storage/db", () => ({ readConceptProgress, startRound }));
+// Story 3.5: useStartRound reads the Note first (F2a); here it is stored on this Study Set's key.
+const readNote = vi.fn(async () => ({ ok: true, value: NOTE }));
+const readStudySet = vi.fn();
+vi.mock("../../storage/db", () => ({ readConceptProgress, readNote, readStudySet, startRound }));
 
 const { ResultScreen } = await import("./Result");
 

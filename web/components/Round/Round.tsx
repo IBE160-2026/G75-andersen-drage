@@ -9,6 +9,7 @@ import { displayOrder, roundFlashcards, roundPosition, roundQuizQuestions } from
 import { notePath, resultPath } from "../../core/routes";
 import { format, t } from "../../i18n/messages";
 import {
+  readRound,
   recordFlashcardMark,
   recordQuizAnswer,
   type ConceptProgressRecord,
@@ -44,6 +45,9 @@ const ITEM_HEADING_ID = "round-item-heading";
  * Round (no Quiz Questions), the screen goes back to Notatoversikt; after the answer that completes it,
  * the control reads `quiz.result` and opens Resultat (Story 2.4). Story 3.2: every stored row is also
  * merged into the NoteSession (`updateProgress`), so the Readiness Score recomputes on the next render.
+ * Story 3.5 (F2b): when a mark or an answer fails, the Round is read again. If it is no longer `active`
+ * (abandoned or completed in another tab), the screen replaces to Notatoversikt with no new text, which
+ * then shows the true state; while it is still `active` (or the read fails), `err.generation` and retry.
  */
 export function RoundScreen({
   note,
@@ -109,6 +113,21 @@ export function RoundScreen({
     updateProgress(row);
   }
 
+  /** F2b: true when the stored Round is no longer `active`; the screen then leaves for Notatoversikt. */
+  async function leftElsewhere(): Promise<boolean> {
+    let active = true;
+    try {
+      const current = await readRound(round.roundId);
+      active = !current.ok || current.value.status === "active";
+    } catch {
+      // An unreadable Round counts as still active: err.generation and retry.
+    }
+    if (active) return false;
+    // Replace: this Round's URL must not stay in the history. Stays pending while the screen leaves.
+    router.replace(notePath(note.noteHash));
+    return true;
+  }
+
   async function mark(knew: boolean) {
     if (!card || pendingRef.current) return;
     pendingRef.current = true;
@@ -129,6 +148,7 @@ export function RoundScreen({
       router.replace(notePath(note.noteHash));
       return;
     }
+    if (!saved.ok && (await leftElsewhere())) return;
     pendingRef.current = false;
     setPending(false);
     if (!saved.ok) {
@@ -153,6 +173,7 @@ export function RoundScreen({
       state: updateMastery(state, correct ? "correct" : "wrong"),
       answeredAt: new Date().toISOString(),
     });
+    if (!saved.ok && (await leftElsewhere())) return;
     pendingRef.current = false;
     setPending(false);
     if (!saved.ok) {
