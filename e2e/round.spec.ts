@@ -4,6 +4,7 @@
 // Story 2.4: Resultat with score and sources (FR-12, FR-14, AD-3, AD-21, NFR-6, UX-DR11, UX-DR17, UX-DR19).
 // Story 2.5: the next Round from Resultat ('Ny runde') targets the weak spots (FR-18, AD-11, AD-21, UX-DR15).
 // Story 3.1: the answer that completes a Round sets the Note's lastPractisedAt; 'Dine notater' lists it first (FR-25).
+// Since epic-3 retro F7 (D-36) every answer sets it; the completing one is the last write.
 // Story 3.2: a mark raises the top bar's Readiness Score at once (FR-19).
 // Story 3.5: an interrupted Round shows the banner on Notatoversikt; F2a/F2b across tabs (FR-15, AD-11, AD-21, UX-DR20).
 // Story 3.3: a complete Round keeps its own copy of its Quiz Questions; Resultat survives a same-key replace (F1).

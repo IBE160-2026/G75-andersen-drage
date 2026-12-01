@@ -409,9 +409,10 @@ type AnswerWrite = {
 /**
  * The shared answer transaction (AD-21 › Answering): appends `answer` to the Round's `answers` and puts
  * the concept's `conceptProgress` row with `state` (its other fields kept; a missing or invalid row is
- * created), in one `readwrite` transaction. When the answer is the Round's last Item, the Round becomes
- * `complete` with `completedAt` = `answeredAt` in the same transaction, and the Note's `lastPractisedAt`
- * becomes `answeredAt` (Story 3.1; a missing or invalid Note record is skipped, never failing the answer). Not ok, with nothing written,
+ * created), and the Note's `lastPractisedAt` = `answeredAt`, in one `readwrite` transaction (epic-3 retro F7,
+ * D-36: every stored answer counts as practice, so an interrupted Round does too; Story 3.1 wrote it only on
+ * the completing answer; a missing or invalid Note record is skipped, never failing the answer). When the
+ * answer is the Round's last Item, the Round also becomes `complete` with `completedAt` = `answeredAt`. Not ok, with nothing written,
  * unless the Round is valid and `active`, `itemId` is its next unanswered Item and an Item of `kind` of
  * `keyConceptId`, an included concept, and `valid` holds. A repeat of the last answered Item (a double
  * press, also on the answer that just completed the Round) writes nothing and resolves to the stored
@@ -461,10 +462,10 @@ function recordAnswer(write: AnswerWrite): Promise<StorageResult<MarkResult>> {
         answers,
         ...(finished ? { status: "complete" as const, completedAt: write.answeredAt } : {}),
       };
-      const note = finished ? parseRecord("notes", await noteStore.get(round.noteHash)) : null;
+      const note = parseRecord("notes", await noteStore.get(round.noteHash));
       writes.push(progressStore.put(progress));
       writes.push(roundStore.put(updated));
-      if (note?.success) writes.push(noteStore.put({ ...note.data, lastPractisedAt: write.answeredAt }));
+      if (note.success) writes.push(noteStore.put({ ...note.data, lastPractisedAt: write.answeredAt }));
       await Promise.all([...writes, done]);
       return { ok: true, value: { round: updated, progress } };
     } catch (error) {
