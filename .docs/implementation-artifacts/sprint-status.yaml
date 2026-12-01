@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-22-2026 13:13
-last_updated: '12-01-2026 18:59'
+last_updated: '12-01-2026 19:45'
 project: G75-andersen-drage
 project_key: NOKEY
 tracking_system: file-system
@@ -241,7 +241,7 @@ action_items:
       sweep into own modules) and serialize overlapping readwrite transactions in
       memoryDb.ts or correct its header"
     owner: "Tor (dev loop)"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-30.md"
   - id: "epic-3-retro-item-21-move-copied-e2e-helpers-axeblocking-over"
     epic: 3
