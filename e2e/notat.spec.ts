@@ -15,6 +15,7 @@ import {
   type SeedPassage,
   type SeedStudySet,
 } from "./seed";
+import { features } from "../web/features";
 
 const MODEL = "anthropic/claude-haiku-5.5";
 const PROMPT_VERSION = "2";
@@ -215,6 +216,11 @@ test("desktop Tab order: from the h1 the study panel comes first, then the sourc
   // D-25: 'Start runde' first, then each Summary Point's "Kilde: Pn" button (Story 1.12) in reading order.
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: MSG.start })).toBeFocused();
+  // Story 4.6: with panicMode, 'Eksamen om en time' comes right after 'Start runde'.
+  if (features.panicMode) {
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Eksamen om en time", exact: true })).toBeFocused();
+  }
   for (let i = 1; i <= 5; i++) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: `Kilde: P${i}` })).toBeFocused();
