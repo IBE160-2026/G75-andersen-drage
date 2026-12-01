@@ -8,6 +8,7 @@ import {
   mainButton,
   overflow,
   playRoundToResult,
+  emptyStudySet,
   putRaw,
   readStore,
   seedConsent,
@@ -101,15 +102,16 @@ const note = (noteHash: string, title: string): SeedNote => ({
   lastPractisedAt: null,
 });
 
-test("an unreadable Note (unknown schemaVersion) is reset on Start with storage.reset; the other Note stays", async ({ page }) => {
+test("an unreadable Note (unknown older schemaVersion) is reset on Start with storage.reset; the other Note stays", async ({ page }) => {
   await seedConsent(page, "accepted");
   await page.goto("/innstillinger");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const good = note("a".repeat(64), "Godt notat");
   const bad = note("b".repeat(64), "Ødelagt notat");
-  await seedNoteRecords(page, good, null);
-  await seedNoteRecords(page, bad, null);
-  await putRaw(page, "notes", { ...bad, schemaVersion: 99 });
+  await seedNoteRecords(page, good, emptyStudySet(good.currentCacheKey));
+  await seedNoteRecords(page, bad, emptyStudySet(bad.currentCacheKey));
+  // Epic-3 retro item 17 (D-35): a newer version (2 and up) is skipped, not reset; 0 has no migration step.
+  await putRaw(page, "notes", { ...bad, schemaVersion: 0 });
 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: MSG.notes })).toBeFocused();

@@ -36,6 +36,14 @@ export type SeedNote = {
 };
 export type SeedStudySet = Record<string, unknown> & { cacheKey: string };
 
+/**
+ * Epic-3 retro item 17: a valid Study Set with no concepts at `cacheKey`. A stored Note needs its current
+ * set (a missing one resets the Note); with no concepts its row meta is the label alone, as without a set.
+ */
+export function emptyStudySet(cacheKey: string): SeedStudySet {
+  return { cacheKey, model: "m", promptVersion: "2", language: "nb", summaryPoints: [], concepts: [] };
+}
+
 /** Story 2.1: one `conceptProgress` row (missing row = new). */
 export type SeedConceptProgress = {
   keyConceptId: string;

@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import {
   axeBlocking,
+  emptyStudySet,
   mainButton,
   overflow,
   quote,
@@ -1105,11 +1106,16 @@ test.describe("Story 2.4", () => {
       progress: [{ keyConceptId: "k-forste", state: "shaky", lastShownAt: "2026-11-20T08:00:00.000Z", lastUsedQuizQuestionId: null }],
     });
     await expect(masteryChips(page)).toHaveText(["ny", "usikker", "ny", "ny"]);
-    // From the next load on, reading conceptProgress by its noteHash index throws.
+    // From the next load on, the progress read (`readConceptProgress`: a transaction on conceptProgress alone)
+    // throws. Epic-3 retro item 17: the reset check reads all four stores first and must still succeed, since
+    // a failed reset read shows note.missing.
     await page.addInitScript(() => {
       const getAll = IDBIndex.prototype.getAll;
       IDBIndex.prototype.getAll = function (this: IDBIndex, ...args: Parameters<IDBIndex["getAll"]>) {
-        if (this.objectStore.name === "conceptProgress") throw new DOMException("e2e", "DataError");
+        const store = this.objectStore;
+        if (store.name === "conceptProgress" && store.transaction.objectStoreNames.length === 1) {
+          throw new DOMException("e2e", "DataError");
+        }
         return getAll.apply(this, args);
       };
     });
@@ -1241,7 +1247,8 @@ test.describe("Story 3.1", () => {
     day.setDate(day.getDate() - 1);
     const yesterday = day.toISOString();
     const { note } = records(otherKey);
-    await seedNoteRecords(page, { ...note, title: "Arkitektur", lastPractisedAt: yesterday }, null);
+    // Item 17: a Note needs its current Study Set; an empty one gives no score.
+    await seedNoteRecords(page, { ...note, title: "Arkitektur", lastPractisedAt: yesterday }, emptyStudySet(note.currentCacheKey));
     await playToResultOneWrong(page);
 
     const [round] = await readStore(page, "rounds");
@@ -1254,7 +1261,7 @@ test.describe("Story 3.1", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Dine notater", exact: true })).toBeFocused();
     const rows = page.locator("main ul").first().getByRole("listitem");
     await expect(rows.getByRole("link")).toHaveText([TITLE, "Arkitektur"]);
-    // Story 3.2: the practised Note's meta also carries its score and gap note; the other has no Study Set.
+    // Story 3.2: the practised Note's meta also carries its score and gap note; the other's set has no concepts.
     await expect(rows.locator("p")).toHaveText([
       // playToResult: every Item right except Funksjonell's card and question → 3 of 4 known.
       "Sist øvd i dag · Klar for eksamen 75 % · 1 begrep uten verifiserte elementer",

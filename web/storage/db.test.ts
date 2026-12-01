@@ -4,6 +4,7 @@
 // Story 3.5: readInterruptedRound and startRound's cache key check (F2a).
 // Story 3.3: reopenStoredNote, saveGeneratedNote un-archives, and the Round's own Quiz Question copy.
 // Story 3.7: migration on read, the per-Note reset, the memory fallback (no IndexedDB, quota) and last write wins.
+// Epic-3 retro item 17: one reset rule for every path (newer records skipped, missing current set reset).
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -661,7 +662,7 @@ describe("saveGeneratedNote on a stored Note (AD-21)", () => {
     expect(progress.ok && progress.value).toEqual([progressRow(HASH, "k-a")]);
   });
 
-  it("prune: an invalid row for a vanished concept is deleted; an invalid row for a kept concept is left as is", async () => {
+  it("prune: an invalid row for a vanished concept is deleted; item 17: an invalid row for a kept concept is deleted too", async () => {
     await seed();
     const badKept = { schemaVersion: 1, noteHash: HASH, keyConceptId: "k-a", state: "great" };
     const badGone = { schemaVersion: 1, noteHash: HASH, keyConceptId: "k-x", state: "great" };
@@ -671,7 +672,7 @@ describe("saveGeneratedNote on a stored Note (AD-21)", () => {
     db.close();
     expect((await saveGeneratedNote(NEW_FILE, setWith(KEY_B, ["k-a", "k-b"]))).ok).toBe(true);
     const after = await openDb();
-    expect(await after.get("conceptProgress", [HASH, "k-a"])).toEqual(badKept);
+    expect(await after.get("conceptProgress", [HASH, "k-a"])).toBeUndefined();
     expect(await after.get("conceptProgress", [HASH, "k-x"])).toBeUndefined();
     after.close();
   });
@@ -727,7 +728,7 @@ describe("saveGeneratedNote on a stored Note (AD-21)", () => {
     expect((await readRound("live-old")).ok).toBe(false);
     // Nothing left for the next sweep to reset.
     const listed = await listNotes();
-    expect(listed.ok && listed.value.reset).toBe(0);
+    expect(listed.ok && listed.value.reset).toEqual([]);
   });
 
   it("write fails: the transaction aborts; Note, set, rows and Rounds unchanged", async () => {
@@ -739,7 +740,7 @@ describe("saveGeneratedNote on a stored Note (AD-21)", () => {
     expect(await snapshot()).toEqual(before);
   });
 
-  it("an invalid Round row of the Note is left as is", async () => {
+  it("item 17: an invalid Round row of the Note is deleted in the save", async () => {
     await seed();
     const bad = { ...roundRow("live-bad", HASH, KEY_A), startedAt: "i går" };
     const db = await openDb();
@@ -747,7 +748,7 @@ describe("saveGeneratedNote on a stored Note (AD-21)", () => {
     db.close();
     expect((await saveGeneratedNote(NEW_FILE, setWith(KEY_B, ["k-a", "k-b"]))).ok).toBe(true);
     const after = await openDb();
-    expect(await after.get("rounds", "live-bad")).toEqual(bad);
+    expect(await after.get("rounds", "live-bad")).toBeUndefined();
     after.close();
     const live = await readRound("live-old");
     expect(live.ok && live.value.status).toBe("abandoned");
@@ -829,7 +830,7 @@ describe("reopenStoredNote (Story 3.3)", () => {
 
   it("archived hit: stored with archived false, everything else kept, listed again", async () => {
     await store({ archived: true, importanceLevel: 3, lastPractisedAt: T1, later: "x" }, {});
-    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: 0 } });
+    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: [] } });
     expect(await reopenStoredNote(HASH, KEY)).toEqual({ ok: true, value: true });
     expect(await rawNote(HASH)).toEqual({ ...NOTE, schemaVersion: 1, archived: false, importanceLevel: 3, lastPractisedAt: T1, later: "x" });
     const list = await listNotes();
@@ -1258,7 +1259,7 @@ describe("listNotes (Story 3.1)", () => {
   const demo = { ...NOTE, noteHash: DEMO_HASH, currentCacheKey: `${DEMO_HASH}:2:m` };
 
   it("an empty store: ok, no Notes", async () => {
-    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: 0 } });
+    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: [] } });
   });
 
   it("lists every valid non-archived Note, live and demo: alike; archived rows are left out, invalid ones reset", async () => {
@@ -1267,11 +1268,13 @@ describe("listNotes (Story 3.1)", () => {
     await db.put("notes", { ...demo, schemaVersion: 1 });
     await db.put("notes", { ...other, schemaVersion: 1, archived: true });
     await db.put("notes", { ...other, noteHash: "c".repeat(64), schemaVersion: 1, importanceLevel: "high" } as never);
+    // Item 17: a listed Note needs its current Study Set (a missing one resets the Note).
+    for (const n of [NOTE, demo, other]) await db.put("studySets", { ...SET, cacheKey: n.currentCacheKey, noteHash: n.noteHash, schemaVersion: 1 });
     db.close();
     const listed = await listNotes();
     expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash).sort()).toEqual([HASH, DEMO_HASH].sort());
     expect(listed.ok && listed.value.entries.find((e) => e.note.noteHash === HASH)?.note).toEqual({ ...NOTE, schemaVersion: 1 });
-    expect(listed.ok && listed.value.reset).toBe(1);
+    expect(listed.ok && listed.value.reset).toEqual(["c".repeat(64)]);
   });
 
   it("Story 3.2: each entry carries its Study Set's {id, covered} and its progress rows", async () => {
@@ -1289,7 +1292,7 @@ describe("listNotes (Story 3.1)", () => {
     expect(await listNotes()).toEqual({
       ok: true,
       value: {
-        reset: 0,
+        reset: [],
         entries: [
           {
             note: { ...NOTE, schemaVersion: 1 },
@@ -1304,27 +1307,29 @@ describe("listNotes (Story 3.1)", () => {
     });
   });
 
-  it("Story 3.2: a missing Study Set gives concepts: null; no rows give []. Story 3.7: an invalid one resets its Note", async () => {
+  it("Story 3.2: no rows give []. Story 3.7: an invalid Study Set resets its Note; item 17: a missing one too", async () => {
     const db = await openDb();
     await db.put("notes", { ...NOTE, schemaVersion: 1 });
     await db.put("notes", { ...demo, schemaVersion: 1 });
+    await db.put("notes", { ...other, schemaVersion: 1 });
+    await db.put("studySets", { ...SET, cacheKey: other.currentCacheKey, schemaVersion: 1, noteHash: other.noteHash });
     await db.put("studySets", { ...SET, cacheKey: demo.currentCacheKey, schemaVersion: 1, noteHash: DEMO_HASH, concepts: "x" } as never);
     db.close();
     const listed = await listNotes();
-    expect(listed.ok && listed.value.entries.map((e) => [e.note.noteHash, e.concepts, e.progress])).toEqual([[HASH, null, []]]);
-    expect(listed.ok && listed.value.reset).toBe(1);
+    expect(listed.ok && listed.value.entries.map((e) => [e.note.noteHash, e.progress])).toEqual([[other.noteHash, []]]);
+    expect(listed.ok && [...listed.value.reset].sort()).toEqual([HASH, DEMO_HASH].sort());
   });
 
   it("only an archived Note stored: an empty list", async () => {
     const db = await openDb();
     await db.put("notes", { ...NOTE, schemaVersion: 1, archived: true });
     db.close();
-    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: 0 } });
+    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: [] } });
   });
 
   it("without IndexedDB (Story 3.7): memory fallback, no throw", async () => {
     globalThis.indexedDB = undefined as unknown as IDBFactory;
-    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: 0 } });
+    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: [] } });
     expect(isStorageUnavailable()).toBe(true);
   });
 });
@@ -1491,23 +1496,24 @@ describe("robust storage (Story 3.7)", () => {
     }
   });
 
-  it("listNotes: a Note with an unknown schemaVersion is reset with all its records; the other Note stays", async () => {
+  it("listNotes: a Note with an unknown older schemaVersion (no migration step) is reset with all its records; the other Note stays", async () => {
     await seedTwo();
-    await putRaw("notes", { ...NOTE, schemaVersion: 99 });
+    // Item 17 (D-35): a newer version is skipped, not reset; an older one without a step still resets.
+    await putRaw("notes", { ...NOTE, schemaVersion: 0 });
     const listed = await listNotes();
-    expect(listed.ok && listed.value.reset).toBe(1);
+    expect(listed.ok && listed.value.reset).toEqual([HASH]);
     expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash)).toEqual([OTHER]);
     expect(await storeCounts()).toEqual({ notes: 1, studySets: 1, conceptProgress: 0, rounds: 0 });
     // Swept once: the next read finds nothing to reset.
     const again = await listNotes();
-    expect(again.ok && again.value.reset).toBe(0);
+    expect(again.ok && again.value.reset).toEqual([]);
   });
 
   it("listNotes: one invalid child row (a Round) resets the whole Note", async () => {
     await seedTwo();
     await putRaw("rounds", { schemaVersion: 1, roundId: "r-bad", noteHash: HASH, status: "weird" });
     const listed = await listNotes();
-    expect(listed.ok && listed.value.reset).toBe(1);
+    expect(listed.ok && listed.value.reset).toEqual([HASH]);
     expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash)).toEqual([OTHER]);
     expect(await storeCounts()).toEqual({ notes: 1, studySets: 1, conceptProgress: 0, rounds: 0 });
   });
@@ -1516,7 +1522,7 @@ describe("robust storage (Story 3.7)", () => {
     await seedTwo();
     await putRaw("conceptProgress", { schemaVersion: 1, noteHash: "z".repeat(64), keyConceptId: "k", state: "great" });
     const listed = await listNotes();
-    expect(listed.ok && listed.value.reset).toBe(0);
+    expect(listed.ok && listed.value.reset).toEqual([]);
     expect(listed.ok && listed.value.entries).toHaveLength(2);
     expect((await storeCounts()).conceptProgress).toBe(1);
   });
@@ -1524,20 +1530,20 @@ describe("robust storage (Story 3.7)", () => {
   it("the current Study Set is invalid and carries a wrong noteHash: found by its key, the Note is still reset", async () => {
     await seedTwo();
     await putRaw("studySets", { ...SET, noteHash: "elsewhere", schemaVersion: 1, concepts: "x" });
-    expect(await resetNoteIfInvalid(HASH)).toEqual({ ok: true, value: true });
+    expect(await resetNoteIfInvalid(HASH)).toEqual({ ok: true, value: "reset" });
     await seedTwo();
     await putRaw("studySets", { ...SET, noteHash: "elsewhere", schemaVersion: 1, concepts: "x" });
     const listed = await listNotes();
     expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash)).toEqual([OTHER]);
-    expect(listed.ok && listed.value.reset).toBe(1);
+    expect(listed.ok && listed.value.reset).toEqual([HASH]);
   });
 
-  it("resetNoteIfInvalid: invalid record → reset (true); valid or missing → false, nothing written", async () => {
+  it("resetNoteIfInvalid: invalid record → reset; valid or missing → kept, nothing written", async () => {
     await seedTwo();
-    expect(await resetNoteIfInvalid(HASH)).toEqual({ ok: true, value: false });
-    expect(await resetNoteIfInvalid("x".repeat(64))).toEqual({ ok: true, value: false });
+    expect(await resetNoteIfInvalid(HASH)).toEqual({ ok: true, value: "kept" });
+    expect(await resetNoteIfInvalid("x".repeat(64))).toEqual({ ok: true, value: "kept" });
     await putRaw("studySets", { ...SET, noteHash: HASH, schemaVersion: 1, concepts: "x" });
-    expect(await resetNoteIfInvalid(HASH)).toEqual({ ok: true, value: true });
+    expect(await resetNoteIfInvalid(HASH)).toEqual({ ok: true, value: "reset" });
     expect(await readNote(HASH)).toEqual({ ok: false, code: "err.generation" });
     expect(await storeCounts()).toEqual({ notes: 1, studySets: 1, conceptProgress: 0, rounds: 0 });
   });
@@ -1551,6 +1557,201 @@ describe("robust storage (Story 3.7)", () => {
     off();
     expect(calls).toBe(1);
     expect(isStorageUnavailable()).toBe(true);
+  });
+
+  // ---- Epic-3 retro item 17: one reset rule (D-35). One test per spec matrix row. ----
+
+  async function rawAll() {
+    const db = await openDb();
+    try {
+      return Object.fromEntries(await Promise.all(STORES.map(async (name) => [name, await db.getAll(name)])));
+    } finally {
+      db.close();
+    }
+  }
+
+  const progressOf = (keyConceptId: string, state = "known") => ({
+    schemaVersion: 1,
+    noteHash: HASH,
+    keyConceptId,
+    state,
+    lastShownAt: null,
+    lastUsedQuizQuestionId: null,
+  });
+
+  function roundOf(roundId: string, status = "active", schemaVersion = 1) {
+    return {
+      schemaVersion,
+      roundId,
+      noteHash: HASH,
+      cacheKey: SET.cacheKey,
+      number: 1,
+      review: false,
+      conceptIds: ["k-scrum"],
+      itemIds: ["k-scrum.fc1"],
+      optionOrder: {},
+      answers: [],
+      status,
+      startedAt: T1,
+      completedAt: null,
+    };
+  }
+
+  it("item 17, save over invalid child: invalid Round, progress and set rows are dropped in the save; the next listNotes resets nothing", async () => {
+    await seedTwo();
+    await putRaw("rounds", { ...roundOf("r-bad"), startedAt: "i går" });
+    await putRaw("conceptProgress", progressOf("k-scrum", "great"));
+    await putRaw("studySets", { ...SET, cacheKey: `${HASH}:1:old`, noteHash: HASH, schemaVersion: 1, concepts: "x" });
+    expect(await saveGeneratedNote(NOTE, SET)).toEqual({ ok: true, value: undefined });
+    const after = await rawAll();
+    expect(after.rounds).toEqual([]);
+    expect(after.conceptProgress).toEqual([]);
+    expect(after.studySets.map((r: { cacheKey: string }) => r.cacheKey).sort()).toEqual([SET.cacheKey, otherSet.cacheKey].sort());
+    const listed = await listNotes();
+    expect(listed.ok && listed.value.reset).toEqual([]);
+    expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash).sort()).toEqual([HASH, OTHER].sort());
+  });
+
+  it("item 17, save over newer Note: any record of the Note at schemaVersion 2 → not ok, nothing written", async () => {
+    const newer: [(typeof STORES)[number], Record<string, unknown>][] = [
+      ["notes", { ...NOTE, schemaVersion: 2 }],
+      ["studySets", { ...SET, noteHash: HASH, schemaVersion: 2 }],
+      // The current set found only by `currentCacheKey` (not by the noteHash index).
+      ["studySets", { ...SET, noteHash: "elsewhere", schemaVersion: 2 }],
+      ["conceptProgress", { ...progressOf("k-scrum"), schemaVersion: 2 }],
+      ["rounds", roundOf("r-new", "active", 2)],
+    ];
+    for (const [store, row] of newer) {
+      globalThis.indexedDB = new IDBFactory();
+      await seedTwo();
+      await putRaw(store, row);
+      const before = await rawAll();
+      expect(await saveGeneratedNote(NOTE, { ...SET, language: "en" }), store).toEqual({ ok: false, code: "err.generation" });
+      expect(await rawAll(), store).toEqual(before);
+    }
+    // A newer row of a Note with no Note record blocks the save too.
+    globalThis.indexedDB = new IDBFactory();
+    await putRaw("rounds", roundOf("r-new", "active", 2));
+    expect(await saveGeneratedNote(NOTE, SET)).toEqual({ ok: false, code: "err.generation" });
+    expect(await counts()).toEqual({ notes: 0, studySets: 0 });
+  });
+
+  it("item 17, startRound siblings: only valid and migrated Rounds count and are abandoned (migrated shape); an invalid row is untouched", async () => {
+    MIGRATIONS.rounds = {
+      0: (record) => {
+        const { legacy, ...rest } = record;
+        void legacy;
+        return rest;
+      },
+    };
+    try {
+      const composition = await compose("r-new", T2, HASH);
+      const base = { ...roundOf("x"), noteHash: HASH, cacheKey: composition.round.cacheKey };
+      const invalid = { ...base, roundId: "r-bad", status: "weird" };
+      await putRaw("rounds", { ...base, roundId: "r-valid" });
+      await putRaw("rounds", invalid);
+      await putRaw("rounds", { ...base, roundId: "r-old", schemaVersion: 0, legacy: true });
+      const started = await startRound(composition);
+      expect(started.ok && started.value.number).toBe(3);
+      const db = await openDb();
+      expect(await db.get("rounds", "r-valid")).toEqual({ ...base, roundId: "r-valid", status: "abandoned" });
+      expect(await db.get("rounds", "r-old")).toEqual({ ...base, roundId: "r-old", status: "abandoned", schemaVersion: 1 });
+      expect(await db.get("rounds", "r-bad")).toEqual(invalid);
+      db.close();
+    } finally {
+      delete MIGRATIONS.rounds;
+    }
+  });
+
+  it("item 17, Notatoversikt with an invalid child: a valid Note and set with one invalid progress row is reset there too", async () => {
+    await seedTwo();
+    await putRaw("conceptProgress", progressOf("k-scrum", "great"));
+    expect(await resetNoteIfInvalid(HASH)).toEqual({ ok: true, value: "reset" });
+    expect(await storeCounts()).toEqual({ notes: 1, studySets: 1, conceptProgress: 0, rounds: 0 });
+    expect(await resetNoteIfInvalid(OTHER)).toEqual({ ok: true, value: "kept" });
+  });
+
+  it("item 17, missing current set: the Note is reset by the Start sweep and by Notatoversikt", async () => {
+    await seedTwo();
+    const db = await openDb();
+    await db.delete("studySets", SET.cacheKey);
+    db.close();
+    expect(await resetNoteIfInvalid(HASH)).toEqual({ ok: true, value: "reset" });
+    expect(await readNote(HASH)).toEqual({ ok: false, code: "err.generation" });
+
+    globalThis.indexedDB = new IDBFactory();
+    await seedTwo();
+    const again = await openDb();
+    await again.delete("studySets", SET.cacheKey);
+    again.close();
+    const listed = await listNotes();
+    expect(listed.ok && listed.value.reset).toEqual([HASH]);
+    expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash)).toEqual([OTHER]);
+    expect(await storeCounts()).toEqual({ notes: 1, studySets: 1, conceptProgress: 0, rounds: 0 });
+  });
+
+  it("item 17, newer record: a Note whose Note, current set or child row is newer is not listed and not reset", async () => {
+    const newer: [(typeof STORES)[number], Record<string, unknown>][] = [
+      ["notes", { ...NOTE, schemaVersion: 2 }],
+      ["studySets", { ...SET, noteHash: "elsewhere", schemaVersion: 2 }],
+      ["conceptProgress", { ...progressOf("k-scrum"), schemaVersion: 2 }],
+      // Skip wins over reset: an invalid row next to a newer one changes nothing.
+      ["rounds", roundOf("r-new", "active", 2)],
+    ];
+    for (const [store, row] of newer) {
+      globalThis.indexedDB = new IDBFactory();
+      await seedTwo();
+      await putRaw(store, row);
+      await putRaw("rounds", { ...roundOf("r-bad"), status: "weird" });
+      const before = await rawAll();
+      const listed = await listNotes();
+      expect(listed.ok && listed.value.reset, store).toEqual([]);
+      expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash), store).toEqual([OTHER]);
+      expect(await resetNoteIfInvalid(HASH), store).toEqual({ ok: true, value: "skipped" });
+      expect(await rawAll(), store).toEqual(before);
+    }
+  });
+
+  it("item 17, reset count: one live, one demo and one archived live Note swept → the two non-archived hashes", async () => {
+    const ARCHIVED = "d".repeat(64);
+    await putRaw("notes", { ...NOTE, schemaVersion: 1, importanceLevel: "high" });
+    await putRaw("notes", { ...NOTE, noteHash: DEMO_HASH, currentCacheKey: `${DEMO_HASH}:2:m`, schemaVersion: 1 });
+    await putRaw("notes", { ...NOTE, noteHash: ARCHIVED, currentCacheKey: `${ARCHIVED}:2:m`, archived: true, schemaVersion: 1 });
+    const listed = await listNotes();
+    expect(listed.ok && [...listed.value.reset].sort()).toEqual([HASH, DEMO_HASH].sort());
+    expect(await storeCounts()).toEqual({ notes: 0, studySets: 0, conceptProgress: 0, rounds: 0 });
+  });
+
+  it("item 17, listNotes delete fails (not quota): the Notes are left out and reset is empty", async () => {
+    await seedTwo();
+    await putRaw("rounds", { ...roundOf("r-bad"), status: "weird" });
+    const spy = vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(() => {
+      throw new DOMException("broken", "UnknownError");
+    });
+    try {
+      const listed = await listNotes();
+      expect(listed).toEqual({ ok: true, value: { entries: [expect.objectContaining({ note: { ...otherNote, schemaVersion: 1 } })], reset: [] } });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(isStorageUnavailable()).toBe(false);
+    expect(await storeCounts()).toEqual({ notes: 2, studySets: 2, conceptProgress: 1, rounds: 1 });
+  });
+
+  it("item 17, listNotes delete fails with a quota error: falls back to memory, where the sweep succeeds", async () => {
+    await seedTwo();
+    await putRaw("rounds", { ...roundOf("r-bad"), status: "weird" });
+    const spy = vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      const listed = await listNotes();
+      expect(listed.ok && listed.value.reset).toEqual([HASH]);
+      expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash)).toEqual([OTHER]);
+      expect(isStorageUnavailable()).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   describe("quota", () => {

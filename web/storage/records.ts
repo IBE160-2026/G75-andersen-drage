@@ -181,3 +181,14 @@ export async function abortQuietly(tx: { abort(): void; done: Promise<void> }, p
 
 /** The stores whose rows carry a Note's `noteHash` besides `notes` itself. */
 export const CHILD_STORES = ["studySets", "conceptProgress", "rounds"] as const;
+
+/**
+ * Epic-3 retro item 17 (D-35): a record written by newer code: an object whose `schemaVersion` is an integer
+ * above `RECORD_SCHEMA_VERSION`. Such a Note is skipped (left alone), never reset, so older code never
+ * deletes newer data.
+ */
+export function isNewerRecord(row: unknown): boolean {
+  if (typeof row !== "object" || row === null || Array.isArray(row)) return false;
+  const version = (row as { schemaVersion?: unknown }).schemaVersion;
+  return typeof version === "number" && Number.isInteger(version) && version > RECORD_SCHEMA_VERSION;
+}

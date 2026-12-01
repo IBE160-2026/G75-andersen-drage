@@ -13,7 +13,7 @@ import { Generating } from "../components/Generating/Generating";
 import { NoteRow } from "../components/NoteRow/NoteRow";
 import { PasteField } from "../components/PasteField/PasteField";
 import { Screen, ScreenHeading } from "../components/Screen/Screen";
-import { lookupKey } from "../core/ids";
+import { isDemoKey, lookupKey } from "../core/ids";
 import { notesForMode, sortNotes } from "../core/notesList";
 import { readiness } from "../core/readiness";
 import { notePath } from "../core/routes";
@@ -64,7 +64,8 @@ const number = new Intl.NumberFormat("nb-NO");
 // thread (`extractPastedText`), then the same lookup → gate → Genererer path (`supply`). Errors show, and
 // take focus, under the input that was used; a rejected paste keeps its text. While busy, both inputs are
 // aria-disabled and a second file or submit is ignored.
-// Story 3.7 (FR-21): Notes the list read had to reset show `storage.reset`, and the first Start after the
+// Story 3.7 (FR-21): Notes of the current mode the list read had to reset (epic-3 retro item 17: a reset in
+// the other mode is not announced) show `storage.reset`, and the first Start after the
 // Consent decision shows `storage.warning` (then stored as shown; a decline in the dialog waits for the next Start). Both are plain text under the h1 (or under
 // `start.empty`): no live region, no Tab stop. The warning stays until Start unmounts.
 export default function StartPage() {
@@ -72,7 +73,8 @@ export default function StartPage() {
   const { waitForStatus, settings, status: appStatus, markStorageWarningShown } = useAppSettings();
   // null until the IndexedDB list read settles.
   const [stored, setStored] = useState<NoteListEntry[] | null>(null);
-  const [resetCount, setResetCount] = useState(0);
+  // Epic-3 retro item 17: the Note Hashes the list read reset; only the current mode's count (F1 e).
+  const [resetHashes, setResetHashes] = useState<string[]>([]);
   const [warning, setWarning] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -88,7 +90,7 @@ export default function StartPage() {
     void listNotes().then((result) => {
       if (!current) return;
       setStored(result.ok ? result.value.entries : []);
-      setResetCount(result.ok ? result.value.reset : 0);
+      setResetHashes(result.ok ? result.value.reset : []);
     });
     return () => {
       current = false;
@@ -235,6 +237,7 @@ export default function StartPage() {
 
   const notes = sortNotes(notesForMode(stored.map((e) => e.note), settings.demoMode === true));
   const entries = new Map(stored.map((e) => [e.note.noteHash, e]));
+  const resetCount = resetHashes.filter((hash) => isDemoKey(hash) === (settings.demoMode === true)).length;
   const now = new Date();
   const fieldError = (source: Source) => (error?.field && error.source === source ? errorIdFor(source) : undefined);
   const errorAt = (source: Source) =>

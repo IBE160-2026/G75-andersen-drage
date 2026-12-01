@@ -8,6 +8,7 @@ import {
   overflow,
   quote,
   readStore,
+  emptyStudySet,
   seedConsent,
   seedNoteRecords,
   type SeedConceptProgress,
@@ -348,10 +349,11 @@ test("demo Note, none covered: 'Prøv igjen' sends the bare Note Hash as mode de
   expect(NOTE_HASH).toMatch(/^[0-9a-f]{64}$/);
 });
 
-test("Study Set missing: Note stored without its Study Set shows note.missing", async ({ page }) => {
+test("Study Set missing: the Note is reset and shows storage.reset (epic-3 retro item 17; it was note.missing)", async ({ page }) => {
   await openOverview(page, null);
-  await expect(page.getByRole("heading", { level: 1, name: MSG.missing })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Lagrede data kunne ikke leses og er tilbakestilt." })).toBeFocused();
   await expect(page.getByRole("complementary")).toHaveCount(0);
+  expect(await readStore(page, "notes")).toEqual([]);
 });
 
 test("Study Set invalid: the Note is reset and shows storage.reset (Story 3.7; it was note.missing)", async ({ page }) => {
@@ -630,7 +632,7 @@ test.describe("'Dine notater' (Story 3.1)", () => {
   const EMPTY_H1 = "Dine notater: ingen ennå";
   const ADD_H2 = "Legg til et notat";
   const LONG_TITLE = "Oppsummering av hele pensum i databaser med normalisering, indekser, transaksjoner og B-trær";
-  /** A seeded Note without a Study Set (only the clicked row needs one). */
+  /** A seeded Note with an empty Study Set (item 17: a Note needs its set; no concepts = no score). */
   const other = (c: string, title: string, lastPractisedAt: string | null, extra: Partial<SeedNote> = {}): SeedNote => ({
     ...NOTE,
     noteHash: c.repeat(64),
@@ -651,13 +653,17 @@ test.describe("'Dine notater' (Story 3.1)", () => {
     const yesterday = new Date(now);
     yesterday.setDate(yesterday.getDate() - 1);
     await seedNoteRecords(page, { ...NOTE, lastPractisedAt: yesterday.toISOString() }, studySet());
-    await seedNoteRecords(page, other("b", "B-trær og indekser", now.toISOString()), null);
-    await seedNoteRecords(page, other("c", LONG_TITLE, null), null);
-    await seedNoteRecords(page, other("d", "Arkivert notat", now.toISOString(), { archived: true }), null);
-    await seedNoteRecords(page, other("e", "Demonotat", null, {
+    for (const seeded of [
+      other("b", "B-trær og indekser", now.toISOString()),
+      other("c", LONG_TITLE, null),
+      other("d", "Arkivert notat", now.toISOString(), { archived: true }),
+      other("e", "Demonotat", null, {
         noteHash: `demo:${"e".repeat(64)}`,
         currentCacheKey: `demo:${"e".repeat(64)}:${PROMPT_VERSION}:${MODEL}`,
-      }), null);
+      }),
+    ]) {
+      await seedNoteRecords(page, seeded, emptyStudySet(seeded.currentCacheKey));
+    }
     await page.getByRole("link", { name: BRAND }).click();
     await expect(listH1(page)).toBeFocused();
   }
@@ -672,7 +678,7 @@ test.describe("'Dine notater' (Story 3.1)", () => {
     await expect(page).toHaveTitle(`${LIST_H1} · ${BRAND}`);
     await expect(rows(page)).toHaveCount(3);
     await expect(rows(page).getByRole("link")).toHaveText(["B-trær og indekser", TITLE, LONG_TITLE]);
-    // Story 3.2: only NOTE has a Study Set, so only its meta carries the score and the gap note.
+    // Story 3.2: only NOTE's Study Set has concepts, so only its meta carries the score and the gap note.
     await expect(rows(page).locator("p")).toHaveText([
       "Sist øvd i dag",
       "Sist øvd i går · Klar for eksamen 0 % · 1 begrep uten verifiserte elementer",
