@@ -181,5 +181,5 @@
 - [x] 2026-12-01 [story-4-6-panikkmodus](937-2026-12-01-18-39-12-story-4-6-panikkmodus.md) — manuelle sjekker for Story 4.6 (Tab/fokus 1280 px, 320 px, avbrutt panikkrunde → 'Fortsett') må logges P/F før done (løst 2026-12-01: 1 P, 2 P, 3 P)
 - [x] 2026-12-01 [story-4-6-panikkmodus](937-2026-12-01-18-39-12-story-4-6-panikkmodus.md) — avgjør panic.start ved n = 1 («de 1 viktigste begrepene», review BH1); eventuelt ny Microcopy-nøkkel (løst 2026-12-01: ny nøkkel panic.startOne, d1cd122)
 - [ ] 2026-12-01 [story-4-6-panikkmodus](937-2026-12-01-18-39-12-story-4-6-panikkmodus.md) — EXPERIENCE.md (panic.button, panic.start, panic.startOne) og arkitektur (Round-felt panic) oppdateres etter D-2/D-34 (Story 5.3)
-- [ ] 2026-12-01 [retro3-tiltak-20](936-2026-12-01-19-25-42-retro3-tiltak-20-splitt-db.md) — sett epic-3-retro-item-20 til done i sprint-status.yaml etter merge
+- [x] 2026-12-01 [retro3-tiltak-20](936-2026-12-01-19-25-42-retro3-tiltak-20-splitt-db.md) — sett epic-3-retro-item-20 til done i sprint-status.yaml etter merge (løst 2026-12-01: PR #53 merget, CI grønn)
 - [ ] 2026-12-01 [retro3-tiltak-20](936-2026-12-01-19-25-42-retro3-tiltak-20-splitt-db.md) — item-17 (reset-konsistens) i egen spec oppå reset.ts (deferred-work.md)
