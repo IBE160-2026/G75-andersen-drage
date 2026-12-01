@@ -4,9 +4,8 @@
 // Story 3.4: paste text as a Note (FR-2) — the same pipeline, errors under the text area, cache reconnect.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { readStore, seedConsent } from "./seed";
+import { axeBlocking, overflow, quote, readStore, seedConsent } from "./seed";
 
 const MSG = {
   type: "Denne filtypen støttes ikke. Bruk .txt, .md, .docx eller .pdf.",
@@ -389,13 +388,8 @@ for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await upload(page, file("gammel.doc", utf8("x")));
     await expectRejected(page, MSG.type);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-    const results = await new AxeBuilder({ page }).analyze();
-    const blocking = results.violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-    expect(blocking).toEqual([]);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await axeBlocking(page)).toEqual([]);
   });
 }
 
@@ -419,7 +413,6 @@ test.describe("Story 3.4", () => {
   /** A StudySet whose Quotes open the Note's own long Passages, so each passes the Quote Check (as generate.spec.ts). */
   function studySetFor(passages: Passage[]) {
     const usable = passages.filter((p) => [...p.text].length >= 80).slice(0, 5);
-    const quote = (p: Passage) => p.text.slice(0, 60);
     return {
       concepts: usable.map((p, i) => ({
         name: `Begrep ${i + 1}`,
@@ -549,13 +542,8 @@ test.describe("Story 3.4", () => {
       await page.setViewportSize({ width, height: 800 });
       await paste(page, words(10));
       await expect(page.locator("#note-paste-error")).toBeFocused();
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
-      const results = await new AxeBuilder({ page }).analyze();
-      const blocking = results.violations
-        .filter((v) => v.impact === "serious" || v.impact === "critical")
-        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-      expect(blocking).toEqual([]);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      expect(await axeBlocking(page)).toEqual([]);
     });
   }
 });

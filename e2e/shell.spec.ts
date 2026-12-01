@@ -1,7 +1,6 @@
 // Story 1.2: Norwegian app shell (spec I/O & Edge-Case Matrix, NFR-6, NFR-7, NFR-9).
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { seedConsent } from "./seed";
+import { axeBlocking, overflow, seedConsent } from "./seed";
 
 const ROUTES = [
   { path: "/", h1: "Dine notater: ingen ennå", title: "Dine notater · Torsas læringsassistent" },
@@ -146,13 +145,8 @@ for (const width of [320, 640, 1280]) {
     test(`${route.path} at ${width} px: no horizontal scroll, axe has no serious/critical`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await open(page, route.path);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
-      const results = await new AxeBuilder({ page }).analyze();
-      const blocking = results.violations
-        .filter((v) => v.impact === "serious" || v.impact === "critical")
-        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-      expect(blocking).toEqual([]);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      expect(await axeBlocking(page)).toEqual([]);
     });
   }
 }
