@@ -144,13 +144,22 @@ describe("RoundScreen Panic Round start line (Story 4.6)", () => {
     expect(line()).toBeUndefined();
   });
 
-  it("a Panic Round shows panic.start with n = its concept count, in round.review's slot", () => {
+  it("a one-concept Panic Round shows the singular panic.startOne, in round.review's slot", () => {
     act(() => root.unmount());
     root = createRoot(container);
     act(() => root.render(<RoundScreen note={NOTE} studySet={SET} round={{ ...ROUND, panic: true }} progress={[ROW]} wide />));
-    expect(line()?.textContent).toBe(format("panic.start", { n: "1" }));
-    expect(line()?.textContent).toBe("Eksamen om en time: de 1 viktigste begrepene.");
+    expect(line()?.textContent).toBe(t("panic.startOne"));
+    expect(line()?.textContent).toBe("Eksamen om en time: det viktigste begrepet.");
     expect(container.textContent).not.toContain(t("round.review"));
+  });
+
+  it("a Panic Round with several concepts shows panic.start with n = its concept count", () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    const round = { ...ROUND, panic: true, conceptIds: [...ROUND.conceptIds, "k-x"] };
+    act(() => root.render(<RoundScreen note={NOTE} studySet={SET} round={round} progress={[ROW]} wide />));
+    expect(line()?.textContent).toBe(format("panic.start", { n: "2" }));
+    expect(line()?.textContent).toBe("Eksamen om en time: de 2 viktigste begrepene.");
   });
 
   it("a resumed Panic Round ('Fortsett', an answer stored) still shows it", () => {
@@ -159,7 +168,7 @@ describe("RoundScreen Panic Round start line (Story 4.6)", () => {
     root = createRoot(container);
     act(() => root.render(<RoundScreen note={NOTE} studySet={SET} round={resumed} progress={[ROW]} wide />));
     expect(container.querySelector("h2")?.textContent).toBe("Kort 2 av 2");
-    expect(line()?.textContent).toBe("Eksamen om en time: de 1 viktigste begrepene.");
+    expect(line()?.textContent).toBe(t("panic.startOne"));
   });
 });
 

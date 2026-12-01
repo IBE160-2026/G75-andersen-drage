@@ -288,7 +288,11 @@ export function RoundScreen({
       </div>
       {round.review ? <p className={styles.review}>{t("round.review")}</p> : null}
       {round.panic ? (
-        <p className={styles.panic}>{format("panic.start", { n: String(round.conceptIds.length) })}</p>
+        <p className={styles.panic}>
+          {round.conceptIds.length === 1
+            ? t("panic.startOne")
+            : format("panic.start", { n: String(round.conceptIds.length) })}
+        </p>
       ) : null}
       <StudyLayout
         key={itemId}

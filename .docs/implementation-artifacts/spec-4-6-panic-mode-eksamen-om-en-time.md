@@ -91,6 +91,7 @@ Searched `deferred-work.md`, open `issues.md` items and open sprint-status `acti
 - `NoteOverview.module.css` `.start` is now a wrapping row; non-button children (hint, error) take a full row.
 - `NoteOverview.test.tsx` mocks `features` as a mutable copy of the shipped flags, so other tests run with the shipped value.
 - `RoundRecordSchema` is not extended: `panic` passes through the loose object unvalidated (as the spec allows).
+- After review (Tor, 2026-12-01, BH1): new key `panic.startOne` ("Eksamen om en time: det viktigste begrepet.") for a one-concept Panic Round, same pattern as `readiness.gapOne`; recorded in D-34.
 - Verified: Docker suite green with the flag on (Vitest 875, pytest 221, Playwright 202 passed / 1 skipped) and off (Playwright 199 / 4 skipped).
 
 ## Spec Change Log
