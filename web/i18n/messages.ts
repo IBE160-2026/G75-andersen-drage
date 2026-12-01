@@ -115,6 +115,10 @@ export const messages = {
   "overview.start": "Start runde",
   "overview.start.hint": "Usikre begreper kommer først.",
   "err.noConcepts": "Fant ingen nøkkelbegreper med verifisert kilde, så runden kan ikke starte.",
+  // Panic Mode (Story 4.6, FR-20). panic.button is the secondary action beside 'Start runde', label from
+  // EXPERIENCE.md screen 4 (D-34); panic.start is the Round screen's start line, {n} = concept count (D-2).
+  "panic.button": "Eksamen om en time",
+  "panic.start": "Eksamen om en time: de {n} viktigste begrepene.",
   // Interrupted Round banner (Story 3.5, D-29): banner.interrupted approved in EXPERIENCE.md › Microcopy
   // 2026-11-25; banner.label names the region, banner.continue is its primary 'Fortsett'. 'Ny runde' is result.next.
   "banner.interrupted": "Du har en uferdig runde ({n} av {m} besvart).",

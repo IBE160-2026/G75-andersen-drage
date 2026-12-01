@@ -1,6 +1,7 @@
 // Story 2.1: composeRound (FR-18), one test per rule and per spec I/O matrix row.
+// Story 4.6: composePanicRound (FR-20), one test per spec I/O matrix row plus the shared Item rule.
 import { describe, expect, it } from "vitest";
-import { composeRound, nextQuizQuestionId, shuffledIndices, type ComposeRoundInput, type MasteryState } from "./round";
+import { composePanicRound, composeRound, nextQuizQuestionId, shuffledIndices, type ComposeRoundInput, type MasteryState } from "./round";
 import type { VerifiedKeyConcept } from "./types";
 
 const NOW = "2026-11-25T10:00:00.000Z";
@@ -229,5 +230,83 @@ describe("composeRound: the record", () => {
     const before = JSON.stringify(concepts);
     compose(concepts);
     expect(JSON.stringify(concepts)).toBe(before);
+  });
+});
+
+function panic(concepts: VerifiedKeyConcept[], rows: Record<string, Row> = {}) {
+  const result = composePanicRound(input(concepts, rows));
+  expect(result).not.toBeNull();
+  return result!;
+}
+
+describe("composePanicRound (Story 4.6)", () => {
+  it("≥ 10 eligible: the top 10 by rank, shaky → new → known; a shaky concept at rank 12 is left out", () => {
+    // Stored order is not rank order.
+    const concepts = Array.from({ length: 14 }, (_, i) => concept(14 - i, { rank: 14 - i }));
+    const rows: Record<string, Row> = {
+      "k-1": { state: "known", lastShownAt: at(1) },
+      "k-2": { state: "shaky", lastShownAt: at(1) },
+      "k-4": { state: "known", lastShownAt: at(2) },
+      "k-5": { state: "new", lastShownAt: at(3) },
+      "k-7": { state: "shaky", lastShownAt: at(1) },
+      "k-12": { state: "shaky", lastShownAt: at(1) },
+    };
+    const result = panic(concepts, rows);
+    expect(result.round.conceptIds).toEqual(["k-2", "k-7", "k-3", "k-5", "k-6", "k-8", "k-9", "k-10", "k-1", "k-4"]);
+    expect(result.round.conceptIds).not.toContain("k-12");
+    expect(result.round).toMatchObject({ review: false, panic: true });
+    // Every covered concept still gets a progress row, as in composeRound.
+    expect(result.eligibleConceptIds).toHaveLength(14);
+  });
+
+  it("< 10 eligible: all 6, ordered by state", () => {
+    const concepts = Array.from({ length: 6 }, (_, i) => concept(i + 1));
+    const rows: Record<string, Row> = { "k-1": { state: "known" }, "k-3": { state: "shaky" }, "k-6": { state: "shaky" } };
+    expect(panic(concepts, rows).round.conceptIds).toEqual(["k-3", "k-6", "k-2", "k-4", "k-5", "k-1"]);
+  });
+
+  it("all known: 10 by rank (not least recently shown), review false, panic true", () => {
+    const concepts = Array.from({ length: 12 }, (_, i) => concept(i + 1));
+    const rows: Record<string, Row> = {};
+    for (let i = 1; i <= 12; i++) rows[`k-${i}`] = { state: "known", lastShownAt: at(25 - i) };
+    const { round } = panic(concepts, rows);
+    expect(round.conceptIds).toEqual(["k-1", "k-2", "k-3", "k-4", "k-5", "k-6", "k-7", "k-8", "k-9", "k-10"]);
+    expect(round.review).toBe(false);
+    expect(round.panic).toBe(true);
+  });
+
+  it("uncovered: rank 1 not covered is skipped; the next covered concept fills the slot", () => {
+    const concepts = [concept(1, { covered: false }), ...Array.from({ length: 11 }, (_, i) => concept(i + 2))];
+    const result = panic(concepts);
+    expect(result.round.conceptIds).toEqual(["k-2", "k-3", "k-4", "k-5", "k-6", "k-7", "k-8", "k-9", "k-10", "k-11"]);
+    expect(result.eligibleConceptIds).not.toContain("k-1");
+  });
+
+  it("none eligible: null", () => {
+    expect(composePanicRound(input([concept(1, { covered: false })]))).toBeNull();
+    expect(composePanicRound(input([]))).toBeNull();
+  });
+
+  it("Items per concept equal composeRound's: all Flashcards and the rotating Quiz Question", () => {
+    const concepts = [concept(1, { flashcards: 2, quiz: 2 }), concept(2, { quiz: 0 }), concept(3, { quiz: 2 })];
+    const rows: Record<string, Row> = {
+      "k-1": { state: "shaky", lastUsedQuizQuestionId: "k-1.qq1" },
+      "k-3": { state: "shaky", lastUsedQuizQuestionId: "k-3.qq2" },
+    };
+    const normal = compose(concepts, rows);
+    const result = panic(concepts, rows);
+    // Both put k-1, k-3 (shaky) before k-2 (new), so the Items match one to one.
+    expect(result.round.conceptIds).toEqual(normal.round.conceptIds);
+    expect(result.round.itemIds).toEqual(normal.round.itemIds);
+    expect(result.round.itemIds).toEqual(["k-1.fc1", "k-1.fc2", "k-3.fc1", "k-2.fc1", "k-1.qq2", "k-3.qq1"]);
+    expect(result.round.optionOrder).toEqual(normal.round.optionOrder);
+    expect(result.round.quizQuestions).toEqual(normal.round.quizQuestions);
+    expect(result.usedQuizQuestionIds).toEqual(normal.usedQuizQuestionIds);
+  });
+
+  it("panic is absent from composeRound's output", () => {
+    expect(compose([concept(1)]).round).not.toHaveProperty("panic");
+    const known: Record<string, Row> = { "k-1": { state: "known" } };
+    expect(compose([concept(1)], known).round).not.toHaveProperty("panic");
   });
 });

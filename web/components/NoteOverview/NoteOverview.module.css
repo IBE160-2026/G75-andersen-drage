@@ -55,11 +55,17 @@
   font-size: var(--typography-reference-font-size);
 }
 
+/* Story 4.6: the buttons ('Start runde', then 'Eksamen om en time' with panicMode) share a row and wrap
+   at narrow widths; the hint and the error take a full row each, below them. */
 .start {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--spacing-2);
+}
+
+.start > :not(button) {
+  flex-basis: 100%;
 }
 
 .hint {

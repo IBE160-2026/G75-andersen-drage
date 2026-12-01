@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { contentLang, hasCoveredConcept, sortConcepts } from "../../core/overview";
 import { readiness } from "../../core/readiness";
-import type { MasteryState } from "../../core/round";
+import { composePanicRound, type MasteryState } from "../../core/round";
 import { resumable } from "../../core/roundItems";
 import { roundPath } from "../../core/routes";
+import { features } from "../../features";
 import { t } from "../../i18n/messages";
 import { readRound, type ConceptProgressRecord, type NoteRecord, type RoundRecord, type StudySetRecord } from "../../storage/db";
 import { Button } from "../Button/Button";
@@ -40,6 +41,9 @@ const NO_CONCEPTS_ID = "no-concepts-error";
  * Epic-3 retro item 19 (F3): 'Fortsett' re-reads the Round first. Ended in another tab (no longer `active`),
  * the page reloads its records in place (`onReload`): no navigation, the banner goes. A failed re-read opens
  * the Round URL as before.
+ * Story 4.6 (FR-20): with `features.panicMode`, a secondary 'Eksamen om en time' sits beside 'Start runde'
+ * (never with the banner or with no covered concept). It is the same `useStartRound` path with
+ * `composePanicRound`, sharing `pending` and the inline failure with 'Start runde'.
  */
 export function NoteOverview({
   note,
@@ -95,6 +99,7 @@ export function NoteOverview({
             lang={lang}
             onRetry={onRetry}
             onStart={() => void start()}
+            onPanic={() => void start(composePanicRound)}
             pending={pending}
             failed={failed}
             interrupted={resume}
@@ -117,6 +122,7 @@ function StudyPanel({
   lang,
   onRetry,
   onStart,
+  onPanic,
   pending,
   failed,
   interrupted,
@@ -127,6 +133,7 @@ function StudyPanel({
   lang: string;
   onRetry: () => void;
   onStart: () => void;
+  onPanic: () => void;
   pending: boolean;
   failed: boolean;
   interrupted: Pick<RoundRecord, "answers" | "itemIds"> | null;
@@ -158,6 +165,16 @@ function StudyPanel({
           >
             {t("overview.start")}
           </Button>
+          {features.panicMode ? (
+            <Button
+              variant="secondary"
+              pending={pending}
+              aria-describedby={failed ? START_ERROR_ID : undefined}
+              onClick={onPanic}
+            >
+              {t("panic.button")}
+            </Button>
+          ) : null}
           <p id={START_HINT_ID} className={styles.hint}>
             {t("overview.start.hint")}
           </p>

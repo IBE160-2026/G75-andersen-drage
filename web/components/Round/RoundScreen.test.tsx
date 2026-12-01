@@ -4,10 +4,11 @@
 // Storage and the router are stubbed; db.test.ts covers the transaction itself.
 // Story 3.2: a stored mark also updates the NoteSession's progress row (the top bar's Readiness Score).
 // Story 3.5 (F2b): a failed mark or answer re-reads the Round; not active → replace to Notatoversikt.
+// Story 4.6: a Panic Round shows panic.start for the whole Round, also when resumed; a normal Round does not.
 import { act, StrictMode, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { pageTitle, t } from "../../i18n/messages";
+import { format, pageTitle, t } from "../../i18n/messages";
 import type { ConceptProgressRecord, FlashcardMark, NoteRecord, RoundRecord, StudySetRecord } from "../../storage/db";
 
 const push = vi.fn();
@@ -133,6 +134,32 @@ describe("RoundScreen mount", () => {
       ),
     );
     expect(document.activeElement?.tagName).toBe("H1");
+  });
+});
+
+describe("RoundScreen Panic Round start line (Story 4.6)", () => {
+  const line = () => [...container.querySelectorAll("p")].find((p) => p.textContent?.startsWith("Eksamen om en time"));
+
+  it("a normal Round shows no panic.start", () => {
+    expect(line()).toBeUndefined();
+  });
+
+  it("a Panic Round shows panic.start with n = its concept count, in round.review's slot", () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<RoundScreen note={NOTE} studySet={SET} round={{ ...ROUND, panic: true }} progress={[ROW]} wide />));
+    expect(line()?.textContent).toBe(format("panic.start", { n: "1" }));
+    expect(line()?.textContent).toBe("Eksamen om en time: de 1 viktigste begrepene.");
+    expect(container.textContent).not.toContain(t("round.review"));
+  });
+
+  it("a resumed Panic Round ('Fortsett', an answer stored) still shows it", () => {
+    const resumed: RoundRecord = { ...ROUND, panic: true, answers: [{ itemId: "k-a.fc1", knew: true, answeredAt: T }] };
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<RoundScreen note={NOTE} studySet={SET} round={resumed} progress={[ROW]} wide />));
+    expect(container.querySelector("h2")?.textContent).toBe("Kort 2 av 2");
+    expect(line()?.textContent).toBe("Eksamen om en time: de 1 viktigste begrepene.");
   });
 });
 

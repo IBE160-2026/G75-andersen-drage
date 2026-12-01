@@ -7,6 +7,8 @@
 // Story 3.2: a mark raises the top bar's Readiness Score at once (FR-19).
 // Story 3.5: an interrupted Round shows the banner on Notatoversikt; F2a/F2b across tabs (FR-15, AD-11, AD-21, UX-DR20).
 // Story 3.3: a complete Round keeps its own copy of its Quiz Questions; Resultat survives a same-key replace (F1).
+// Story 4.6: Panic Mode 'Eksamen om en time' (FR-20): the top 10 by Centrality Rank, shaky → new → known. Its
+// tests run only when web/features.ts turns panicMode on; with the flag off one test checks the entry is hidden.
 // Records are seeded straight into IndexedDB; nothing is POSTed, so nothing reaches
 // the provider.
 import { createHash } from "node:crypto";
@@ -24,6 +26,7 @@ import {
   type SeedPassage,
   type SeedStudySet,
 } from "./seed";
+import { features } from "../web/features";
 
 const MODEL = "anthropic/claude-haiku-5.5";
 const PROMPT_VERSION = "2";
@@ -1500,5 +1503,148 @@ test.describe("Story 3.3", () => {
     await expect(scoreLine(page)).toHaveText("2 av 4 riktige");
     await expectResultRows(page, round);
     await expect(page.getByText(/^Nytt spørsmål/)).toHaveCount(0);
+  });
+});
+
+// ---- Story 4.6: Panic Mode «Eksamen om en time» ----
+
+test.describe("Story 4.6", () => {
+  const PANIC = "Eksamen om en time";
+  const panicButton = (page: Page) => mainButton(page, PANIC);
+  const panicLine = (page: Page, n: number) => page.getByText(`Eksamen om en time: de ${n} viktigste begrepene.`, { exact: true });
+  const RANKS = 12;
+  const panicId = (rank: number) => `k-r${rank}`;
+
+  /** 12 covered concepts, one Flashcard and one Quiz Question each, stored in reverse rank order. */
+  function twelveConcepts() {
+    const { note, studySet } = records(BARE_HASH);
+    const concepts = Array.from({ length: RANKS }, (_, i) => {
+      const rank = RANKS - i;
+      const id = panicId(rank);
+      const p = PASSAGES[rank % PASSAGES.length];
+      return {
+        id,
+        name: `Begrep ${rank}`,
+        centralityRank: rank,
+        covered: true,
+        flashcards: [{ id: `${id}.fc1`, front: front(id), back: "Se kilden.", passageId: p.id, quote: quote(p) }],
+        quizQuestions: [{ id: `${id}.qq1`, question: stem(id), options: OPTIONS, correctIndex: CORRECT, passageId: p.id, quote: quote(p) }],
+      };
+    });
+    return { note, studySet: { ...studySet, concepts } };
+  }
+
+  test("flag off: no 'Eksamen om en time' on Notatoversikt", async ({ page }) => {
+    test.skip(features.panicMode, "panicMode is on");
+    await openOverview(page);
+    await expect(startButton(page)).toBeVisible();
+    await expect(panicButton(page)).toHaveCount(0);
+  });
+
+  test("keyboard: 12 concepts, rank 11 shaky → the top 10, shaky first; panic.start with n = 10; rank 11 absent; axe clean", async ({ page }) => {
+    test.skip(!features.panicMode, "panicMode is off");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedConsent(page, "accepted");
+    await page.goto("/innstillinger");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const { note, studySet } = twelveConcepts();
+    const row = (rank: number, state: "shaky" | "known"): SeedConceptProgress => ({
+      keyConceptId: panicId(rank),
+      state,
+      lastShownAt: "2026-11-20T08:00:00.000Z",
+      lastUsedQuizQuestionId: null,
+    });
+    await seedNoteRecords(page, note, studySet, [row(11, "shaky"), row(4, "shaky"), row(7, "shaky"), row(2, "known")]);
+    await page.goto(`/notat/${BARE_HASH}`);
+    await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+    expect(await axeBlocking(page)).toEqual([]);
+
+    // Tab order: 'Start runde', then 'Eksamen om en time' (secondary).
+    await startButton(page).focus();
+    await page.keyboard.press("Tab");
+    await expect(panicButton(page)).toBeFocused();
+    await expect(panicButton(page)).toHaveAttribute("data-variant", "secondary");
+    await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(roundUrl(BARE_HASH));
+    await expect(roundH1(page)).toBeFocused();
+    await expect(panicLine(page, 10)).toBeVisible();
+    await expect(page.getByText(MSG.review)).toHaveCount(0);
+    // The first card is the best-ranked shaky concept.
+    await expect(page.getByRole("region", { name: "Kort 1 av 10" })).toContainText(front(panicId(4)));
+    await expect(page.locator("main").getByText("usikker", { exact: true })).toBeVisible();
+
+    const [round] = await readStore(page, "rounds");
+    const expected = [4, 7, 1, 3, 5, 6, 8, 9, 10, 2].map(panicId);
+    expect(round).toMatchObject({ number: 1, status: "active", review: false, panic: true, conceptIds: expected });
+    expect(round.conceptIds).not.toContain(panicId(11));
+    expect((round.itemIds as string[]).some((id) => id.startsWith(`${panicId(11)}.`))).toBe(false);
+    expect(round.itemIds).toEqual([...expected.map((id) => `${id}.fc1`), ...expected.map((id) => `${id}.qq1`)]);
+    // The Story 2.1 transaction: the included concepts' last-shown times; rank 11 and 12 untouched.
+    const progress = await readStore(page, "conceptProgress");
+    const shown = new Map(progress.map((p) => [p.keyConceptId as string, p.lastShownAt]));
+    for (const id of expected) expect(shown.get(id)).toBe(round.startedAt);
+    expect(shown.get(panicId(11))).toBe("2026-11-20T08:00:00.000Z");
+    expect(shown.get(panicId(12))).toBeNull();
+    expect(await axeBlocking(page)).toEqual([]);
+
+    // Reload: still a Panic Round.
+    await page.reload();
+    await expect(roundH1(page)).toBeFocused();
+    await expect(panicLine(page, 10)).toBeVisible();
+  });
+
+  test("interrupted: the banner hides 'Eksamen om en time'; 'Fortsett' resumes with panic.start", async ({ page }) => {
+    test.skip(!features.panicMode, "panicMode is off");
+    await openOverview(page);
+    await panicButton(page).click();
+    await expect(roundH1(page)).toBeFocused();
+    await expect(panicLine(page, COVERED.length)).toBeVisible();
+    await markCard(page, 1, true);
+
+    await page.goto(`/notat/${BARE_HASH}`);
+    const banner = page.getByRole("region", { name: "Uferdig runde" });
+    await expect(banner).toBeVisible();
+    await expect(panicButton(page)).toHaveCount(0);
+    await expect(startButton(page)).toHaveCount(0);
+    await banner.getByRole("button", { name: "Fortsett", exact: true }).click();
+    await expect(cardHeading(page, 2)).toBeVisible();
+    await expect(panicLine(page, COVERED.length)).toBeVisible();
+  });
+
+  test("a Panic Round plays like a normal Round; Resultat 'Ny runde' starts a normal Round", async ({ page }) => {
+    test.skip(!features.panicMode, "panicMode is off");
+    await openOverview(page);
+    await panicButton(page).click();
+    await expect(roundH1(page)).toBeFocused();
+    // All four covered concepts are new: the same concepts and order as a normal first Round.
+    await playToResultOneWrong(page);
+    const progress = await readStore(page, "conceptProgress");
+    expect(Object.fromEntries(progress.map((p) => [p.keyConceptId, p.state]))).toEqual({
+      "k-normalisering": "known",
+      "k-forste": "known",
+      "k-tredje": "known",
+      "k-funksjonell": "shaky",
+    });
+
+    await mainButton(page, MSG.nextRound).click();
+    await expect(roundH1(page, 2)).toBeFocused();
+    await expect(page.getByText(/^Eksamen om en time:/)).toHaveCount(0);
+    const rounds = await readStore(page, "rounds");
+    const byNumber = Object.fromEntries(rounds.map((r) => [r.number as number, r]));
+    expect(byNumber[1]).toMatchObject({ status: "complete", panic: true });
+    expect(byNumber[2]).not.toHaveProperty("panic");
+    expect(byNumber[2]).toMatchObject({ status: "active", conceptIds: ["k-funksjonell", "k-normalisering"] });
+  });
+
+  test("320 px: the two buttons wrap with no horizontal scroll, each ≥ 44 px high; axe clean", async ({ page }) => {
+    test.skip(!features.panicMode, "panicMode is off");
+    await openOverview(page, { width: 320 });
+    for (const button of [startButton(page), panicButton(page)]) {
+      await expect(button).toBeVisible();
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await axeBlocking(page)).toEqual([]);
   });
 });
