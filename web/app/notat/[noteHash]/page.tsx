@@ -55,7 +55,8 @@ const number = new Intl.NumberFormat("nb-NO");
 
 // Notatoversikt (Story 1.11): the stored Note and its Study Set, both validated, in the NoteSession
 // context while this page shows them, with the Note's progress rows (Story 3.2). A missing record gets the
-// `note.missing` empty state; an unreadable one is reset first and gets `storage.reset` (Story 3.7).
+// `note.missing` empty state; an unreadable one is reset first and gets `storage.reset` (Story 3.7; since
+// epic-3 retro item 17 by the same rule as Start, before the load; a Note with a newer record gets `note.missing`).
 // After `err.noConcepts`, 'Prøv igjen' renders Genererer in place; once it has saved, the records reload.
 // Epic-3 retro item 19: 'Fortsett' on a Round ended in another tab reloads them in place too.
 export default function NoteOverviewPage() {
@@ -71,12 +72,14 @@ export default function NoteOverviewPage() {
   useEffect(() => {
     let live = true;
     setLoaded({ kind: "loading" });
-    void loadRecords(noteHash)
-      .then(async (records): Promise<State> => {
-        if (records) return { kind: "found", ...records };
-        // Story 3.7 (epic-1 retro R4): unreadable, not missing → the Note is reset and says so.
-        const reset = await resetNoteIfInvalid(noteHash);
-        return reset.ok && reset.value ? { kind: "reset" } : { kind: "missing" };
+    // Story 3.7 (epic-1 retro R4), epic-3 retro item 17: the reset rule runs first, as on Start, so an
+    // invalid child row resets the Note here too. A newer Note is left alone and reads as missing.
+    void resetNoteIfInvalid(noteHash)
+      .then(async (outcome): Promise<State> => {
+        if (!outcome.ok || outcome.value === "skipped") return { kind: "missing" };
+        if (outcome.value === "reset") return { kind: "reset" };
+        const records = await loadRecords(noteHash);
+        return records ? { kind: "found", ...records } : { kind: "missing" };
       })
       .then((next) => {
         if (!live) return;

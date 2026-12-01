@@ -54,6 +54,10 @@ export { resetNoteIfInvalid } from "./reset";
  * Note becomes `abandoned` (answers kept), same cache key or not, since the replaced Items may be gone.
  * A stored Note that fails validation is treated as missing: it is overwritten, and (Story 3.7) its other
  * `studySets`, `conceptProgress` and `rounds` rows are deleted, as a reset would.
+ * Epic-3 retro item 17 (D-35): the reset rule (`invalidNoteHashes`) runs on the Note's stored rows first.
+ * A Note with a record newer than this code is skipped: not ok, nothing written. Otherwise every invalid
+ * `studySets`, `conceptProgress` or `rounds` row of the Note is deleted in the same transaction, so the next
+ * sweep finds nothing to reset in the Note just saved.
  * If any request fails, the transaction is aborted: nothing changes.
  */
 export function saveGeneratedNote(note: Note, set: VerifiedStudySet): Promise<StorageResult<void>> {
@@ -68,41 +72,50 @@ export function saveGeneratedNote(note: Note, set: VerifiedStudySet): Promise<St
       const setStore = tx.objectStore("studySets");
       const progressStore = tx.objectStore("conceptProgress");
       const roundStore = tx.objectStore("rounds");
-      const parsed = parseRecord("notes", await noteStore.get(note.noteHash));
+      const stored: unknown = await noteStore.get(note.noteHash);
+      const storedKey = (stored as { currentCacheKey?: unknown } | undefined)?.currentCacheKey;
+      // Keys and values of one index come back in the same order (index key, then primary key).
+      const [setKeys, sets, progressKeys, progress, roundKeys, rounds, currentSet] = await Promise.all([
+        setStore.index("noteHash").getAllKeys(note.noteHash),
+        setStore.index("noteHash").getAll(note.noteHash),
+        progressStore.index("noteHash").getAllKeys(note.noteHash),
+        progressStore.index("noteHash").getAll(note.noteHash),
+        roundStore.index("noteHash").getAllKeys(note.noteHash),
+        roundStore.index("noteHash").getAll(note.noteHash),
+        typeof storedKey === "string" ? setStore.get(storedKey) : Promise.resolve(undefined),
+      ]);
+      // Item 17: the one reset rule; a Note with a newer record is never overwritten by older code.
+      const { skipped } = invalidNoteHashes(
+        stored === undefined ? [] : [{ key: note.noteHash, value: stored }],
+        { studySets: sets, conceptProgress: progress, rounds },
+        () => currentSet,
+      );
+      if (skipped.has(note.noteHash)) throw new Error("newer");
+      const parsed = parseRecord("notes", stored);
 
+      // Every other set of the Note is deleted in both branches: the old set and any orphan, valid or not.
+      for (const key of setKeys) if (key !== set.cacheKey) writes.push(setStore.delete(key));
       if (!parsed.success) {
         // Story 3.7: the stored Note is unreadable, so its old rows are dropped with it; otherwise the next
         // sweep would find an invalid leftover row and reset the Note just saved.
-        const [setKeys, progressKeys, roundKeys] = await Promise.all([
-          setStore.index("noteHash").getAllKeys(note.noteHash),
-          progressStore.index("noteHash").getAllKeys(note.noteHash),
-          roundStore.index("noteHash").getAllKeys(note.noteHash),
-        ]);
-        for (const key of setKeys) if (key !== set.cacheKey) writes.push(setStore.delete(key));
         for (const key of progressKeys) writes.push(progressStore.delete(key));
         for (const key of roundKeys) writes.push(roundStore.delete(key));
         writes.push(noteStore.put(fresh));
       } else {
         const { title, sourceType, importanceLevel, lastPractisedAt } = parsed.data;
-        const [setKeys, progressKeys, noteRounds] = await Promise.all([
-          setStore.index("noteHash").getAllKeys(note.noteHash),
-          progressStore.index("noteHash").getAllKeys(note.noteHash),
-          roundStore.index("noteHash").getAll(note.noteHash),
-        ]);
         writes.push(noteStore.put({ ...fresh, title, sourceType, archived: false, importanceLevel, lastPractisedAt }));
-        for (const key of setKeys) {
-          if (key !== set.cacheKey) writes.push(setStore.delete(key));
-        }
         const conceptIds = new Set(set.concepts.map((c) => c.id));
-        for (const key of progressKeys) {
-          if (!conceptIds.has(key[1])) writes.push(progressStore.delete(key));
-        }
-        for (const row of noteRounds) {
-          const round = parseRecord("rounds", row);
-          if (round.success && round.data.status === "active") {
-            writes.push(roundStore.put({ ...round.data, status: "abandoned" }));
+        progressKeys.forEach((key, i) => {
+          // Item 17: an invalid row goes too, also for a kept concept (it reads as `new` either way).
+          if (!conceptIds.has(key[1]) || !parseRecord("conceptProgress", progress[i]).success) {
+            writes.push(progressStore.delete(key));
           }
-        }
+        });
+        roundKeys.forEach((key, i) => {
+          const round = parseRecord("rounds", rounds[i]);
+          if (!round.success) writes.push(roundStore.delete(key));
+          else if (round.data.status === "active") writes.push(roundStore.put({ ...round.data, status: "abandoned" }));
+        });
       }
       writes.push(setStore.put(setRecord));
       await Promise.all([...writes, done]);
@@ -154,22 +167,27 @@ export function readNote(noteHash: string): Promise<StorageResult<NoteRecord>> {
 /** One 'Dine notater' row's records (Story 3.2): what `core/readiness` needs, never a stored score. */
 export type NoteListEntry = {
   note: NoteRecord;
-  /** The current Study Set's concepts (`currentCacheKey`), or null when the set is missing or invalid. */
+  /** The current Study Set's concepts (`currentCacheKey`). Since item 17 a listed Note always has a valid set; null stays in the type. */
   concepts: Pick<StudySetRecord["concepts"][number], "id" | "covered">[] | null;
   /** The Note's valid `conceptProgress` rows; an invalid row is left out. */
   progress: Pick<ConceptProgressRecord, "keyConceptId" | "state">[];
 };
 
-/** 'Dine notater' (Story 3.1): the entries, and how many Notes were reset because a record was unreadable. */
-export type NoteList = { entries: NoteListEntry[]; reset: number };
+/**
+ * 'Dine notater' (Story 3.1): the entries, and (epic-3 retro item 17) the Note Hashes of the Notes this read
+ * reset because a record was unreadable, archived ones left out. Start counts only its own mode's hashes.
+ */
+export type NoteList = { entries: NoteListEntry[]; reset: string[] };
 
 /**
  * Story 3.1 ('Dine notater'): every valid, non-archived stored Note, live and `demo:` alike, in store order.
  * Story 3.2: each entry also carries its Study Set's concepts and its progress rows (no Proxy call), so the
- * row can show its Readiness Score. Story 3.7: the read also sweeps every Note: a Note with an unreadable
- * record (`invalidNoteHashes`) is deleted with all its records, left out of the list and counted in
- * `reset` (`storage.reset`). If that delete fails, the Notes are still left out and `reset` is 0.
- * Unreadable storage → not ok.
+ * row can show its Readiness Score. Story 3.7, epic-3 retro item 17 (D-35): the read also sweeps every Note
+ * with the reset rule (`invalidNoteHashes`): a Note to reset (an unreadable record, or a missing or invalid
+ * current Study Set) is deleted with all its records and left out; a Note with a newer record is skipped:
+ * left out and left alone. `reset` lists the swept Note Hashes whose stored Note row is not `archived: true`
+ * (an orphan row with no Note is deleted but not listed). If the delete fails, the Notes are still left out
+ * and `reset` is empty; a quota error falls back to memory. Unreadable storage → not ok.
  */
 export function listNotes(): Promise<StorageResult<NoteList>> {
   return withDb(async (db) => {
@@ -187,21 +205,29 @@ export function listNotes(): Promise<StorageResult<NoteList>> {
     ]);
     const noteRows = noteKeys.map((key, i) => ({ key, value: noteValues[i] }));
     const setsByKey = new Map<unknown, unknown>(sets.map((set) => [(set as { cacheKey?: unknown }).cacheKey, set]));
-    const bad = invalidNoteHashes(noteRows, { studySets: sets, conceptProgress: progress, rounds }, (k) => setsByKey.get(k));
+    const { reset: bad, skipped } = invalidNoteHashes(
+      noteRows,
+      { studySets: sets, conceptProgress: progress, rounds },
+      (k) => setsByKey.get(k),
+    );
 
-    let reset = 0;
+    let reset: string[] = [];
     if (bad.size > 0) {
-      const existing = new Set(noteKeys);
+      const shown = new Set(
+        noteRows
+          .filter(({ value }) => (value as { archived?: unknown } | null)?.archived !== true)
+          .map(({ key }) => key),
+      );
       try {
         await deleteNotes(db, bad);
-        reset = [...bad].filter((hash) => existing.has(hash)).length;
+        reset = [...bad].filter((hash) => shown.has(hash));
       } catch (error) {
         if (failure(error) === QUOTA) throw error;
       }
     }
 
     const entries = noteRows.flatMap(({ key, value }): NoteListEntry[] => {
-      if (typeof key !== "string" || bad.has(key)) return [];
+      if (typeof key !== "string" || bad.has(key) || skipped.has(key)) return [];
       const parsed = parseRecord("notes", value);
       if (!parsed.success || parsed.data.archived) return [];
       const note = parsed.data;
@@ -263,8 +289,9 @@ export function readInterruptedRound(noteHash: string): Promise<StorageResult<Ro
 /**
  * Story 2.1 (AD-21): stores a composed Round in one `readwrite` transaction. Every eligible concept
  * without a valid row gets one as `new`; each included concept (`round.conceptIds`) gets `lastShownAt` =
- * `startedAt` and, when it has a Quiz Question (`usedQuizQuestionIds`), `lastUsedQuizQuestionId`. The Round's `number` is the Note's Round count + 1,
- * and any other `active` Round of the Note becomes `abandoned`. If any write fails, nothing is written.
+ * `startedAt` and, when it has a Quiz Question (`usedQuizQuestionIds`), `lastUsedQuizQuestionId`. The Round's `number` is the Note's
+ * valid Round count + 1, and any other valid `active` Round of the Note becomes `abandoned` (item 17: Rounds
+ * are parsed, so a migrated one is stored in its new shape and an invalid row is neither counted nor written). If any write fails, nothing is written.
  * Story 3.5 (F2a): the Note's `currentCacheKey` must equal `round.cacheKey` inside the same transaction
  * (another tab may have replaced the Study Set); otherwise, or with a missing or invalid Note, nothing is
  * written and the start fails.
@@ -309,12 +336,18 @@ export function startRound(composition: RoundComposition): Promise<StorageResult
         writes.push(progressStore.put(row));
       }
 
-      for (const other of noteRounds) {
+      // Epic-3 retro item 17 (F1 c): only parsed Rounds count and are abandoned, in their migrated shape;
+      // an invalid row is left as is (the reset rule handles it).
+      const siblings = noteRounds.flatMap((row) => {
+        const parsed = parseRecord("rounds", row);
+        return parsed.success ? [parsed.data] : [];
+      });
+      for (const other of siblings) {
         if (other.status === "active" && other.roundId !== round.roundId) {
           writes.push(roundStore.put({ ...other, status: "abandoned" }));
         }
       }
-      const record: RoundRecord = { ...round, number: noteRounds.length + 1, schemaVersion: RECORD_SCHEMA_VERSION };
+      const record: RoundRecord = { ...round, number: siblings.length + 1, schemaVersion: RECORD_SCHEMA_VERSION };
       writes.push(roundStore.put(record));
       await Promise.all([...writes, done]);
       return { ok: true, value: record };

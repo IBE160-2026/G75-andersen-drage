@@ -35,3 +35,7 @@
 - source_spec: none
   summary: `epic-3-retro-item-17`: make the per-Note reset consistent (saveGeneratedNote, startRound sibling Rounds, Notatoversikt, missing current Study Set, mode-scoped reset count, newer schemaVersion skipped) with the listed tests, before Story 4.5.
   evidence: Split from the combined item-17 + item-20 build request (Tor, 2026-12-01). Item 20 (split `web/storage/db.ts`) goes first as a module split (plus the memoryDb transaction queue) so item 17 lands on the new reset module.
+
+- source_spec: `.docs/implementation-artifacts/spec-retro3-item-17-reset-consistency.md`
+  summary: In the story that first bumps `schemaVersion`, make `startRound`, `recordAnswer` and `reopenStoredNote` refuse a Note that `invalidNoteHashes` marks skipped (a newer record), so older code never writes into it.
+  evidence: Item-17 review (BH, ECH, VG): those paths still act on the v1 rows of a skipped Note (e.g. `startRound` overwrites a newer progress row with `new`, `reopenStoredNote` un-archives it). Unreachable before a bump, and the item-17 intent kept them out of scope.

@@ -98,7 +98,7 @@ afterEach(() => {
 });
 
 /** Notes without a readable Study Set (Story 3.1 shape), or full entries (Story 3.2). */
-async function render(result: StorageResult<(NoteRecord | NoteListEntry)[]>, reset = 0) {
+async function render(result: StorageResult<(NoteRecord | NoteListEntry)[]>, reset: string[] = []) {
   listNotes.mockResolvedValue(
     result.ok
       ? { ok: true, value: { reset, entries: result.value.map((v) => ("note" in v ? v : { note: v, concepts: null, progress: [] })) } }
@@ -115,7 +115,7 @@ describe("Start ('Dine notater', Story 3.1)", () => {
     listNotes.mockReturnValue(new Promise((resolve) => (settle = resolve)));
     await act(async () => root.render(<StartPage />));
     expect(container.innerHTML).toBe("");
-    await act(async () => settle({ ok: true, value: { entries: [], reset: 0 } }));
+    await act(async () => settle({ ok: true, value: { entries: [], reset: [] } }));
     expect(container.querySelector("h1")?.textContent).toBe(t("start.empty"));
   });
 
@@ -509,14 +509,24 @@ describe("storage notices (Story 3.7)", () => {
   });
 
   it("storage.reset when the list read reset a Note; the remaining rows still render", async () => {
-    await render({ ok: true, value: [note(HASH("a"), "A", null)] }, 1);
+    await render({ ok: true, value: [note(HASH("a"), "A", null)] }, [HASH("z")]);
     expect(notices()).toContain(t("storage.reset"));
     expect(rows()).toHaveLength(1);
   });
 
   it("storage.reset in the empty state too, under start.empty", async () => {
-    await render({ ok: true, value: [] }, 2);
+    await render({ ok: true, value: [] }, [HASH("y"), HASH("z")]);
     expect(container.querySelector("h1")?.textContent).toBe(t("start.empty"));
+    expect(notices()).toContain(t("storage.reset"));
+  });
+
+  it("epic-3 retro item 17: only a reset in the current mode is announced", async () => {
+    await render({ ok: true, value: [note(HASH("a"), "A", null)] }, [`demo:${HASH("z")}`]);
+    expect(notices()).not.toContain(t("storage.reset"));
+    act(() => root.unmount());
+    root = createRoot(container);
+    settings.demoMode = true;
+    await render({ ok: true, value: [] }, [`demo:${HASH("z")}`, HASH("y")]);
     expect(notices()).toContain(t("storage.reset"));
   });
 
