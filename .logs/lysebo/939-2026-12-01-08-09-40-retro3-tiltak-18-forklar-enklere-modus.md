@@ -21,7 +21,7 @@ Fikse epic-3-retro F2 (`epic-3-retro-item-18`) med `/bmad-build`: «Forklar enkl
   - P: demo-Note med Demo Mode av gir demo-forespørsel og Fixture-forklaring.
   - P: live Note med Demo Mode på gir live-forespørsel etter `/api/status`.
   - P: tastatur. Fokusringen er synlig, og fokuset blir på knappen etter resultatet.
+- PR #49 er merget (`e4b0302fd3b86ac6f636e5ceb41a9d8fee119840`, CI grønn), og `epic-3-retro-item-18` er satt til `done` i `sprint-status.yaml` (gren `docs/retro3-item-18-done`).
 
 ### Åpne punkter
-- Lukk `epic-3-retro-item-18` i `sprint-status.yaml` etter merge av PR #49 (de manuelle sjekkene er P).
 - Utsatt (`deferred-work.md`): sjekk om Study Set-flyten (regenerer, «Prøv igjen») kan treffe en Note der `demo:`-prefikset og Demo Mode-innstillingen er uenige.
