@@ -12,12 +12,16 @@ Fikse epic-3-retro F2 (`epic-3-retro-item-18`) med `/bmad-build`: «Forklar enkl
 - Review: Blind Hunter-subagent, så klassifisering.
 
 ### Resultat
-- Endret `web/api/simpler.ts`, `web/components/Round/Round.tsx` og testene `simpler.test.ts` og `RoundScreen.test.tsx`. Commit `5b7d1b8fc62f9a282d0030d73375f323be304f83` (lokalt, ikke pushet).
+- Endret `web/api/simpler.ts`, `web/components/Round/Round.tsx` og testene `simpler.test.ts` og `RoundScreen.test.tsx`. Commit `5b7d1b8fc62f9a282d0030d73375f323be304f83`, pushet i PR #49.
 - Review: 10 funn. Fem er rettet: Round-testen spionerer nå på `simplerNeedsStatus`, to kommentarer er rettet, og to testhull er tettet. To er avvist som lave, ett var feil (`false`). To er utsatt og ført i `deferred-work.md`: Study Set-flyten kan ha samme avvik mellom Note og innstilling (maybe-false), og ordlyden i AD-20 og spec 3.6.
 - Verifisert etter ny bygging (`docker compose --profile test build` + `run --rm test`): Vitest 859, pytest 221 og e2e 198, alt grønt. `tsc --noEmit` er rent.
 - `sprint-status.yaml` er ikke endret. Item-18 står fortsatt som `open` og lukkes etter merge og manuelle sjekker, slik item-19 ble lukket.
+- PR #49 er opprettet. `web` er bygget på nytt fra grenen (`docker compose up -d --build proxy web`) før de manuelle sjekkene.
+- Manuelle sjekker (Tor, 2026-12-01):
+  - P: demo-Note med Demo Mode av gir demo-forespørsel og Fixture-forklaring.
+  - P: live Note med Demo Mode på gir live-forespørsel etter `/api/status`.
+  - P: tastatur. Fokusringen er synlig, og fokuset blir på knappen etter resultatet.
 
 ### Åpne punkter
-- Manuelle sjekker fra spec-en er ikke kjørt (demo-Note med Demo Mode av, live Note med Demo Mode på, tastatur). De må logges som P/F før item-18 kan settes til done.
-- Lukk `epic-3-retro-item-18` i `sprint-status.yaml` etter merge og manuelle sjekker.
+- Lukk `epic-3-retro-item-18` i `sprint-status.yaml` etter merge av PR #49 (de manuelle sjekkene er P).
 - Utsatt (`deferred-work.md`): sjekk om Study Set-flyten (regenerer, «Prøv igjen») kan treffe en Note der `demo:`-prefikset og Demo Mode-innstillingen er uenige.
