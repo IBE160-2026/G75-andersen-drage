@@ -19,8 +19,8 @@ Start på epic-3-retro-item-17 (konsistent nullstilling per notat, før Story 4.
 - Verifisering etter ombygging: Vitest 892, pytest 221 og Playwright 202 passerte, og `tsc` ga ingen feil.
 - Commit beb01d73acbba70c2577a3820b4051e1ec61323a (pushet, PR #55: https://github.com/IBE160-2026/G75-andersen-drage/pull/55). Spec-status: done.
 - Lukket i issues.md: «item-17 i egen spec oppå reset.ts».
+- PR #55 hadde konflikt i `issues.md` etter merge av #54; løst i merge-commit 8eccfe7. Merget med grønn CI. Etterpå: epic-3-retro-item-17 done i sprint-status.yaml, de to item-17-oppføringene fjernet fra deferred-work.md, epic-3-retro-linja krysset av i issues.md (alle seks tiltak 17–22 done), på branch `chore/retro3-item-17-done`.
 - Manuelle sjekker (spec › Verification), kjørt av Tor etter `docker compose up -d --build proxy web`: 1 P (ugyldig progress-rad → `storage.reset` på Notatoversikt, ingen linje på Start, tastatur/320 px uendret), 2 P (`schemaVersion` 2 → skjult, `note.missing`, tilbake ved 1), 3 P (reset i demomodus ikke meldt, live-notatet borte).
 
 ### Åpne punkter
-- Når PR #55 er merget: sett epic-3-retro-item-17 til done i sprint-status.yaml og lukk carried items (deferred-work.md: D-32-oppføringen om å hoppe over nyere versjoner og item-17-split-oppføringen; issues.md: epic-3-retro-linja og spørsmålet om nyere schemaVersion).
 - Utsatt til første `schemaVersion`-bump: `startRound`, `recordAnswer` og `reopenStoredNote` skal avvise et notat som hoppes over (deferred-work.md).
