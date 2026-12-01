@@ -26,3 +26,20 @@ Fikse epic-3-retro F2 (`epic-3-retro-item-18`) med `/bmad-build`: «Forklar enkl
 
 ### Åpne punkter
 Ingen.
+
+## 2026-12-01 kl. 11:18 — lysebo
+
+### Oppgave
+Løse merge-konflikten i PR #50 (`docs/retro3-item-18-done`) som hindret at `epic-3-retro-item-18` ble satt til `done` på `main`.
+
+### Plan
+- Flette `origin/main` inn i PR-grenen og løse konflikten for hånd.
+
+### Resultat
+- Konflikten lå i `.logs/lysebo/issues.md`, ikke i `sprint-status.yaml`. Både PR #51 (tiltak 21) og denne grenen hadde lagt til linjer på samme sted.
+- Løsning: beholdt de to lukkede `[x]`-linjene for tiltak 18 fra PR-grenen, og la til den åpne linjen for tiltak 21 (rutesidelasting er utsatt til Story 4.3) fra `main`.
+- Merge-commit `73aa5f4` er pushet. PR #50 er nå `MERGEABLE`, og CI kjører på nytt.
+- `sprint-status.yaml` på grenen: item-18 og item-21 er `done`, item-17 og item-20 er fortsatt `open` (før Story 4.5).
+
+### Åpne punkter
+Ingen.
