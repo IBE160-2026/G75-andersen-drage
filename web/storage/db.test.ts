@@ -1334,7 +1334,7 @@ describe("listNotes (Story 3.1)", () => {
   });
 });
 
-describe("lastPractisedAt on the completing answer (Story 3.1)", () => {
+describe("lastPractisedAt on every answer (Story 3.1; epic-3 retro F7, D-36)", () => {
   const T3 = "2026-11-25T12:00:00.000Z";
   const T4 = "2026-11-25T12:05:00.000Z";
   const demoNote = { ...NOTE, noteHash: DEMO_HASH, currentCacheKey: `${DEMO_HASH}:2:m` };
@@ -1376,21 +1376,26 @@ describe("lastPractisedAt on the completing answer (Story 3.1)", () => {
     db.close();
   };
 
-  it("a Flashcard-only Round: the last mark sets lastPractisedAt = answeredAt with the complete Round; earlier marks do not", async () => {
+  it("a Flashcard-only Round: every mark sets lastPractisedAt = answeredAt; the last also completes the Round", async () => {
     await started({ cardsOnly: true });
-    expect((await recordFlashcardMark(markOf("k-a.fc1"))).ok).toBe(true);
     expect((await storedNote())?.lastPractisedAt).toBeNull();
+    // F7: the first mark already counts, so an interrupted Round reads as practised.
+    expect((await recordFlashcardMark({ ...markOf("k-a.fc1"), answeredAt: T1 })).ok).toBe(true);
+    expect((await storedNote())?.lastPractisedAt).toBe(T1);
+    const midway = await readRound("r-1");
+    expect(midway.ok && midway.value.status).toBe("active");
     expect((await recordFlashcardMark(markOf("k-b.fc1"))).ok).toBe(true);
     expect(await storedNote()).toEqual({ ...demoNote, schemaVersion: 1, lastPractisedAt: T3 });
     const read = await readRound("r-1");
     expect(read.ok && read.value).toMatchObject({ status: "complete", completedAt: T3 });
   });
 
-  it("a Round with Quiz Questions: the last Quiz answer sets it; the last Flashcard does not", async () => {
+  it("a Round with Quiz Questions: Flashcard marks and Quiz answers each set it to their answeredAt", async () => {
     await started();
     for (const itemId of ["k-a.fc1", "k-b.fc1", "k-c.fc1"]) await recordFlashcardMark(markOf(itemId));
-    expect((await recordQuizAnswer(answerOf("k-a.qq1"))).ok).toBe(true);
-    expect((await storedNote())?.lastPractisedAt).toBeNull();
+    expect((await storedNote())?.lastPractisedAt).toBe(T3);
+    expect((await recordQuizAnswer({ ...answerOf("k-a.qq1"), answeredAt: T2 })).ok).toBe(true);
+    expect((await storedNote())?.lastPractisedAt).toBe(T2);
     expect((await recordQuizAnswer(answerOf("k-b.qq1"))).ok).toBe(true);
     expect((await storedNote())?.lastPractisedAt).toBe(T4);
   });
@@ -1405,30 +1410,33 @@ describe("lastPractisedAt on the completing answer (Story 3.1)", () => {
     expect(before.note?.lastPractisedAt).toBe(T3);
   });
 
-  it("a missing Note record: the Round still completes, no Note is created", async () => {
+  it("a missing Note record: every answer still stores and the Round completes, no Note is created", async () => {
     await started({ cardsOnly: true, withNote: false });
-    await recordFlashcardMark(markOf("k-a.fc1"));
+    expect((await recordFlashcardMark(markOf("k-a.fc1"))).ok).toBe(true);
+    expect(await storedNote()).toBeUndefined();
     expect((await recordFlashcardMark(markOf("k-b.fc1"))).ok).toBe(true);
     const read = await readRound("r-1");
     expect(read.ok && read.value.status).toBe("complete");
     expect(await storedNote()).toBeUndefined();
   });
 
-  it("an invalid Note record: the Round still completes, the record is left as is", async () => {
+  it("an invalid Note record: every answer still stores and the Round completes, the record is left as is", async () => {
     await started({ cardsOnly: true, withNote: false });
     const bad = { ...demoNote, schemaVersion: 1, importanceLevel: "high" };
     const db = await openDb();
     await db.put("notes", bad as never);
     db.close();
-    await recordFlashcardMark(markOf("k-a.fc1"));
+    expect((await recordFlashcardMark(markOf("k-a.fc1"))).ok).toBe(true);
+    expect(await storedNote()).toEqual(bad);
     expect((await recordFlashcardMark(markOf("k-b.fc1"))).ok).toBe(true);
     expect(await storedNote()).toEqual(bad);
   });
 
   it("the Note write fails: the transaction aborts, neither the Round nor lastPractisedAt changes", async () => {
     await started({ cardsOnly: true });
-    await recordFlashcardMark(markOf("k-a.fc1"));
+    await recordFlashcardMark({ ...markOf("k-a.fc1"), answeredAt: T1 });
     const before = await snapshot();
+    expect(before.note?.lastPractisedAt).toBe(T1);
     const original = IDBObjectStore.prototype.put;
     // The Note put becomes an `add` of an existing key: it fails later with ConstraintError, after the
     // progress and Round puts were queued.
