@@ -2,9 +2,18 @@
 // NFR-4, NFR-6, UX-DR12). /api/status and /api/simpler are stubbed with page.route; records are seeded
 // straight into IndexedDB, so nothing reaches the provider.
 import { createHash } from "node:crypto";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Request } from "@playwright/test";
-import { seedConsent, seedNoteRecords, type SeedNote, type SeedPassage, type SeedStudySet } from "./seed";
+import {
+  axeBlocking,
+  mainButton,
+  overflow,
+  quote,
+  seedConsent,
+  seedNoteRecords,
+  type SeedNote,
+  type SeedPassage,
+  type SeedStudySet,
+} from "./seed";
 
 const MODEL = "anthropic/claude-haiku-5.5";
 const PROMPT_VERSION = "2";
@@ -28,7 +37,6 @@ const PASSAGES: SeedPassage[] = [
 const BARE_HASH = createHash("sha256")
   .update(PASSAGES.map((p) => p.text).join("\n\n"), "utf8")
   .digest("hex");
-const quote = (p: SeedPassage) => p.text.slice(0, 60);
 const CONCEPTS = [
   { id: "k-normalisering", name: "Normalisering", passage: 0 },
   { id: "k-forste", name: "Første normalform", passage: 1 },
@@ -119,17 +127,7 @@ async function openRound(page: Page, { width = 1280, cards = true } = {}) {
   await expect(page.getByRole("heading", { level: 1, name: "Runde 1" })).toBeFocused();
 }
 
-async function axeBlocking(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-}
-
-const overflow = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const button = (page: Page, name: string) => page.locator("main").getByRole("button", { name, exact: true });
-const simplerButton = (page: Page) => button(page, MSG.simpler);
+const simplerButton = (page: Page) => mainButton(page, MSG.simpler);
 const explanation = (page: Page) => page.locator("main").getByText(EXPLANATION_TEXT, { exact: true });
 const pendingLine = (page: Page) => page.locator("main").getByRole("status").filter({ hasText: MSG.pending });
 
@@ -147,10 +145,10 @@ test("Flashcard back: Tab reaches 'Forklar enklere' after the marks; one press =
   await openRound(page);
   const card = page.getByRole("region", { name: "Kort 1 av 2" });
   await expect(simplerButton(page)).toHaveCount(0); // front: no button
-  await button(page, MSG.reveal).click();
+  await mainButton(page, MSG.reveal).click();
 
   await expect(simplerButton(page).locator("xpath=..").getByRole("button")).toHaveText(["Kunne det ikke", MSG.known, MSG.simpler]);
-  await button(page, MSG.known).focus();
+  await mainButton(page, MSG.known).focus();
   await page.keyboard.press("Tab");
   await expect(simplerButton(page)).toBeFocused();
   const ring = await simplerButton(page).evaluate((el) => getComputedStyle(el).outlineStyle);
@@ -192,7 +190,7 @@ test("Quote failure: simpler.fail with the card's own Quote", async ({ page }) =
     json: { ...success(body).json, quote: "denne setningen står ikke i notatet i det hele tatt" },
   }));
   await openRound(page);
-  await button(page, MSG.reveal).click();
+  await mainButton(page, MSG.reveal).click();
   await simplerButton(page).click();
   api.release();
   const alert = page.locator("main").getByRole("alert");
@@ -206,7 +204,7 @@ test("Quote failure: simpler.fail with the card's own Quote", async ({ page }) =
 test("a 504 from the Proxy: simpler.fail, one request, no retry", async ({ page }) => {
   const api = await stubApi(page, () => ({ status: 504, json: { code: "simpler.fail" } }));
   await openRound(page);
-  await button(page, MSG.reveal).click();
+  await mainButton(page, MSG.reveal).click();
   await simplerButton(page).click();
   api.release();
   await expect(page.locator("main").getByRole("alert")).toContainText(MSG.fail);
@@ -217,7 +215,7 @@ test("no request without a press; the next Item and a reload drop the explanatio
   const seen = countSimplerRequests(page);
   const api = await stubApi(page, success);
   await openRound(page);
-  await button(page, MSG.reveal).click();
+  await mainButton(page, MSG.reveal).click();
   await expect(simplerButton(page)).toBeVisible();
   expect(seen).toHaveLength(0);
 
@@ -225,15 +223,15 @@ test("no request without a press; the next Item and a reload drop the explanatio
   api.release();
   await expect(explanation(page)).toBeVisible();
 
-  await button(page, MSG.known).click();
+  await mainButton(page, MSG.known).click();
   await expect(page.getByRole("heading", { level: 2, name: "Kort 2 av 2" })).toBeFocused();
-  await button(page, MSG.reveal).click();
+  await mainButton(page, MSG.reveal).click();
   await expect(simplerButton(page)).toBeVisible();
   await expect(explanation(page)).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Runde 1" })).toBeFocused();
-  await button(page, MSG.reveal).click();
+  await mainButton(page, MSG.reveal).click();
   await expect(simplerButton(page)).toBeVisible();
   await expect(explanation(page)).toHaveCount(0);
   expect(seen).toHaveLength(1);
@@ -244,7 +242,7 @@ test("320 px, answered Quiz Question: the button before 'Neste spørsmål', ≥ 
   await openRound(page, { width: 320, cards: false });
   await expect(simplerButton(page)).toHaveCount(0); // unanswered: no button
   await page.locator("main ul button").first().click();
-  await expect(button(page, MSG.next)).toBeVisible();
+  await expect(mainButton(page, MSG.next)).toBeVisible();
 
   const region = page.getByRole("region", { name: "Spørsmål 1 av 2" });
   const actions = simplerButton(page).locator("xpath=..").getByRole("button");

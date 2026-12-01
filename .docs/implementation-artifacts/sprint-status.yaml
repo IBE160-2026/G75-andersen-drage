@@ -203,9 +203,11 @@ action_items:
     epic: 2
     action: "When the next story adds a route page and e2e spec (Story 3.1 added neither;
       currently Story 4.3 Arkiv, /arkiv): extract shared route-page loading and the
-      copied e2e helpers into one module; group round.spec.ts by story"
+      copied e2e helpers into one module; group round.spec.ts by story. Closed by
+      epic-3-retro-item-21 (e2e half); route-page loading re-deferred to Story 4.3
+      in deferred-work.md"
     owner: "Tor"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-11-28.md"
   - id: "epic-3-retro-item-17-before-story-4-5-make-the-per-note-reset"
     epic: 3
@@ -247,7 +249,7 @@ action_items:
       helpers) into e2e/seed.ts now and group round.spec.ts by story; close epic-2-retro-item-16
       when done"
     owner: "Tor"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-30.md"
   - id: "epic-3-retro-item-22-add-agents-md-pitfall-rebuild-web-proxy"
     epic: 3

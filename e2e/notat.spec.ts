@@ -2,9 +2,19 @@
 // FR-6, FR-10–12, NFR-6, NFR-7). Story 1.12's reference jump (FR-12, UX-DR10, UX-DR11) is at the end, then Story 3.1's 'Dine notater' (FR-25, FR-11), then Story 3.2's Readiness Score (FR-19, UX-DR5, UX-DR6). Records are seeded straight into IndexedDB; the only POST ('Prøv igjen'
 // after err.noConcepts) is stubbed, so nothing reaches the provider.
 import { createHash } from "node:crypto";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { readStore, seedConsent, seedNoteRecords, type SeedConceptProgress, type SeedNote, type SeedPassage, type SeedStudySet } from "./seed";
+import {
+  axeBlocking,
+  overflow,
+  quote,
+  readStore,
+  seedConsent,
+  seedNoteRecords,
+  type SeedConceptProgress,
+  type SeedNote,
+  type SeedPassage,
+  type SeedStudySet,
+} from "./seed";
 
 const MODEL = "anthropic/claude-haiku-5.5";
 const PROMPT_VERSION = "2";
@@ -39,7 +49,6 @@ const NOTE_HASH = createHash("sha256")
   .update(PASSAGES.map((p) => p.text).join("\n\n"), "utf8")
   .digest("hex");
 const CACHE_KEY = `${NOTE_HASH}:${PROMPT_VERSION}:${MODEL}`;
-const quote = (p: SeedPassage) => p.text.slice(0, 60);
 
 const NOTE: SeedNote = {
   noteHash: NOTE_HASH,
@@ -119,13 +128,6 @@ function rawStudySetFor(passages: SeedPassage[]) {
   };
 }
 
-async function axeBlocking(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-}
-
 async function openOverview(page: Page, set: SeedStudySet | null = studySet(), width = 1280) {
   await page.setViewportSize({ width, height: 800 });
   await seedConsent(page, "accepted");
@@ -137,9 +139,6 @@ async function openOverview(page: Page, set: SeedStudySet | null = studySet(), w
 
 const h1 = (page: Page) => page.getByRole("heading", { level: 1, name: TITLE });
 const region = (page: Page) => page.getByRole("region", { name: `Kilde · ${FILE_NAME}` });
-const overflow = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
 test("desktop: title, study panel and source panel side by side, source on the left, DOM main → aside", async ({ page }) => {
   await openOverview(page);
   await expect(h1(page)).toBeFocused();
