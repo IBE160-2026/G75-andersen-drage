@@ -23,3 +23,11 @@
 - source_spec: `.docs/implementation-artifacts/spec-fix-gate-waits-for-status.md`
   summary: Add tests for the status wait beyond the logic already covered: a component test for `AppSettingsProvider.waitForStatus` (settles once, not on a Strict Mode abort), an e2e where status never answers (wait, then `err.noKey`), an e2e that Demo Mode and a missing Consent do not wait, and a second drop during the wait being ignored.
   evidence: Blind Hunter review of the fix; `gateNeedsStatus` (web/api/studySet.test.ts) and `fetchStatus` timeout (web/api/status.test.ts) are unit-tested, the three race e2e tests fail on the old code, but these paths have no direct test.
+
+- source_spec: `.docs/implementation-artifacts/spec-fix-retro3-item-18-simpler-mode-from-note.md`
+  summary: Check whether the Study Set flow (`requestStudySet`, `checkSendGate`, `gateNeedsStatus`, `currentSendMode` in `web/api/studySet.ts`; callers in `web/app/page.tsx` and `web/components/Generating/Generating.tsx`) can act on a Note whose `demo:` prefix disagrees with the Demo Mode setting, as Explain Simpler did before this fix.
+  evidence: Blind Hunter on the item-18 fix (maybe-false, medium if true). These paths still take the mode from `sendMode(readSettings())`. It is real if a regenerate or retry can start from a Note opened by URL in the other mode (for example `/notat/demo:{hash}` with Demo Mode off); check the regenerate and 'Prøv igjen' entry points.
+
+- source_spec: `.docs/implementation-artifacts/spec-fix-retro3-item-18-simpler-mode-from-note.md`
+  summary: Note in AD-20 (ARCHITECTURE-SPINE.md) and `spec-3-6-explain-simpler.md` that Explain Simpler takes its mode from the Note key (`isDemoKey`), not from the Demo Mode setting.
+  evidence: Blind Hunter on the item-18 fix (low). AD-20 and spec 3.6 still describe `sendMode(readSettings())` / `gateNeedsStatus` for Simpler; a reader would assume the setting decides. Spec and architecture edits are out of scope for a fix PR.

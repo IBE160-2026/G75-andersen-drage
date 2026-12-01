@@ -1,14 +1,15 @@
 // POST /api/simpler (Story 3.6; FR-16, FR-23, AD-6, AD-11, AD-20, NFR-4, NFR-5). Never throws, never retries.
-// Order: mode and send gate from freshly read settings → single-flight per mode and Item ID → POST with a
-// 20 s browser timeout merged with the caller's signal → guarded parse of the SimplerExplanation.
+// Order: mode from the Note key, send gate from freshly read settings → single-flight per mode, Note Hash
+// and Item ID (epic-3 retro F2) → POST with a 20 s browser timeout merged with the caller's signal →
+// guarded parse of the SimplerExplanation.
 // Every failure is `simpler.fail`: the screen then shows the Item's own Quote.
 import { z } from "zod";
-import { canSend } from "../core/gate";
+import { canSend, type SendMode } from "../core/gate";
+import { bareNoteHash, isDemoKey } from "../core/ids";
 import type { SimplerRequestItem } from "../core/simpler";
 import { readSettings } from "../storage/settings";
 import type { components } from "./schema";
 import type { Status } from "./status";
-import { sendMode } from "./studySet";
 
 export type SimplerExplanation = components["schemas"]["SimplerExplanation"];
 type SimplerRequest = components["schemas"]["SimplerRequest"];
@@ -32,10 +33,10 @@ const SimplerExplanationSchema: z.ZodType<SimplerExplanation> = z.object({
 });
 
 type RequestOptions = {
-  /** The bare Note Hash (no `demo:` prefix). */
-  noteHash: string;
+  /** The stored Note key (`note.noteHash`): a `demo:` prefix makes the request a demo one (epic-3 retro F2). */
+  noteKey: string;
   itemId: string;
-  /** The Item's own Passage and the Item; never sent in Demo Mode (D-21). */
+  /** The Item's own Passage and the Item; never sent for a demo Note (D-21). */
   passage: Passage;
   item: SimplerRequestItem;
   /** The settled status from `useAppSettings().waitForStatus()`; null counts as no key. */
@@ -47,14 +48,24 @@ type RequestOptions = {
 
 const pending = new Map<string, Promise<SimplerResult>>();
 
+/** Live or demo by the Note, not by the Demo Mode setting (epic-3 retro F2). */
+function noteMode(noteKey: string): SendMode {
+  return isDemoKey(noteKey) ? "demo" : "live";
+}
+
+/** True when the gate's answer for this Note depends on /api/status: a live Note with Consent accepted. */
+export function simplerNeedsStatus(noteKey: string): boolean {
+  return noteMode(noteKey) === "live" && readSettings().consent === "accepted";
+}
+
 /**
- * One Simpler Explanation, live or demo by the current settings. A second call for the same mode and Item
+ * One Simpler Explanation, live or demo by the Note key. A second call for the same mode, Note and Item
  * ID while one is in flight returns the pending promise (no second request). Aborting the caller's signal
  * aborts the request and frees the Item ID. A closed gate, a network error, a timeout, any non-2xx and an
  * invalid body all resolve to `simpler.fail`.
  */
 export function requestSimpler({
-  noteHash,
+  noteKey,
   itemId,
   passage,
   item,
@@ -63,12 +74,12 @@ export function requestSimpler({
   fetchImpl = fetch,
   timeoutMs = SIMPLER_TIMEOUT_MS,
 }: RequestOptions): Promise<SimplerResult> {
-  const settings = readSettings();
-  const mode = sendMode(settings);
-  if (!canSend(settings, status, mode).ok) return Promise.resolve(FAILED);
+  const mode = noteMode(noteKey);
+  const noteHash = bareNoteHash(noteKey);
+  if (!canSend(readSettings(), status, mode).ok) return Promise.resolve(FAILED);
   if (signal?.aborted) return Promise.resolve(FAILED);
 
-  const flightKey = `${mode}:${itemId}`;
+  const flightKey = `${mode}:${noteHash}:${itemId}`;
   const inFlight = pending.get(flightKey);
   if (inFlight) return inFlight;
 
@@ -83,7 +94,7 @@ export function requestSimpler({
   };
   signal?.addEventListener("abort", onAbort, { once: true });
 
-  // Demo Mode sends no Note text (D-21): the Proxy finds the Fixture entry by Note Hash and Item ID.
+  // A demo Note sends no Note text (D-21): the Proxy finds the Fixture entry by Note Hash and Item ID.
   const body: SimplerRequest =
     mode === "demo"
       ? { mode, noteHash, itemId, passage: null, item: null }

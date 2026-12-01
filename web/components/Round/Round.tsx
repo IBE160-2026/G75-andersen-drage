@@ -2,9 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { requestSimpler } from "../../api/simpler";
-import { gateNeedsStatus } from "../../api/studySet";
-import { bareNoteHash } from "../../core/ids";
+import { requestSimpler, simplerNeedsStatus } from "../../api/simpler";
 import { updateMastery } from "../../core/mastery";
 import { contentLang } from "../../core/overview";
 import { isQuizAnswer, type MasteryState } from "../../core/round";
@@ -143,9 +141,9 @@ export function RoundScreen({
     let view: SimplerView = { phase: "failed" };
     const passage = passagesById.get(target.passageId);
     if (passage) {
-      const status = gateNeedsStatus() ? await waitForStatus() : null;
+      const status = simplerNeedsStatus(note.noteHash) ? await waitForStatus() : null;
       const result = await requestSimpler({
-        noteHash: bareNoteHash(note.noteHash),
+        noteKey: note.noteHash,
         itemId: target.id,
         passage,
         item: simplerRequestItem(target),

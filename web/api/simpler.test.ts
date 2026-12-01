@@ -1,7 +1,8 @@
 // Story 3.6: the Explain Simpler client (gate, single-flight, 20 s abort, every error → simpler.fail, demo body).
+// Epic-3 retro F2: the mode comes from the Note key, and single-flight is keyed per Note.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Settings } from "../storage/settings";
-import { requestSimpler, SIMPLER_TIMEOUT_MS, type SimplerExplanation } from "./simpler";
+import { requestSimpler, SIMPLER_TIMEOUT_MS, simplerNeedsStatus, type SimplerExplanation } from "./simpler";
 import type { Status } from "./status";
 
 let settings: Settings = { schemaVersion: 1, consent: "accepted" };
@@ -9,6 +10,7 @@ vi.mock("../storage/settings", () => ({ readSettings: () => settings }));
 
 const STATUS: Status = { keyConfigured: true, model: "m", provider: "OpenRouter", promptVersion: "2" };
 const HASH = "a".repeat(64);
+const DEMO_KEY = `demo:${HASH}`;
 const PASSAGE = { id: "p1", text: "Fotosyntese er prosessen der planter lager sukker." };
 const ITEM = { question: "Hva?", answer: "Sukker.", quote: "prosessen der planter lager sukker" };
 const EXPLANATION: SimplerExplanation = {
@@ -37,7 +39,7 @@ const hanging = () =>
   );
 
 const call = (fetchImpl: typeof fetch, extra: Partial<Parameters<typeof requestSimpler>[0]> = {}) =>
-  requestSimpler({ noteHash: HASH, itemId: itemId(), passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl, ...extra });
+  requestSimpler({ noteKey: HASH, itemId: itemId(), passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl, ...extra });
 
 beforeEach(() => {
   settings = { schemaVersion: 1, consent: "accepted" };
@@ -72,18 +74,18 @@ describe("request body", () => {
   it("live: the Passage and the Item", async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () => json(EXPLANATION));
     const id = itemId();
-    await requestSimpler({ noteHash: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl });
+    await requestSimpler({ noteKey: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl });
     const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe("/api/simpler");
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({ mode: "live", noteHash: HASH, itemId: id, passage: PASSAGE, item: ITEM });
   });
 
-  it("demo: no Note text, no Consent or status needed", async () => {
+  it("demo Note: no Note text, no Consent or status needed, the bare Note Hash", async () => {
     settings = { schemaVersion: 1, demoMode: true };
     const fetchImpl = vi.fn<typeof fetch>(async () => json(EXPLANATION));
     const id = itemId();
-    expect(await requestSimpler({ noteHash: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: null, fetchImpl })).toEqual({
+    expect(await requestSimpler({ noteKey: DEMO_KEY, itemId: id, passage: PASSAGE, item: ITEM, status: null, fetchImpl })).toEqual({
       ok: true,
       explanation: EXPLANATION,
     });
@@ -94,30 +96,82 @@ describe("request body", () => {
   });
 });
 
+describe("mode from the Note, not the Demo Mode setting (epic-3 retro F2)", () => {
+  it("a demo Note with Demo Mode off sends a demo request", async () => {
+    settings = { schemaVersion: 1 };
+    const fetchImpl = vi.fn<typeof fetch>(async () => json(EXPLANATION));
+    const id = itemId();
+    expect(await call(fetchImpl, { noteKey: DEMO_KEY, itemId: id, status: null })).toEqual({ ok: true, explanation: EXPLANATION });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body))).toEqual({ mode: "demo", noteHash: HASH, itemId: id, passage: null, item: null });
+  });
+
+  it("a live Note with Demo Mode on sends a live request through the gate", async () => {
+    settings = { schemaVersion: 1, consent: "accepted", demoMode: true };
+    const fetchImpl = vi.fn<typeof fetch>(async () => json(EXPLANATION));
+    const id = itemId();
+    expect(await call(fetchImpl, { itemId: id })).toEqual({ ok: true, explanation: EXPLANATION });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body))).toMatchObject({ mode: "live", noteHash: HASH, itemId: id, passage: PASSAGE });
+    settings = { schemaVersion: 1, demoMode: true };
+    expect(await call(fetchImpl)).toEqual(FAIL);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("simplerNeedsStatus: a live Note with Consent accepted, whatever Demo Mode says", () => {
+    settings = { schemaVersion: 1, consent: "accepted", demoMode: true };
+    expect(simplerNeedsStatus(HASH)).toBe(true);
+    expect(simplerNeedsStatus(DEMO_KEY)).toBe(false);
+    settings = { schemaVersion: 1, consent: "declined" };
+    expect(simplerNeedsStatus(HASH)).toBe(false);
+    expect(simplerNeedsStatus(DEMO_KEY)).toBe(false);
+    settings = { schemaVersion: 1 };
+    expect(simplerNeedsStatus(HASH)).toBe(false);
+    expect(simplerNeedsStatus(DEMO_KEY)).toBe(false);
+  });
+});
+
 describe("single-flight", () => {
   it("a second call for the same Item while pending sends nothing and shares the result", async () => {
     let answer!: (res: Response) => void;
     const fetchImpl = vi.fn<typeof fetch>(() => new Promise((resolve) => (answer = resolve)));
     const id = itemId();
-    const first = requestSimpler({ noteHash: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl });
-    const second = requestSimpler({ noteHash: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl });
+    const first = requestSimpler({ noteKey: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl });
+    const second = requestSimpler({ noteKey: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl });
     expect(second).toBe(first);
     answer(json(EXPLANATION));
     expect(await first).toEqual({ ok: true, explanation: EXPLANATION });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     // Settled: the next press is a new request (one press = one request).
-    await requestSimpler({ noteHash: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl: vi.fn(async () => json(EXPLANATION)) });
+    await requestSimpler({ noteKey: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl: vi.fn(async () => json(EXPLANATION)) });
+  });
+
+  it("the same Item ID in two Notes is two flights", async () => {
+    const fetchImpl = hanging();
+    const controller = new AbortController();
+    const id = itemId();
+    const other = "b".repeat(64);
+    const first = call(fetchImpl, { itemId: id, signal: controller.signal });
+    const second = call(fetchImpl, { itemId: id, noteKey: other, signal: controller.signal });
+    const demo = call(fetchImpl, { itemId: id, noteKey: DEMO_KEY, signal: controller.signal });
+    expect(second).not.toBe(first);
+    expect(demo).not.toBe(first);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    const bodies = fetchImpl.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies[1]).toMatchObject({ mode: "live", noteHash: other });
+    // Same Note Hash and Item ID, live vs demo: the mode in the flight key keeps them apart.
+    expect(bodies[2]).toEqual({ mode: "demo", noteHash: HASH, itemId: id, passage: null, item: null });
+    controller.abort();
+    expect(await Promise.all([first, second, demo])).toEqual([FAIL, FAIL, FAIL]);
   });
 
   it("aborting the caller's signal resolves simpler.fail and frees the Item ID", async () => {
     const fetchImpl = hanging();
     const controller = new AbortController();
     const id = itemId();
-    const first = requestSimpler({ noteHash: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl, signal: controller.signal });
+    const first = requestSimpler({ noteKey: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl, signal: controller.signal });
     controller.abort();
     expect(await first).toEqual(FAIL);
     const again = vi.fn<typeof fetch>(async () => json(EXPLANATION));
-    expect(await requestSimpler({ noteHash: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl: again })).toEqual({
+    expect(await requestSimpler({ noteKey: HASH, itemId: id, passage: PASSAGE, item: ITEM, status: STATUS, fetchImpl: again })).toEqual({
       ok: true,
       explanation: EXPLANATION,
     });
