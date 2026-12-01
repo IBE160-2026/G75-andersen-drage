@@ -133,11 +133,14 @@ describe("design tokens (AD-15)", () => {
 });
 
 describe("feature flags (AD-17)", () => {
-  it("keeps every Should flag off", () => {
+  // A completed story turns its flag on in its last commit (Story 4.6: panicMode); the rest stay off.
+  const ON = new Set(["panicMode"]);
+
+  it("keeps every Should flag off except those of completed stories", () => {
     expect(Object.keys(features).sort()).toEqual(
       ["archive", "darkMode", "exportImport", "importance", "panicMode", "shortcuts"],
     );
-    for (const [name, on] of Object.entries(features)) expect(on, name).toBe(false);
+    for (const [name, on] of Object.entries(features)) expect(on, name).toBe(ON.has(name));
   });
 });
 
