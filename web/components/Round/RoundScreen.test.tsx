@@ -26,7 +26,11 @@ vi.mock("../../storage/db", () => ({
 // Story 3.6: the Round screen reads the settled status for 'Forklar enklere'; the client is stubbed.
 vi.mock("../AppSettings/AppSettings", () => ({ useAppSettings: () => ({ waitForStatus: async () => null }) }));
 const requestSimpler = vi.fn();
-vi.mock("../../api/simpler", () => ({ requestSimpler: (options: unknown) => requestSimpler(options) }));
+const simplerNeedsStatus = vi.fn((_noteKey: string) => false);
+vi.mock("../../api/simpler", () => ({
+  requestSimpler: (options: unknown) => requestSimpler(options),
+  simplerNeedsStatus: (noteKey: string) => simplerNeedsStatus(noteKey),
+}));
 
 const { RoundScreen } = await import("./Round");
 const { NoteSessionProvider, useNoteSession } = await import("../NoteSession/NoteSession");
@@ -358,16 +362,18 @@ describe("Explain Simpler on the Round screen (Story 3.6)", () => {
     expect(status()?.textContent).toBe("");
   });
 
-  it("one press: one request with the bare Note Hash, pending in place, a second press sends nothing", async () => {
+  it("one press: one request with the Note key, pending in place, a second press sends nothing", async () => {
     await click(t("card.reveal"));
     await press();
     expect(requestSimpler).toHaveBeenCalledTimes(1);
     expect(requestSimpler.mock.calls[0][0]).toMatchObject({
-      noteHash: BARE,
+      noteKey: `demo:${BARE}`,
       itemId: "k-a.fc1",
       passage: { id: "p1", text: TEXT },
       item: { question: "Forside 1", answer: "Svar 1", quote: QUOTE },
     });
+    // Epic-3 retro F2: the status check is asked about this Note, not the Demo Mode setting.
+    expect(simplerNeedsStatus).toHaveBeenCalledWith(`demo:${BARE}`);
     expect(simplerButton().getAttribute("aria-disabled")).toBe("true");
     expect(status()?.textContent).toBe(t("simpler.pending"));
     await press();
