@@ -83,13 +83,22 @@ export async function extractNote(fileName: string, bytes: Uint8Array): Promise<
 }
 
 /**
+ * Epic-3 retro item 19 (F5): the most characters a paste may hold before any extraction runs, so a
+ * multi-MB paste cannot freeze the main thread. About three times the length of 15 000 words
+ * (`MAX_WORDS`), so no valid Note is rejected by it. A character count, not a `maxLength` on the field.
+ */
+export const MAX_PASTE_CHARS = 300_000;
+
+/**
  * Story 3.4 (FR-2): pasted text through the same `.txt` pipeline, on the main thread (no bytes, no
  * decoding, no worker). A leading BOM is stripped as `decodeText` does, so text that was uploaded as
- * `.txt` gets the same Note Hash. Rejections: noText (`err.noText.paste`) → tooShort → tooLong.
+ * `.txt` gets the same Note Hash. Rejections: over `MAX_PASTE_CHARS` (`err.tooLong`, checked right after the BOM
+ * strip, before any splitting) → noText (`err.noText.paste`) → tooShort → tooLong.
  * The Note's title is the first line of its first Passage (`pasteTitle`); it is also the `fileName` shown in `note.meta`.
  */
 export function extractPastedText(text: string): ExtractResult {
   const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  if (body.length > MAX_PASTE_CHARS) return { ok: false, error: "err.tooLong" };
   const passages = toPassages(toParagraphs(body));
   const wordCount = countWords(passages);
   if (wordCount === 0) return { ok: false, error: "err.noText.paste" };

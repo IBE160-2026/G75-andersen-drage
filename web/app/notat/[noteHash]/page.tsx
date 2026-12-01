@@ -57,6 +57,7 @@ const number = new Intl.NumberFormat("nb-NO");
 // context while this page shows them, with the Note's progress rows (Story 3.2). A missing record gets the
 // `note.missing` empty state; an unreadable one is reset first and gets `storage.reset` (Story 3.7).
 // After `err.noConcepts`, 'Prøv igjen' renders Genererer in place; once it has saved, the records reload.
+// Epic-3 retro item 19: 'Fortsett' on a Round ended in another tab reloads them in place too.
 export default function NoteOverviewPage() {
   const params = useParams<{ noteHash: string }>();
   const noteHash = decodeParam(params?.noteHash);
@@ -130,6 +131,7 @@ export default function NoteOverviewPage() {
       progress={state.progress}
       wide={wide}
       onRetry={() => setRegenerating(true)}
+      onReload={() => setReload((n) => n + 1)}
       interrupted={state.interrupted}
     />
   );
