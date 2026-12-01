@@ -38,8 +38,8 @@ const ITEM_HEADING_ID = "round-item-heading";
  * recomposed. The progress line is the focused `h1` "Runde {n}" (": quiz" visually hidden in the Quiz
  * part) and the Item `h2` ("Kort {x} av {y}", or "Spørsmål {x} av {y}") set inline, then the 6 px
  * `aria-hidden` bar (filled per part: x / y) and the current concept's Mastery chip; a review Round shows
- * `round.review`. Below, in the Notatoversikt split / tabs (reset to 'Studier' per Item): the current
- * Flashcard or Quiz Question.
+ * `round.review`, a Panic Round (Story 4.6) `panic.start` in the same slot. Below, in the Notatoversikt
+ * split / tabs (reset to 'Studier' per Item): the current Flashcard or Quiz Question.
  *
  * The shown Item is local state (`shown`, an index into `itemIds`), not the answer count: an answered
  * Quiz Question stays on screen until `quiz.next`. It starts at the first unanswered Item. Focus moves to
@@ -287,6 +287,13 @@ export function RoundScreen({
         <MasteryChip state={state} />
       </div>
       {round.review ? <p className={styles.review}>{t("round.review")}</p> : null}
+      {round.panic ? (
+        <p className={styles.panic}>
+          {round.conceptIds.length === 1
+            ? t("panic.startOne")
+            : format("panic.start", { n: String(round.conceptIds.length) })}
+        </p>
+      ) : null}
       <StudyLayout
         key={itemId}
         note={note}

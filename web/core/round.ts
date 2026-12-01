@@ -57,6 +57,12 @@ export type Round = {
    * the Study Set is replaced under the same key. Absent on Rounds stored before 3.3.
    */
   quizQuestions?: VerifiedQuizQuestion[];
+  /**
+   * Story 4.6 (FR-20, D-34): true for a Panic Round ('Eksamen om en time'), set only by `composePanicRound`.
+   * It only drives the Round screen's `panic.start` line. Optional, so no schemaVersion bump; absent on
+   * normal Rounds and on Rounds stored before 4.6.
+   */
+  panic?: boolean;
 };
 
 /** At most this many concepts per Round. */
@@ -124,15 +130,10 @@ export function shuffledIndices(n: number, random: () => number): number[] {
   return order;
 }
 
-/**
- * FR-18: ≤ 10 concepts, never *not covered*. Shaky then new, up to 8 (each least recently shown first,
- * ties by Centrality Rank), then `max(1, round(0.2 × n))` known (n = shaky + new included), least
- * recently shown first. With no shaky or new concept: up to 10 known, `review: true`.
- * Returns null when no concept is covered (no Round can start).
- */
-export function composeRound(input: ComposeRoundInput): RoundComposition | null {
+/** Every covered concept in Centrality Rank order, with its progress (no row → new, never shown). */
+function eligibleCandidates(input: ComposeRoundInput): Candidate[] {
   const rows = new Map(input.progress.map((p) => [p.keyConceptId, p]));
-  const eligible: Candidate[] = sortConcepts(input.concepts)
+  return sortConcepts(input.concepts)
     .filter((concept) => concept.covered)
     .map((concept) => {
       const row = rows.get(concept.id);
@@ -143,6 +144,16 @@ export function composeRound(input: ComposeRoundInput): RoundComposition | null 
         lastUsed: row?.lastUsedQuizQuestionId ?? null,
       };
     });
+}
+
+/**
+ * FR-18: ≤ 10 concepts, never *not covered*. Shaky then new, up to 8 (each least recently shown first,
+ * ties by Centrality Rank), then `max(1, round(0.2 × n))` known (n = shaky + new included), least
+ * recently shown first. With no shaky or new concept: up to 10 known, `review: true`.
+ * Returns null when no concept is covered (no Round can start).
+ */
+export function composeRound(input: ComposeRoundInput): RoundComposition | null {
+  const eligible = eligibleCandidates(input);
   if (eligible.length === 0) return null;
 
   const inState = (state: MasteryState) => byLeastRecentlyShown(eligible.filter((c) => c.state === state));
@@ -153,6 +164,39 @@ export function composeRound(input: ComposeRoundInput): RoundComposition | null 
     ? known.slice(0, ROUND_SIZE)
     : [...shakyAndNew, ...known.slice(0, Math.max(1, Math.round(KNOWN_SHARE * shakyAndNew.length)))];
 
+  return buildComposition(input, eligible, included, review, false);
+}
+
+const PANIC_ORDER: readonly MasteryState[] = ["shaky", "new", "known"];
+
+/**
+ * Story 4.6 (FR-20, Panic Mode 'Eksamen om en time'): the 10 covered concepts with the best Centrality
+ * Rank (all of them if fewer), then a stable reorder shaky → new → known (rank order kept inside each
+ * state). A shaky concept outside the top 10 is left out, the one exception to FR-18. Items as FR-18
+ * (`buildComposition`); `review: false` and `panic: true` always.
+ * Returns null when no concept is covered (no Round can start).
+ */
+export function composePanicRound(input: ComposeRoundInput): RoundComposition | null {
+  const eligible = eligibleCandidates(input);
+  if (eligible.length === 0) return null;
+
+  const top = eligible.slice(0, ROUND_SIZE);
+  const included = PANIC_ORDER.flatMap((state) => top.filter((c) => c.state === state));
+  return buildComposition(input, eligible, included, false, true);
+}
+
+/**
+ * The FR-18 Item rule, shared by both composers so it cannot drift: per included concept all its
+ * Flashcards and one rotating Quiz Question (`nextQuizQuestionId`); Flashcards in concept order, then
+ * Quiz Questions in concept order. `panic` is set on the Round only when true.
+ */
+function buildComposition(
+  input: ComposeRoundInput,
+  eligible: readonly Candidate[],
+  included: readonly Candidate[],
+  review: boolean,
+  panic: boolean,
+): RoundComposition {
   const flashcardIds: string[] = [];
   const quizQuestionIds: string[] = [];
   const quizQuestions: VerifiedQuizQuestion[] = [];
@@ -183,6 +227,7 @@ export function composeRound(input: ComposeRoundInput): RoundComposition | null 
       startedAt: input.now,
       completedAt: null,
       quizQuestions,
+      ...(panic ? { panic: true } : {}),
     },
     eligibleConceptIds: eligible.map((c) => c.concept.id),
     usedQuizQuestionIds,

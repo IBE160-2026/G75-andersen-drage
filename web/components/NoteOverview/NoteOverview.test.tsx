@@ -4,11 +4,14 @@
 // text unchanged. D-25: the start block comes before the summary. Storage and the router are stubbed.
 // Story 3.5: the interrupted Round banner replaces the start block under the score; a stale Round shows none.
 // Epic-3 retro item 19: 'Fortsett' re-reads the Round; one ended in another tab reloads in place instead.
+// Story 4.6: 'Eksamen om en time' beside 'Start runde' only with features.panicMode, no banner and a covered
+// concept. The flags are a mutable copy of the real ones, so every other test runs with the shipped value.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "../../i18n/messages";
 import type { ConceptProgressRecord, NoteRecord, RoundRecord, StudySetRecord } from "../../storage/db";
+import type { FeatureName } from "../../features";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -18,6 +21,9 @@ const startRound = vi.fn();
 const readRound = vi.fn();
 const onReload = vi.fn();
 vi.mock("../../storage/db", () => ({ readNote, readStudySet: vi.fn(), readConceptProgress, startRound, readRound }));
+const shipped = (await vi.importActual<typeof import("../../features")>("../../features")).features;
+const flags: Record<FeatureName, boolean> = { ...shipped };
+vi.mock("../../features", () => ({ features: flags }));
 
 const { NoteOverview } = await import("./NoteOverview");
 
@@ -76,6 +82,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  Object.assign(flags, shipped);
 });
 
 function render(progress: ConceptProgressRecord[], studySet: StudySetRecord = SET, interrupted: RoundRecord | null = null) {
@@ -277,5 +284,72 @@ describe("NoteOverview interrupted Round banner (Story 3.5)", () => {
     render([], SET, { ...INTERRUPTED, status: "abandoned" });
     expect(region()).toBeNull();
     expect(startButton()).toBeDefined();
+  });
+});
+
+describe("NoteOverview 'Eksamen om en time' (Story 4.6)", () => {
+  const panicButton = () => [...container.querySelectorAll("button")].find((b) => b.textContent === t("panic.button"));
+  const startButton = () => [...container.querySelectorAll("button")].find((b) => b.textContent === t("overview.start"));
+
+  it("flag off: no Panic Mode entry, 'Start runde' unchanged", () => {
+    flags.panicMode = false;
+    render([]);
+    expect(panicButton()).toBeUndefined();
+    expect(startButton()).toBeDefined();
+  });
+
+  it("flag on: a secondary button right after 'Start runde', in the start block, before the hint", () => {
+    flags.panicMode = true;
+    render([]);
+    const panic = panicButton();
+    expect(panic?.getAttribute("data-variant")).toBe("secondary");
+    expect(startButton()?.nextElementSibling).toBe(panic);
+    expect(precedes(panic!, container.querySelector("#start-hint"))).toBe(true);
+  });
+
+  it("flag on, with the interrupted Round banner: hidden", () => {
+    flags.panicMode = true;
+    render([], SET, INTERRUPTED);
+    expect(container.querySelector('[role="region"]')).not.toBeNull();
+    expect(panicButton()).toBeUndefined();
+  });
+
+  it("flag on, with no covered concept: hidden (err.noConcepts shows)", () => {
+    flags.panicMode = true;
+    render([], { ...SET, concepts: [concept("k-x", 1, false)] });
+    expect(container.querySelector("#no-concepts-error")).not.toBeNull();
+    expect(panicButton()).toBeUndefined();
+  });
+
+  it("starts a Panic Round through the shared start path (startRound gets panic: true, review: false)", async () => {
+    flags.panicMode = true;
+    push.mockReset();
+    startRound.mockReset();
+    readNote.mockResolvedValue({ ok: true, value: NOTE });
+    readConceptProgress.mockResolvedValue({ ok: true, value: [row("k-c", "shaky")] });
+    startRound.mockImplementation(async (composition: { round: Omit<RoundRecord, "number" | "schemaVersion"> }) => ({
+      ok: true,
+      value: { ...composition.round, number: 1, schemaVersion: 1 },
+    }));
+    render([]);
+    await act(async () => panicButton()!.click());
+    expect(startRound).toHaveBeenCalledTimes(1);
+    const { round } = startRound.mock.calls[0][0];
+    expect(round).toMatchObject({ panic: true, review: false, conceptIds: ["k-c", "k-a", "k-b", "k-d"] });
+    expect(push).toHaveBeenCalledWith(`/notat/h/runde/${round.roundId}`);
+  });
+
+  it("a failed start shows err.generation, described by both buttons, which work again", async () => {
+    flags.panicMode = true;
+    startRound.mockReset();
+    readNote.mockResolvedValue({ ok: true, value: NOTE });
+    readConceptProgress.mockResolvedValue({ ok: true, value: [] });
+    startRound.mockResolvedValue({ ok: false, code: "err.generation" });
+    render([]);
+    await act(async () => panicButton()!.click());
+    expect(container.querySelector("#start-error")?.textContent).toContain(t("err.generation"));
+    expect(panicButton()?.getAttribute("aria-describedby")).toBe("start-error");
+    expect(startButton()?.getAttribute("aria-describedby")).toBe("start-hint start-error");
+    expect(panicButton()?.hasAttribute("aria-disabled")).toBe(false);
   });
 });
