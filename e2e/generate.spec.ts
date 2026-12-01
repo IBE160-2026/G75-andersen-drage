@@ -6,9 +6,8 @@
 // Story 3.3: a known Note supplied again opens from the cache with no request (FR-4, AD-9, AD-21).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { readStore, seedConsent } from "./seed";
+import { axeBlocking, quote, readStore, seedConsent } from "./seed";
 
 const FIXTURE = "nb-smidig-scrum.md";
 const TITLE = "nb-smidig-scrum";
@@ -38,7 +37,6 @@ const alert = (page: Page) => page.locator('main [role="alert"]');
 function studySetFor(passages: Passage[]) {
   const usable = passages.filter((p) => [...p.text].length >= 80).slice(0, 6);
   if (usable.length < 6) throw new Error("fixture Note has too few long Passages");
-  const quote = (p: Passage) => p.text.slice(0, 60);
   return {
     concepts: usable.slice(0, 5).map((p, i) => ({
       name: `Begrep ${i + 1}`,
@@ -68,14 +66,6 @@ function hold() {
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
   return { held, release };
-}
-
-/** Serious and critical axe violations on the current view. */
-async function axeBlocking(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
 /** The failure view: focused alert with `text`; Tab goes 'Prøv igjen' (when shown) → 'Tilbake til start'. */
@@ -183,11 +173,7 @@ test("happy: Genererer, exactly 1 POST, both records stored, then Notatoversikt 
   await expect(page.getByText(new RegExp(`^${FIXTURE.replace(/\./g, "\\.")} · \\d[\\d\\s]* ord · \\d[\\d\\s]* avsnitt$`))).toBeVisible();
   // The drop zone is gone: no second submit while pending.
   await expect(input(page)).toHaveCount(0);
-  const results = await new AxeBuilder({ page }).analyze();
-  const blocking = results.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-  expect(blocking).toEqual([]);
+  expect(await axeBlocking(page)).toEqual([]);
 
   release();
   await expect(page).toHaveURL(/\/notat\/[0-9a-f]{64}$/);

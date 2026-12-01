@@ -2,9 +2,8 @@
 // and has no route out, so every generation here is served by the Proxy from proxy/fixtures/: nothing is
 // stubbed and nothing reaches the provider. Each test starts in a fresh browser context.
 // Story 2.5: the full UJ-1 loop on the Norwegian sample, with no key (FR-18, FR-23).
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { readStore, SETTINGS_KEY } from "./seed";
+import { axeBlocking, overflow, readStore, SETTINGS_KEY } from "./seed";
 
 const SAMPLES = [
   { title: "Smidig utvikling og Scrum", noteHash: "2e473642b71bb22d923c1336d60124f5fe636517a5d70b5f89a49984c84f02b1" },
@@ -51,13 +50,6 @@ async function seedSettings(page: Page, settings: Record<string, unknown>) {
   );
 }
 
-async function axeBlocking(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-}
-
 test("examiner path: decline → Demovelger → Norwegian sample → Notatoversikt with a working reference jump", async ({ page }) => {
   const bodies = recordStudySetBodies(page);
   await page.goto("/");
@@ -92,8 +84,7 @@ test("'Prøv demomodus' on Start opens Demovelger; axe is clean there at 1280 an
   await expect(page.getByRole("button", { name: new RegExp(`^${SAMPLES[0].title}`) })).toBeVisible();
   expect(await axeBlocking(page)).toEqual([]);
   await page.setViewportSize({ width: 320, height: 800 });
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
   expect(await axeBlocking(page)).toEqual([]);
 });
 

@@ -1,7 +1,6 @@
 // Story 1.3: Consent gate and Innstillinger › Samtykke (spec I/O & Edge-Case Matrix, FR-5).
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { seedConsent, SETTINGS_KEY } from "./seed";
+import { axeBlocking, overflow, seedConsent, SETTINGS_KEY } from "./seed";
 
 const START_H1 = "Dine notater: ingen ennå";
 // Story 1.14: the first-open decline lands on Demovelger (decided by Tor 2026-11-24).
@@ -14,13 +13,6 @@ const stored = (page: Page) =>
     const raw = localStorage.getItem(key);
     return raw === null ? null : JSON.parse(raw);
   }, SETTINGS_KEY);
-
-async function blocking(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-}
 
 test.describe("first open", () => {
   test("shows the dialog over Start with focus inside; Esc and outside clicks do nothing", async ({ page }) => {
@@ -292,9 +284,8 @@ for (const width of [1280, 320]) {
     await page.goto("/");
     await expect(dialog(page)).toBeVisible();
     await dialog(page).getByRole("button", { name: "Les mer" }).click();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-    expect(await blocking(page)).toEqual([]);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await axeBlocking(page)).toEqual([]);
   });
 }
 
@@ -305,7 +296,7 @@ for (const consent of ["accepted", "declined"] as const) {
     for (const path of ["/", "/innstillinger"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-      expect(await blocking(page), path).toEqual([]);
+      expect(await axeBlocking(page), path).toEqual([]);
     }
   });
 }

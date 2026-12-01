@@ -1,9 +1,12 @@
-// Seeds a stored Consent decision before the first page script runs (spec 1.3, Code Map).
-// The guard makes it a one-off per tab, so later reloads see what the app itself stored.
-import type { Page } from "@playwright/test";
+// Shared e2e helpers: stored state (Consent, Notes, raw records), axe and layout checks, the main-scoped
+// button locator and the Demo loop (epic-3 retro item 21: one copy each instead of one per spec).
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
 
 export const SETTINGS_KEY = "torsa.settings";
 
+// Seeds a stored Consent decision before the first page script runs (spec 1.3, Code Map).
+// The guard makes it a one-off per tab, so later reloads see what the app itself stored.
 export async function seedConsent(page: Page, consent: "accepted" | "declined") {
   await page.addInitScript(
     ([key, value]) => {
@@ -144,4 +147,57 @@ export async function putRaw(page: Page, store: "notes" | "conceptProgress" | "r
     },
     [store, value] as const,
   );
+}
+
+/** axe's serious and critical violations on the current page, one "rule: targets" line each (NFR-7). */
+export async function axeBlocking(page: Page) {
+  const results = await new AxeBuilder({ page }).analyze();
+  return results.violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+}
+
+/** Horizontal overflow in px; `<= 0` means no horizontal scroll (the 320 px checks). */
+export const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** A button in `main` by its exact name, so the top bar's controls never match. */
+export const mainButton = (page: Page, name: string) => page.locator("main").getByRole("button", { name, exact: true });
+
+/** The first 60 characters of a Passage: what a Quote shows for it. */
+export const quote = (p: SeedPassage) => p.text.slice(0, 60);
+
+/** Demovelger → the Scrum sample, generated from its Fixture by the Proxy (no key), then 'Start runde'. */
+export async function startDemoRound(page: Page) {
+  await page.goto("/demo");
+  await page.getByRole("button", { name: /^Smidig utvikling og Scrum/ }).click();
+  await expect(page.getByRole("heading", { name: "Sammendrag" })).toBeVisible({ timeout: 30_000 });
+  await mainButton(page, "Start runde").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Runde 1" })).toBeFocused();
+}
+
+/**
+ * Plays any open Round to Resultat without knowing its Items: every card 'Kunne det', every question option A.
+ * Reads the counts from the headings, so it fits a Demo Round; round.spec.ts scripts its own seeded Round.
+ */
+export async function playRoundToResult(page: Page) {
+  const first = page.getByRole("heading", { level: 2, name: /^Kort 1 av \d+$/ });
+  await expect(first).toBeVisible();
+  const cards = Number((await first.textContent())!.match(/av (\d+)/)![1]);
+  for (let x = 1; x <= cards; x++) {
+    await expect(page.getByRole("heading", { level: 2, name: `Kort ${x} av ${cards}` })).toBeVisible();
+    await mainButton(page, "Snu kortet").click();
+    await mainButton(page, "Kunne det").click();
+  }
+  const q1 = page.getByRole("heading", { level: 2, name: /^Spørsmål 1 av \d+$/ });
+  await expect(q1).toBeFocused();
+  const questions = Number((await q1.textContent())!.match(/av (\d+)/)![1]);
+  for (let x = 1; x <= questions; x++) {
+    await expect(page.getByRole("heading", { level: 2, name: `Spørsmål ${x} av ${questions}` })).toBeFocused();
+    await page.locator("main ul").getByRole("button", { name: /^A / }).click();
+    await expect(page.locator('main [aria-live="polite"]')).not.toHaveText("");
+    await mainButton(page, x < questions ? "Neste spørsmål" : "Se resultatet").click();
+  }
+  await expect(page.getByRole("heading", { level: 1, name: "Resultat", exact: true })).toBeFocused();
+  await expect(page.locator("main h1 + p")).toHaveText(new RegExp(`^\\d+ av ${questions} riktige$`));
 }

@@ -2,9 +2,19 @@
 // app runs on memory, shows `storage.unavailable` in a strip under the top bar and the study loop keeps
 // working; an unreadable Note is reset with `storage.reset`; `storage.warning` shows once after Consent and
 // stays in Innstillinger › Lagring. Generation is served by the Proxy from its Demo Fixtures (no key).
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { putRaw, readStore, seedConsent, seedNoteRecords, type SeedNote } from "./seed";
+import {
+  axeBlocking,
+  mainButton,
+  overflow,
+  playRoundToResult,
+  putRaw,
+  readStore,
+  seedConsent,
+  seedNoteRecords,
+  startDemoRound,
+  type SeedNote,
+} from "./seed";
 
 const MSG = {
   unavailable: "Fremgangen din lagres ikke.",
@@ -12,54 +22,9 @@ const MSG = {
   warning: "Noen nettlesere sletter lagrede data etter en tid, eller når et privat vindu lukkes.",
   notes: "Dine notater",
 };
-const SCRUM = { title: "Smidig utvikling og Scrum", noteHash: "2e473642b71bb22d923c1336d60124f5fe636517a5d70b5f89a49984c84f02b1" };
-
-async function axeBlocking(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-}
-
-const overflow = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /** The strip: the status region between the header and main that holds `storage.unavailable`. */
 const strip = (page: Page) => page.getByRole("status").filter({ hasText: MSG.unavailable });
-
-/** Demovelger → the Scrum sample, generated from its Fixture, then 'Start runde'. */
-async function startDemoRound(page: Page) {
-  await page.goto("/demo");
-  await page.getByRole("button", { name: new RegExp(`^${SCRUM.title}`) }).click();
-  await expect(page.getByRole("heading", { name: "Sammendrag" })).toBeVisible({ timeout: 30_000 });
-  await page.locator("main").getByRole("button", { name: "Start runde", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Runde 1" })).toBeFocused();
-}
-
-const btn = (page: Page, name: string) => page.locator("main").getByRole("button", { name, exact: true });
-
-/** Marks every card known and answers every question with option A, up to Resultat. */
-async function playToResult(page: Page) {
-  const first = page.getByRole("heading", { level: 2, name: /^Kort 1 av \d+$/ });
-  await expect(first).toBeVisible();
-  const cards = Number((await first.textContent())!.match(/av (\d+)/)![1]);
-  for (let x = 1; x <= cards; x++) {
-    await expect(page.getByRole("heading", { level: 2, name: `Kort ${x} av ${cards}` })).toBeVisible();
-    await btn(page, "Snu kortet").click();
-    await btn(page, "Kunne det").click();
-  }
-  const q1 = page.getByRole("heading", { level: 2, name: /^Spørsmål 1 av \d+$/ });
-  await expect(q1).toBeFocused();
-  const questions = Number((await q1.textContent())!.match(/av (\d+)/)![1]);
-  for (let x = 1; x <= questions; x++) {
-    await expect(page.getByRole("heading", { level: 2, name: `Spørsmål ${x} av ${questions}` })).toBeFocused();
-    await page.locator("main ul").getByRole("button", { name: /^A / }).click();
-    await expect(page.locator('main [aria-live="polite"]')).not.toHaveText("");
-    await btn(page, x < questions ? "Neste spørsmål" : "Se resultatet").click();
-  }
-  await expect(page.getByRole("heading", { level: 1, name: "Resultat", exact: true })).toBeFocused();
-  await expect(page.locator("main h1 + p")).toHaveText(new RegExp(`^\\d+ av ${questions} riktige$`));
-}
 
 test("no IndexedDB: the strip on every screen, and a Demo Round still reaches Resultat; axe clean at 1280 and 320 px", async ({ page }) => {
   await page.addInitScript(() => {
@@ -91,7 +56,7 @@ test("no IndexedDB: the strip on every screen, and a Demo Round still reaches Re
 
   await startDemoRound(page);
   await expect(strip(page)).toBeVisible();
-  await playToResult(page);
+  await playRoundToResult(page);
   await expect(strip(page)).toBeVisible();
 
   // A reload starts a new session: still no IndexedDB, so the strip shows on Innstillinger too.
@@ -113,8 +78,8 @@ test("quota error during a mark: the card advances and the strip shows; the mark
       throw new DOMException("full", "QuotaExceededError");
     };
   });
-  await btn(page, "Snu kortet").click();
-  await btn(page, "Kunne det").click();
+  await mainButton(page, "Snu kortet").click();
+  await mainButton(page, "Kunne det").click();
   await expect(page.getByRole("heading", { level: 2, name: `Kort 2 av ${cards}` })).toBeFocused();
   await expect(strip(page)).toBeVisible();
   await expect(page.locator("main").getByText("Det gikk ikke å lage kort og quiz nå.")).toHaveCount(0);
