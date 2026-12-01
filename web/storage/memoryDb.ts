@@ -1,7 +1,9 @@
 // In-memory stand-in for the IndexedDB database (Story 3.7, FR-21): used for the rest of the page's life
-// when IndexedDB is unavailable or full. It implements only the part of idb's `IDBPDatabase` that db.ts
-// uses, with the same transaction rules db.ts relies on: a transaction's writes are applied together
+// when IndexedDB is unavailable or full. It implements only the part of idb's `IDBPDatabase` that the storage
+// modules (db.ts, reset.ts, connection.ts) use, with the same transaction rules they rely on: a transaction's writes are applied together
 // when it commits (after a task with no new request, like IndexedDB's auto-commit) and dropped on abort;
+// overlapping transactions run in creation order, as in IndexedDB: a transaction waits for every earlier
+// unfinished one whose scope shares a store with its own, when either is `readwrite` (epic-3 retro F6);
 // `put` throws synchronously on a missing key or a value that cannot be cloned; values are copied in and out.
 
 type Key = string | number | Key[];
@@ -59,6 +61,9 @@ export function createMemoryDb<S extends string>(keyPaths: Record<S, KeyPath>) {
     return t;
   }
 
+  /** Unfinished transactions in creation order; an entry leaves on commit or abort. */
+  const live: { scope: Set<S>; mode: "readonly" | "readwrite"; done: Promise<void> }[] = [];
+
   function transaction(storeNames: S | S[], mode: "readonly" | "readwrite" = "readonly") {
     const scope = new Set<S>(Array.isArray(storeNames) ? storeNames : [storeNames]);
     for (const name of scope) table(name);
@@ -73,8 +78,21 @@ export function createMemoryDb<S extends string>(keyPaths: Record<S, KeyPath>) {
     });
     done.catch(() => {});
 
+    // Queue behind every earlier unfinished transaction that overlaps this one (IndexedDB's ordering).
+    const blockers = live.filter(
+      (other) => (other.mode === "readwrite" || mode === "readwrite") && [...other.scope].some((name) => scope.has(name)),
+    );
+    const entry = { scope, mode, done };
+    live.push(entry);
+    const leave = () => {
+      const i = live.indexOf(entry);
+      if (i >= 0) live.splice(i, 1);
+    };
+    let started = blockers.length === 0;
+
     const commit = () => {
       finished = true;
+      leave();
       for (const [name, list] of ops) {
         const t = table(name);
         for (const op of list) {
@@ -84,13 +102,21 @@ export function createMemoryDb<S extends string>(keyPaths: Record<S, KeyPath>) {
       }
       resolveDone();
     };
-    // Auto-commit: once a whole task passes without a new request.
+    // Auto-commit: once a whole task passes without a new request, counted from when its turn comes.
     const touch = () => {
+      if (!started) return;
       const mine = ++seq;
       setTimeout(() => {
         if (!finished && mine === seq) commit();
       }, 0);
     };
+    /** Settles when every blocker has committed or aborted; requests run only after it. */
+    const ready: Promise<void> = started
+      ? Promise.resolve()
+      : Promise.allSettled(blockers.map((b) => b.done)).then(() => {
+          started = true;
+          touch();
+        });
     touch();
 
     /** The store as this transaction sees it: committed rows with its own writes on top, in key order. */
@@ -107,7 +133,7 @@ export function createMemoryDb<S extends string>(keyPaths: Record<S, KeyPath>) {
       if (finished) throw domError("TransactionInactiveError");
       if (!scope.has(name)) throw domError("NotFoundError");
       touch();
-      return Promise.resolve().then(read);
+      return ready.then(read);
     }
 
     function write(name: S, op: Op): void {
@@ -165,6 +191,7 @@ export function createMemoryDb<S extends string>(keyPaths: Record<S, KeyPath>) {
       abort() {
         if (finished) throw domError("InvalidStateError");
         finished = true;
+        leave();
         ops.clear();
         rejectDone(domError("AbortError"));
       },
