@@ -31,3 +31,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-retro3-item-21-e2e-helpers.md`
   summary: In Story 4.3 (the next route page, `/arkiv`), extract the shared route-page loading (`loadRecords` / live flag / `setSession`) that `app/notat/[noteHash]/page.tsx`, `runde/[roundId]/page.tsx` and `resultat/page.tsx` each copy, and align their handling of a failed progress read.
   evidence: The app-code half of `epic-2-retro-item-16` (epic-2 retro F7, duplication map). Item 16 is closed by retro3 item 21, which covered only the e2e-helper half; this entry keeps the other half from being lost.
+
+- source_spec: none
+  summary: `epic-3-retro-item-17`: make the per-Note reset consistent (saveGeneratedNote, startRound sibling Rounds, Notatoversikt, missing current Study Set, mode-scoped reset count, newer schemaVersion skipped) with the listed tests, before Story 4.5.
+  evidence: Split from the combined item-17 + item-20 build request (Tor, 2026-12-01). Item 20 (split `web/storage/db.ts`) goes first as a module split (plus the memoryDb transaction queue) so item 17 lands on the new reset module.

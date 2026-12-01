@@ -1,274 +1,45 @@
-// IndexedDB records (AD-10, AD-21). This module and settings.ts are the only code that touches
-// browser storage. Every function here resolves to a result and never throws to React.
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import { z } from "zod";
-import type { ConceptProgress, MasteryState, Round, RoundAnswer, RoundComposition } from "../core/round";
+// IndexedDB records (AD-10, AD-21): every record operation. This module, connection.ts, reset.ts and
+// settings.ts are the only code that touches browser storage; records.ts, migrate.ts and memoryDb.ts are
+// this storage module's internals and touch none. Every function here resolves to a result and never
+// throws to React. Importers use this module only: it re-exports the public names of records.ts,
+// connection.ts and reset.ts (epic-3 retro item 20).
+import type { MasteryState, RoundAnswer, RoundComposition } from "../core/round";
 import type { Note, VerifiedStudySet } from "../core/types";
-import { createMemoryDb } from "./memoryDb";
-import { migrateRecord } from "./migrate";
+import { withDb } from "./connection";
+import {
+  abortQuietly,
+  type ConceptProgressRecord,
+  FAILED,
+  failure,
+  type NoteRecord,
+  parseRecord,
+  QUOTA,
+  RECORD_SCHEMA_VERSION,
+  type RoundRecord,
+  STORES,
+  type StorageResult,
+  type StudySetRecord,
+} from "./records";
+import { deleteNotes, invalidNoteHashes } from "./reset";
 
-export const DB_NAME = "torsa";
-export const DB_VERSION = 1;
-export const RECORD_SCHEMA_VERSION = 1;
-
-/** All four AD-21 stores exist from version 1; `conceptProgress` and `rounds` are filled by Epic 2. */
-export const STORES = ["notes", "studySets", "conceptProgress", "rounds"] as const;
-export type StoreName = (typeof STORES)[number];
-
-const KEY_PATHS: Record<StoreName, string | string[]> = {
-  notes: "noteHash",
-  studySets: "cacheKey",
-  conceptProgress: ["noteHash", "keyConceptId"],
-  rounds: "roundId",
-};
-
-// ---- Record schemas (validated on read). Unknown top-level fields are kept, as in settings.ts. ----
-
-const PassageSchema = z.object({ id: z.string(), text: z.string() });
-const QuoteRef = { passageId: z.string(), quote: z.string() };
-const QuizQuestionSchema = z.object({
-  id: z.string(),
-  question: z.string(),
-  options: z.array(z.string()),
-  correctIndex: z.number().int(),
-  ...QuoteRef,
-});
-
-export const NoteRecordSchema = z.looseObject({
-  schemaVersion: z.literal(RECORD_SCHEMA_VERSION),
-  noteHash: z.string().min(1),
-  title: z.string(),
-  sourceType: z.enum(["txt", "md", "docx", "pdf", "paste"]),
-  wordCount: z.number().int().nonnegative(),
-  passages: z.array(PassageSchema),
-  normalizationVersion: z.number().int(),
-  currentCacheKey: z.string().min(1),
-  archived: z.boolean(),
-  importanceLevel: z.number().int().min(1).max(3),
-  lastPractisedAt: z.string().nullable(),
-});
-
-export const StudySetRecordSchema = z.looseObject({
-  schemaVersion: z.literal(RECORD_SCHEMA_VERSION),
-  noteHash: z.string().min(1),
-  cacheKey: z.string().min(1),
-  model: z.string(),
-  promptVersion: z.string(),
-  language: z.string(),
-  summaryPoints: z.array(z.object({ id: z.string(), text: z.string(), ...QuoteRef })),
-  concepts: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      centralityRank: z.number().int(),
-      covered: z.boolean(),
-      flashcards: z.array(z.object({ id: z.string(), front: z.string(), back: z.string(), ...QuoteRef })),
-      quizQuestions: z.array(QuizQuestionSchema),
-    }),
-  ),
-});
-
-/** ISO 8601 UTC (`…Z`): `lastShownAt` is compared as a string, so the format must be fixed. */
-const Timestamp = z.iso.datetime();
-
-export const ConceptProgressRecordSchema = z.looseObject({
-  schemaVersion: z.literal(RECORD_SCHEMA_VERSION),
-  noteHash: z.string().min(1),
-  keyConceptId: z.string().min(1),
-  state: z.enum(["new", "shaky", "known"]),
-  lastShownAt: Timestamp.nullable(),
-  lastUsedQuizQuestionId: z.string().nullable(),
-});
-
-export const RoundRecordSchema = z.looseObject({
-  schemaVersion: z.literal(RECORD_SCHEMA_VERSION),
-  roundId: z.string().min(1),
-  noteHash: z.string().min(1),
-  cacheKey: z.string().min(1),
-  number: z.number().int().positive(),
-  review: z.boolean(),
-  conceptIds: z.array(z.string()),
-  itemIds: z.array(z.string()),
-  optionOrder: z.record(z.string(), z.array(z.number().int().nonnegative())),
-  // A Flashcard mark (Story 2.2) or a Quiz answer (Story 2.3, `choice` = the original option index).
-  answers: z.array(
-    z.union([
-      z.looseObject({ itemId: z.string(), knew: z.boolean(), answeredAt: Timestamp }),
-      z.looseObject({ itemId: z.string(), choice: z.number().int().nonnegative(), answeredAt: Timestamp }),
-    ]),
-  ),
-  status: z.enum(["active", "complete", "abandoned"]),
-  startedAt: Timestamp,
-  completedAt: Timestamp.nullable(),
-  // Story 3.3 (F1): the Round's own copy of its Quiz Questions, in Round order. Optional, so no
-  // schemaVersion bump; a Round stored before 3.3 has none and reads its questions from the Study Set.
-  quizQuestions: z.array(QuizQuestionSchema).optional(),
-  // Story 4.6 (D-34): true on a Panic Round. Optional, so no schemaVersion bump; older Rounds have none.
-  panic: z.boolean().optional(),
-});
-
-export type NoteRecord = Note & { schemaVersion: typeof RECORD_SCHEMA_VERSION };
-export type StudySetRecord = VerifiedStudySet & { schemaVersion: typeof RECORD_SCHEMA_VERSION; noteHash: string };
-export type ConceptProgressRecord = ConceptProgress & { schemaVersion: typeof RECORD_SCHEMA_VERSION };
-export type RoundRecord = Round & { schemaVersion: typeof RECORD_SCHEMA_VERSION };
-
-// Compile-time: the schemas' output is the stored shape, so a field added to core/types.ts must be added here.
-const _noteSchemaMatches: z.ZodType<NoteRecord> = NoteRecordSchema;
-const _studySetSchemaMatches: z.ZodType<StudySetRecord> = StudySetRecordSchema;
-const _progressSchemaMatches: z.ZodType<ConceptProgressRecord> = ConceptProgressRecordSchema;
-const _roundSchemaMatches: z.ZodType<RoundRecord> = RoundRecordSchema;
-void _noteSchemaMatches;
-void _studySetSchemaMatches;
-void _progressSchemaMatches;
-void _roundSchemaMatches;
-
-interface TorsaDb extends DBSchema {
-  notes: { key: string; value: NoteRecord; indexes: { noteHash: string } };
-  studySets: { key: string; value: StudySetRecord; indexes: { noteHash: string } };
-  conceptProgress: { key: [string, string]; value: ConceptProgressRecord; indexes: { noteHash: string } };
-  rounds: { key: string; value: RoundRecord; indexes: { noteHash: string } };
-}
-
-const SCHEMAS = {
-  notes: NoteRecordSchema,
-  studySets: StudySetRecordSchema,
-  conceptProgress: ConceptProgressRecordSchema,
-  rounds: RoundRecordSchema,
-} as const;
-
-/** Story 3.7 (AD-10): every stored row is migrated to the current `schemaVersion`, then validated. */
-type RecordOf = { notes: NoteRecord; studySets: StudySetRecord; conceptProgress: ConceptProgressRecord; rounds: RoundRecord };
-
-function parseRecord<S extends StoreName>(store: S, row: unknown): z.ZodSafeParseResult<RecordOf[S]> {
-  const schema = SCHEMAS[store] as unknown as z.ZodType<RecordOf[S]>;
-  return schema.safeParse(migrateRecord(store, row, RECORD_SCHEMA_VERSION));
-}
-
-/** Message keys only (AD-16). A failed read or write is shown as `err.generation`. */
-export type StorageResult<T> = { ok: true; value: T } | { ok: false; code: "err.generation" };
-const FAILED = { ok: false, code: "err.generation" } as const;
-/** Same shape as FAILED; `withDb` tells them apart by identity and switches to memory (Story 3.7). */
-const QUOTA = { ok: false, code: "err.generation" } as const;
-
-function isQuota(error: unknown): boolean {
-  return typeof error === "object" && error !== null && (error as { name?: unknown }).name === "QuotaExceededError";
-}
-
-/** A failed transaction's result: QUOTA when the disk is full (the error or the transaction's own error). */
-function failure(error: unknown, tx?: { error?: unknown }): typeof FAILED | typeof QUOTA {
-  let txError: unknown = null;
-  try {
-    txError = tx?.error ?? null;
-  } catch {
-    // Reading `error` on a live transaction can throw in some engines.
-  }
-  return isQuota(error) || isQuota(txError) ? QUOTA : FAILED;
-}
-
-/** Opens (and on first use creates) the database. Rejects when IndexedDB is missing or blocked. */
-export function openDb(): Promise<IDBPDatabase<TorsaDb>> {
-  if (typeof globalThis.indexedDB === "undefined") return Promise.reject(new Error("indexedDB unavailable"));
-  return openDB<TorsaDb>(DB_NAME, DB_VERSION, {
-    upgrade(db, oldVersion) {
-      if (oldVersion < 1) {
-        for (const name of STORES) {
-          const store = db.createObjectStore(name, { keyPath: KEY_PATHS[name] });
-          store.createIndex("noteHash", "noteHash");
-        }
-      }
-    },
-  });
-}
-
-// ---- Story 3.7 (FR-21): in-memory fallback for the rest of the page's life. ----
-
-type Db = IDBPDatabase<TorsaDb>;
-
-/** Set once, on the first failure; never cleared (outside tests). */
-let memory: Promise<Db> | null = null;
-const listeners = new Set<() => void>();
-
-/** True once records live in memory only: progress is lost on reload (`storage.unavailable`). */
-export function isStorageUnavailable(): boolean {
-  return memory !== null;
-}
-
-/** Calls `listener` when storage switches to memory. Returns the unsubscribe function. */
-export function subscribeStorage(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/** Tests only: back to IndexedDB, with an empty memory. */
-export function __resetStorageForTests(): void {
-  memory = null;
-}
-
-/**
- * Switches to memory (once). With `from` (a quota error), every stored record is copied first, so stored
- * Notes stay usable for the session; if the copy fails, memory starts empty.
- */
-function useMemory(from: Db | null): Promise<Db> {
-  if (memory) return memory;
-  memory = (async () => {
-    const mem = createMemoryDb<StoreName>(KEY_PATHS);
-    if (from) {
-      try {
-        const tx = from.transaction([...STORES], "readonly");
-        const rows = await Promise.all(STORES.map((name) => tx.objectStore(name).getAll()));
-        await tx.done;
-        STORES.forEach((name, i) => mem.load(name, rows[i]));
-      } catch {
-        // Start empty.
-      }
-    }
-    return asDb(mem);
-  })();
-  for (const listener of listeners) listener();
-  return memory;
-}
-
-/** The memory database implements the part of `IDBPDatabase` this module uses. */
-function asDb(mem: unknown): Db {
-  return mem as unknown as Db;
-}
-
-async function runOn<T>(db: Db, run: (db: Db) => Promise<StorageResult<T>>): Promise<StorageResult<T>> {
-  try {
-    return await run(db);
-  } catch (error) {
-    return failure(error);
-  }
-}
-
-/**
- * Runs `run` on IndexedDB, or on memory once storage has failed: when IndexedDB cannot be opened, or a
- * transaction fails with a quota error (then `run` is retried once on memory). Never throws.
- */
-async function withDb<T>(run: (db: Db) => Promise<StorageResult<T>>): Promise<StorageResult<T>> {
-  if (memory) return runOn(await memory, run);
-  let db: Db;
-  try {
-    db = await openDb();
-  } catch {
-    return runOn(await useMemory(null), run);
-  }
-  try {
-    const result = await runOn(db, run);
-    if (result !== QUOTA) return result;
-    const mem = await useMemory(db);
-    return runOn(mem, run);
-  } finally {
-    db.close();
-  }
-}
-
-/** Opens storage once (the app shell calls it on mount), so a missing IndexedDB is reported on any screen. */
-export function checkStorage(): Promise<StorageResult<void>> {
-  return withDb(async () => ({ ok: true, value: undefined }));
-}
+export {
+  ConceptProgressRecordSchema,
+  DB_NAME,
+  DB_VERSION,
+  NoteRecordSchema,
+  RECORD_SCHEMA_VERSION,
+  RoundRecordSchema,
+  STORES,
+  StudySetRecordSchema,
+  type ConceptProgressRecord,
+  type NoteRecord,
+  type RoundRecord,
+  type StorageResult,
+  type StoreName,
+  type StudySetRecord,
+} from "./records";
+export { __resetStorageForTests, checkStorage, isStorageUnavailable, openDb, subscribeStorage } from "./connection";
+export { resetNoteIfInvalid } from "./reset";
 
 /**
  * Writes the Note and its Study Set in one `readwrite` transaction (AD-21). A first save writes both as
@@ -372,20 +143,6 @@ export function reopenStoredNote(noteKey: string, cacheKey: string | null): Prom
   });
 }
 
-/**
- * A put can throw synchronously (DataError, DataCloneError) without aborting the transaction, so abort it
- * here; nothing it queued is then written. Silences the pending requests, which reject on abort.
- */
-async function abortQuietly(tx: { abort(): void; done: Promise<void> }, pending: Promise<unknown>[]): Promise<void> {
-  for (const p of pending) p.catch(() => {});
-  try {
-    tx.abort();
-  } catch {
-    // Already aborted or finished.
-  }
-  await tx.done.catch(() => {});
-}
-
 /** The stored Note, validated. Missing, invalid or unreadable → not ok. */
 export function readNote(noteHash: string): Promise<StorageResult<NoteRecord>> {
   return withDb(async (db) => {
@@ -405,58 +162,6 @@ export type NoteListEntry = {
 
 /** 'Dine notater' (Story 3.1): the entries, and how many Notes were reset because a record was unreadable. */
 export type NoteList = { entries: NoteListEntry[]; reset: number };
-
-const CHILD_STORES = ["studySets", "conceptProgress", "rounds"] as const;
-
-/**
- * Story 3.7 (FR-21): the Note Hashes to reset. A Note is reset when its Note record (keyed by Note Hash) or
- * any row carrying its `noteHash` is present but fails validation after migration, which includes an
- * unknown `schemaVersion`. A child row without a string `noteHash` belongs to no Note and is ignored.
- */
-function invalidNoteHashes(
-  noteRows: { key: unknown; value: unknown }[],
-  childRows: Record<(typeof CHILD_STORES)[number], unknown[]>,
-  setAt: (cacheKey: string) => unknown,
-): Set<string> {
-  const bad = new Set<string>();
-  for (const { key, value } of noteRows) {
-    if (typeof key !== "string") continue;
-    const note = parseRecord("notes", value);
-    if (!note.success) bad.add(key);
-    // The current Study Set is found by its key, so an invalid one without the Note's `noteHash` counts too.
-    else {
-      const set = setAt(note.data.currentCacheKey);
-      if (set !== undefined && !parseRecord("studySets", set).success) bad.add(key);
-    }
-  }
-  for (const store of CHILD_STORES) {
-    for (const row of childRows[store]) {
-      const hash = (row as { noteHash?: unknown } | null)?.noteHash;
-      if (typeof hash === "string" && !parseRecord(store, row).success) bad.add(hash);
-    }
-  }
-  return bad;
-}
-
-/** Deletes every record of each Note in `hashes` (all four stores), in one `readwrite` transaction. */
-async function deleteNotes(db: Db, hashes: Iterable<string>): Promise<void> {
-  const tx = db.transaction([...STORES], "readwrite");
-  const done = tx.done;
-  const writes: Promise<unknown>[] = [];
-  try {
-    for (const hash of hashes) {
-      writes.push(tx.objectStore("notes").delete(hash));
-      for (const store of CHILD_STORES) {
-        const keys = await tx.objectStore(store).index("noteHash").getAllKeys(hash);
-        for (const key of keys) writes.push(tx.objectStore(store).delete(key));
-      }
-    }
-    await Promise.all([...writes, done]);
-  } catch (error) {
-    await abortQuietly(tx, [...writes, done]);
-    throw error;
-  }
-}
 
 /**
  * Story 3.1 ('Dine notater'): every valid, non-archived stored Note, live and `demo:` alike, in store order.
@@ -511,37 +216,6 @@ export function listNotes(): Promise<StorageResult<NoteList>> {
       ];
     });
     return { ok: true, value: { entries, reset } };
-  });
-}
-
-/**
- * Story 3.7 (Notatoversikt, epic-1 retro R4): when the stored Note, or any row with its `noteHash`, is
- * present but unreadable, deletes all its records in one transaction and resolves to true (`storage.reset`).
- * A missing Note, or one whose records are all valid, writes nothing and resolves to false.
- */
-export function resetNoteIfInvalid(noteHash: string): Promise<StorageResult<boolean>> {
-  return withDb(async (db) => {
-    const tx = db.transaction([...STORES], "readonly");
-    const done = tx.done;
-    done.catch(() => {});
-    const [note, sets, progress, rounds] = await Promise.all([
-      tx.objectStore("notes").get(noteHash),
-      tx.objectStore("studySets").index("noteHash").getAll(noteHash),
-      tx.objectStore("conceptProgress").index("noteHash").getAll(noteHash),
-      tx.objectStore("rounds").index("noteHash").getAll(noteHash),
-    ]);
-    const current = parseRecord("notes", note);
-    const currentSet = current.success ? await tx.objectStore("studySets").get(current.data.currentCacheKey) : undefined;
-    await done;
-    if (note === undefined) return { ok: true, value: false };
-    const bad = invalidNoteHashes(
-      [{ key: noteHash, value: note }],
-      { studySets: sets, conceptProgress: progress, rounds },
-      () => currentSet,
-    );
-    if (!bad.has(noteHash)) return { ok: true, value: false };
-    await deleteNotes(db, [noteHash]);
-    return { ok: true, value: true };
   });
 }
 
