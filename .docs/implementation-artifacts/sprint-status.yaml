@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-22-2026 13:13
-last_updated: '11-30-2026 19:30'
+last_updated: '12-01-2026 07:45'
 project: G75-andersen-drage
 project_key: NOKEY
 tracking_system: file-system
@@ -68,7 +68,7 @@ development_status:
   3-5-survive-an-interrupted-round: done
   3-6-explain-simpler: done
   3-7-robust-storage: done
-  epic-3-retrospective: optional
+  epic-3-retrospective: done
 
   epic-4: backlog
   4-1-keyboard-shortcuts-for-flashcards-and-quiz: backlog
@@ -202,8 +202,57 @@ action_items:
   - id: "epic-2-retro-item-16-when-epic-3-adds-its-next-route-page-and"
     epic: 2
     action: "When the next story adds a route page and e2e spec (Story 3.1 added neither;
-      currently Story 4.3 Arkiv, /arkiv): extract shared route-page loading and the copied
-      e2e helpers into one module; group round.spec.ts by story"
+      currently Story 4.3 Arkiv, /arkiv): extract shared route-page loading and the
+      copied e2e helpers into one module; group round.spec.ts by story"
     owner: "Tor"
     status: open
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-11-28.md"
+  - id: "epic-3-retro-item-17-before-story-4-5-make-the-per-note-reset"
+    epic: 3
+    action: "Before Story 4.5: make the per-Note reset consistent (saveGeneratedNote
+      drops invalid child rows on a valid Note, startRound parses sibling Rounds,
+      Notatoversikt resets on any invalid row, missing current set counts as unreadable,
+      reset counts only current-mode Notes, newer schemaVersion skipped not reset)
+      with tests for the listNotes delete-failure branch and startRound with a migration
+      step"
+    owner: "Tor (dev loop)"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-30.md"
+  - id: "epic-3-retro-item-18-explain-simpler-take-the-mode-from-the-n"
+    epic: 3
+    action: "Explain Simpler: take the mode from the Note (isDemoKey) and key single-flight
+      by mode:noteHash:itemId"
+    owner: "Tor (dev loop)"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-30.md"
+  - id: "epic-3-retro-item-19-small-fix-pr-fortsett-on-a-round-ended-e"
+    epic: 3
+    action: "Small fix PR: Fortsett on a Round ended elsewhere replaces to Notatoversikt;
+      replace keeps sourceType with title; paste field gets a character bound before
+      extraction; pytest asserts the 15 s SIMPLER_TIMEOUT_S default"
+    owner: "Tor (dev loop)"
+    status: done
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-30.md"
+  - id: "epic-3-retro-item-20-before-story-4-5-split-web-storage-db-ts"
+    epic: 3
+    action: "Before Story 4.5: split web/storage/db.ts (fallback switch and reset
+      sweep into own modules) and serialize overlapping readwrite transactions in
+      memoryDb.ts or correct its header"
+    owner: "Tor (dev loop)"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-30.md"
+  - id: "epic-3-retro-item-21-move-copied-e2e-helpers-axeblocking-over"
+    epic: 3
+    action: "Move copied e2e helpers (axeBlocking, overflow, button locator, Demo-loop
+      helpers) into e2e/seed.ts now and group round.spec.ts by story; close epic-2-retro-item-16
+      when done"
+    owner: "Tor"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-30.md"
+  - id: "epic-3-retro-item-22-add-agents-md-pitfall-rebuild-web-proxy"
+    epic: 3
+    action: "Add AGENTS.md pitfall: rebuild web/proxy and test images before manual
+      checks or a Docker test run (issues.md stale-image item)"
+    owner: "Tor"
+    status: done
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-30.md"
