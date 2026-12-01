@@ -19,3 +19,18 @@ Avgjøre retroens åpne spørsmål F7 (skal `lastPractisedAt` skrives ved hvert 
 
 ### Åpne punkter
 - epics.md Story 3.1 AC og arkitektur-spine AD-21 › Answering skal oppdateres etter D-36, samlet med de andre avvikene (Story 5.3).
+
+## 2026-12-01 kl. 21:14 — 
+
+### Oppgave
+Merge PR #57 (retro3-f7).
+
+### Plan
+- Sjekke CI og om PR-en kan merges, merge med merge-commit som de forrige PR-ene, oppdatere lokal main.
+
+### Resultat
+- CI (`test`) grønn, mergeStateStatus CLEAN. PR #57 merget i 417c3af kl. 21:13; lokal `main` fast-forwardet.
+- Rettelse til forrige seksjon: commit c2b91a8 var pushet og PR #57 åpnet (ikke «lokal, ikke pushet»).
+
+### Åpne punkter
+Ingen.
