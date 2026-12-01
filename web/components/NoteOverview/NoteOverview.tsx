@@ -7,7 +7,7 @@ import type { MasteryState } from "../../core/round";
 import { resumable } from "../../core/roundItems";
 import { roundPath } from "../../core/routes";
 import { t } from "../../i18n/messages";
-import type { ConceptProgressRecord, NoteRecord, RoundRecord, StudySetRecord } from "../../storage/db";
+import { readRound, type ConceptProgressRecord, type NoteRecord, type RoundRecord, type StudySetRecord } from "../../storage/db";
 import { Button } from "../Button/Button";
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage";
 import { InterruptedBanner } from "../InterruptedBanner/InterruptedBanner";
@@ -37,6 +37,9 @@ const NO_CONCEPTS_ID = "no-concepts-error";
  * Story 3.5: with an interrupted Round (`interrupted`, `core/roundItems` › `resumable`), the banner takes the start
  * block's slot under the score: 'Fortsett' opens the Round URL (which resumes at the first unanswered Item),
  * 'Ny runde' is the same `useStartRound` path as 'Start runde', which is not rendered meanwhile.
+ * Epic-3 retro item 19 (F3): 'Fortsett' re-reads the Round first. Ended in another tab (no longer `active`),
+ * the page reloads its records in place (`onReload`): no navigation, the banner goes. A failed re-read opens
+ * the Round URL as before.
  */
 export function NoteOverview({
   note,
@@ -44,6 +47,7 @@ export function NoteOverview({
   progress,
   wide,
   onRetry,
+  onReload,
   interrupted = null,
 }: {
   note: NoteRecord;
@@ -55,12 +59,27 @@ export function NoteOverview({
   interrupted?: Pick<RoundRecord, "roundId" | "cacheKey" | "status" | "answers" | "itemIds"> | null;
   /** 'Prøv igjen' after `err.noConcepts`. */
   onRetry: () => void;
+  /** Item 19: reload the page's records in place ('Fortsett' on a Round ended in another tab). */
+  onReload: () => void;
 }) {
   const lang = contentLang(studySet.language);
   const { start, pending, failed } = useStartRound(note, studySet);
   const router = useRouter();
   // A stale Round (another key, or Items gone from this set) or one no longer active shows no banner.
   const resume = interrupted && resumable(interrupted, studySet) ? interrupted : null;
+
+  async function onContinue() {
+    if (!resume) return;
+    let active = true;
+    try {
+      const current = await readRound(resume.roundId);
+      active = !current.ok || current.value.status === "active";
+    } catch {
+      // A failed re-read opens the Round URL as before.
+    }
+    if (active) router.push(roundPath(note.noteHash, resume.roundId));
+    else onReload();
+  }
 
   return (
     <Screen note={note.title}>
@@ -79,7 +98,7 @@ export function NoteOverview({
             pending={pending}
             failed={failed}
             interrupted={resume}
-            onContinue={() => resume && router.push(roundPath(note.noteHash, resume.roundId))}
+            onContinue={() => void onContinue()}
           />
         }
       />

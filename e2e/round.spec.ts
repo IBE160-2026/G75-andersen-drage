@@ -1431,6 +1431,26 @@ test.describe("Story 3.5", () => {
     expect(first.answers).toHaveLength(1);
     expect(rounds.find((r) => r.number === 2)!.answers).toEqual([]);
   });
+
+  test("item 19 (F3): 'Fortsett' on a banner whose Round was ended in another tab reloads Notatoversikt in place, no note.missing", async ({ page, context }) => {
+    await startRound(page);
+    await markCard(page, 1, true);
+    await markCard(page, 2, false);
+    await expectBanner(page, 2);
+
+    const other = await context.newPage();
+    await other.setViewportSize({ width: 1280, height: 800 });
+    await expectBanner(other, 2);
+    await newRoundButton(other).click();
+    await expect(roundH1(other, 2)).toBeFocused();
+
+    await continueButton(page).click();
+    await expect(bannerRegion(page)).toHaveCount(0);
+    await expect(startButton(page)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/notat/${BARE_HASH}$`));
+    await expect(overviewH1(page)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: MSG.missing })).toHaveCount(0);
+  });
 });
 
 test.describe("Story 3.3", () => {

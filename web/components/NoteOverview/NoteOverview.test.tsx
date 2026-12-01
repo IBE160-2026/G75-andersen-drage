@@ -3,6 +3,7 @@
 // 'ny' without a row (or when the read failed, which the page passes as no rows), and the not-covered
 // text unchanged. D-25: the start block comes before the summary. Storage and the router are stubbed.
 // Story 3.5: the interrupted Round banner replaces the start block under the score; a stale Round shows none.
+// Epic-3 retro item 19: 'Fortsett' re-reads the Round; one ended in another tab reloads in place instead.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +15,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const readNote = vi.fn();
 const readConceptProgress = vi.fn();
 const startRound = vi.fn();
-vi.mock("../../storage/db", () => ({ readNote, readStudySet: vi.fn(), readConceptProgress, startRound }));
+const readRound = vi.fn();
+const onReload = vi.fn();
+vi.mock("../../storage/db", () => ({ readNote, readStudySet: vi.fn(), readConceptProgress, startRound, readRound }));
 
 const { NoteOverview } = await import("./NoteOverview");
 
@@ -78,7 +81,15 @@ afterEach(() => {
 function render(progress: ConceptProgressRecord[], studySet: StudySetRecord = SET, interrupted: RoundRecord | null = null) {
   act(() =>
     root.render(
-      <NoteOverview note={NOTE} studySet={studySet} progress={progress} wide onRetry={() => {}} interrupted={interrupted} />,
+      <NoteOverview
+        note={NOTE}
+        studySet={studySet}
+        progress={progress}
+        wide
+        onRetry={() => {}}
+        onReload={onReload}
+        interrupted={interrupted}
+      />,
     ),
   );
 }
@@ -196,11 +207,44 @@ describe("NoteOverview interrupted Round banner (Story 3.5)", () => {
     expect(precedes(region(), container.querySelector("#overview-summary"))).toBe(true);
   });
 
-  it("'Fortsett' opens the Round URL", () => {
+  it("'Fortsett' re-reads the Round and opens its URL while it is still active", async () => {
     render([], SET, INTERRUPTED);
     push.mockReset();
-    act(() => region()!.querySelector("button")!.click());
+    onReload.mockReset();
+    readRound.mockReset();
+    readRound.mockResolvedValue({ ok: true, value: INTERRUPTED });
+    await act(async () => region()!.querySelector("button")!.click());
+    expect(readRound).toHaveBeenCalledWith("r-1");
     expect(push).toHaveBeenCalledWith("/notat/h/runde/r-1");
+    expect(onReload).not.toHaveBeenCalled();
+  });
+
+  it.each(["abandoned", "complete"] as const)(
+    "'Fortsett' on a Round %s in another tab reloads in place: no navigation (item 19)",
+    async (status) => {
+      render([], SET, INTERRUPTED);
+      push.mockReset();
+      onReload.mockReset();
+      readRound.mockReset();
+      readRound.mockResolvedValue({ ok: true, value: { ...INTERRUPTED, status, completedAt: status === "complete" ? T : null } });
+      await act(async () => region()!.querySelector("button")!.click());
+      expect(onReload).toHaveBeenCalledTimes(1);
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["a failed read ({ ok: false })", () => readRound.mockResolvedValue({ ok: false, code: "err.generation" })],
+    ["a rejected read", () => readRound.mockRejectedValue(new Error("blocked"))],
+  ] as const)("'Fortsett' with %s opens the Round URL as before", async (_name, arrange) => {
+    render([], SET, INTERRUPTED);
+    push.mockReset();
+    onReload.mockReset();
+    readRound.mockReset();
+    arrange();
+    await act(async () => region()!.querySelector("button")!.click());
+    expect(push).toHaveBeenCalledWith("/notat/h/runde/r-1");
+    expect(onReload).not.toHaveBeenCalled();
   });
 
   it("a stale Round (an Item not in the shown set, or another key) shows no banner; 'Start runde' shows", () => {

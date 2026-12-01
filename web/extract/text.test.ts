@@ -1,9 +1,15 @@
 // Text extraction (spec 1.4 and 1.5 I/O & Edge-Case Matrix): decoding, routing, every rejection and hash identity.
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { NORMALIZATION_VERSION } from "../core/passages";
+import { NORMALIZATION_VERSION, toParagraphs } from "../core/passages";
 import { pdfPages, type PdfItem } from "./pdf";
-import { decodeText, extractNote, extractPastedText, fileType } from "./text";
+import { decodeText, extractNote, extractPastedText, fileType, MAX_PASTE_CHARS } from "./text";
+
+// toParagraphs stays real; item 19 checks that an over-long paste never reaches it.
+vi.mock("../core/passages", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../core/passages")>();
+  return { ...actual, toParagraphs: vi.fn(actual.toParagraphs) };
+});
 
 // pdfPages stays real unless a test stubs one call (0 pages, the scanned threshold).
 vi.mock("./pdf", async (importOriginal) => {
@@ -261,5 +267,32 @@ describe("extractPastedText", () => {
   it("accepts the limits themselves: 150 and 15 000 words", () => {
     expect(extractPastedText(words(150)).ok).toBe(true);
     expect(extractPastedText(words(15_000)).ok).toBe(true);
+  });
+
+  // Epic-3 retro item 19 (F5): a character bound before any extraction runs.
+  it("over MAX_PASTE_CHARS (300 001 characters): err.tooLong without splitting the text", () => {
+    expect(MAX_PASTE_CHARS).toBe(300_000);
+    vi.mocked(toParagraphs).mockClear();
+    expect(extractPastedText("x".repeat(MAX_PASTE_CHARS + 1))).toEqual({ ok: false, error: "err.tooLong" });
+    expect(toParagraphs).not.toHaveBeenCalled();
+  });
+
+  it("exactly MAX_PASTE_CHARS runs the normal pipeline: 15 000 long words pass, 75 000 short ones are tooLong by words", () => {
+    // 15 000 words of 19 characters joined by spaces is 299 999 characters; a trailing space makes 300 000.
+    const longWords = `${words(15_000, "x".repeat(19))} `;
+    expect(longWords).toHaveLength(MAX_PASTE_CHARS);
+    vi.mocked(toParagraphs).mockClear();
+    expect(extractPastedText(longWords).ok).toBe(true);
+    expect(toParagraphs).toHaveBeenCalledTimes(1);
+    const shortWords = `${words(74_999)} ord.`.padEnd(MAX_PASTE_CHARS, " ");
+    expect(shortWords).toHaveLength(MAX_PASTE_CHARS);
+    expect(extractPastedText(shortWords)).toEqual({ ok: false, error: "err.tooLong" });
+    expect(toParagraphs).toHaveBeenCalledTimes(2);
+  });
+
+  it("a leading BOM does not count against MAX_PASTE_CHARS: BOM + exactly 300 000 characters passes", () => {
+    const longWords = `${words(15_000, "x".repeat(19))} `;
+    expect(longWords).toHaveLength(MAX_PASTE_CHARS);
+    expect(extractPastedText(`${BOM}${longWords}`).ok).toBe(true);
   });
 });
