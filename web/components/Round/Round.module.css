@@ -40,3 +40,8 @@
 .review {
   color: var(--colors-ink);
 }
+
+/* Story 4.6: the Panic Round start line, in round.review's slot. */
+.panic {
+  color: var(--colors-ink);
+}

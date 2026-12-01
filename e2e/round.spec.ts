@@ -53,6 +53,9 @@ const MSG = {
   yours: "Ditt svar:",
   right: "Rett svar:",
   nextRound: "Ny runde",
+  panic: "Eksamen om en time",
+  /** panic.start; `{n}` is filled by `panicStart`. */
+  panicStart: "Eksamen om en time: de {n} viktigste begrepene.",
 };
 
 const PASSAGES: SeedPassage[] = [
@@ -1509,9 +1512,8 @@ test.describe("Story 3.3", () => {
 // ---- Story 4.6: Panic Mode «Eksamen om en time» ----
 
 test.describe("Story 4.6", () => {
-  const PANIC = "Eksamen om en time";
-  const panicButton = (page: Page) => mainButton(page, PANIC);
-  const panicLine = (page: Page, n: number) => page.getByText(`Eksamen om en time: de ${n} viktigste begrepene.`, { exact: true });
+  const panicButton = (page: Page) => mainButton(page, MSG.panic);
+  const panicLine = (page: Page, n: number) => page.getByText(MSG.panicStart.replace("{n}", String(n)), { exact: true });
   const RANKS = 12;
   const panicId = (rank: number) => `k-r${rank}`;
 
@@ -1629,7 +1631,7 @@ test.describe("Story 4.6", () => {
 
     await mainButton(page, MSG.nextRound).click();
     await expect(roundH1(page, 2)).toBeFocused();
-    await expect(page.getByText(/^Eksamen om en time:/)).toHaveCount(0);
+    await expect(page.getByText(new RegExp(`^${MSG.panic}:`))).toHaveCount(0);
     const rounds = await readStore(page, "rounds");
     const byNumber = Object.fromEntries(rounds.map((r) => [r.number as number, r]));
     expect(byNumber[1]).toMatchObject({ status: "complete", panic: true });

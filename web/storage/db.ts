@@ -103,6 +103,8 @@ export const RoundRecordSchema = z.looseObject({
   // Story 3.3 (F1): the Round's own copy of its Quiz Questions, in Round order. Optional, so no
   // schemaVersion bump; a Round stored before 3.3 has none and reads its questions from the Study Set.
   quizQuestions: z.array(QuizQuestionSchema).optional(),
+  // Story 4.6 (D-34): true on a Panic Round. Optional, so no schemaVersion bump; older Rounds have none.
+  panic: z.boolean().optional(),
 });
 
 export type NoteRecord = Note & { schemaVersion: typeof RECORD_SCHEMA_VERSION };

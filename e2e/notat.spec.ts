@@ -27,6 +27,7 @@ const MSG = {
   concepts: "Nøkkelbegreper",
   notCovered: "ingen verifiserte elementer",
   start: "Start runde",
+  panic: "Eksamen om en time",
   startHint: "Usikre begreper kommer først.",
   noConcepts: "Fant ingen nøkkelbegreper med verifisert kilde, så runden kan ikke starte.",
   retry: "Prøv igjen",
@@ -219,7 +220,7 @@ test("desktop Tab order: from the h1 the study panel comes first, then the sourc
   // Story 4.6: with panicMode, 'Eksamen om en time' comes right after 'Start runde'.
   if (features.panicMode) {
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Eksamen om en time", exact: true })).toBeFocused();
+    await expect(page.getByRole("button", { name: MSG.panic, exact: true })).toBeFocused();
   }
   for (let i = 1; i <= 5; i++) {
     await page.keyboard.press("Tab");
