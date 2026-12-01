@@ -22,6 +22,7 @@ Fikse epic-3-retro F2 (`epic-3-retro-item-18`) med `/bmad-build`: «Forklar enkl
   - P: live Note med Demo Mode på gir live-forespørsel etter `/api/status`.
   - P: tastatur. Fokusringen er synlig, og fokuset blir på knappen etter resultatet.
 - PR #49 er merget (`e4b0302fd3b86ac6f636e5ceb41a9d8fee119840`, CI grønn), og `epic-3-retro-item-18` er satt til `done` i `sprint-status.yaml` (gren `docs/retro3-item-18-done`).
+- Det utsatte punktet om Study Set-flyten er lukket som by design. Regenerering på Notatoversikt (`Generating.tsx:122-124`) tar modus fra innstillingen med vilje. Svaret lagres under den andre nøkkelen, og `page.tsx` sender videre dit. Ingen data går tapt, og et live-kall krever samtykke og nøkkel. Fjernet fra `deferred-work.md`.
 
 ### Åpne punkter
-- Utsatt (`deferred-work.md`): sjekk om Study Set-flyten (regenerer, «Prøv igjen») kan treffe en Note der `demo:`-prefikset og Demo Mode-innstillingen er uenige.
+Ingen.
