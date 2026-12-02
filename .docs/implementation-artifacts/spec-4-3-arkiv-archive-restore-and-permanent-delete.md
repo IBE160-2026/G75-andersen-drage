@@ -86,7 +86,7 @@ context:
 - With the flag on, Start rows get a second Tab stop: `e2e/notat.spec.ts` (row keyboard test) branches on `features.archive`. `e2e/demo.spec.ts` now scopes 'På' / 'Av' to the Studier region, since Sletting adds a second switch to Innstillinger.
 - Carried items: `deferred-work.md` › spec-retro3-item-21 removed; `.logs/lysebo/issues.md` retro3-tiltak-21 closed (dropped, Decisions).
 - Verified (images rebuilt each time): flag on -- `tsc --noEmit` green, Docker suite exit 0 (Vitest 1014, pytest 221, Playwright 220 passed / 4 skipped); flag off -- Docker suite exit 0 (Vitest 1014, pytest 221, Playwright 213 passed / 11 skipped).
-- Manual checks: not run yet (Tor). The story is not `done` in sprint-status until they are logged P/F.
+- Manual checks (Tor, 2026-12-02, images rebuilt from the story branch): 1 'Dine notater' archive/undo/focus at 320 px and desktop P; 2 Arkiv restore/delete focus and empty state P; 3 delete dialog in both themes P; 4 Innstillinger › Sletting P.
 
 ## Spec Change Log
 
