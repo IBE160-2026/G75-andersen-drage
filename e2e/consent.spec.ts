@@ -202,7 +202,8 @@ test.describe("Innstillinger › Samtykke", () => {
     const button = page.getByRole("button", { name: "Trekk tilbake samtykke" });
     await button.click();
     await expect(dialog(page)).toHaveCount(0);
-    await expect(page.getByRole("main").getByRole("status")).toHaveText("Samtykket er trukket tilbake.");
+    // Scoped to Samtykke: Lagring (Story 4.5) has its own status region.
+    await expect(page.getByRole("region", { name: "Samtykke" }).getByRole("status")).toHaveText("Samtykket er trukket tilbake.");
     await expect(page.getByText("Notatene dine sendes ikke til OpenRouter. Du kan bruke eksempelnotatene.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Godta at notater sendes" })).toBeFocused();
     expect(await stored(page)).toEqual({ schemaVersion: 1, consent: "declined" });

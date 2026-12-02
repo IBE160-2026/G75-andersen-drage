@@ -1,0 +1,64 @@
+/* Innstillinger › Lagring, export and import (Story 4.5; EXPERIENCE.md › Settings row). The section and
+   heading come from DemoSettings.module.css. Picker and 'Eksporter' stack below 480 px. */
+.row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  width: 100%;
+  min-width: 0;
+}
+
+.label {
+  color: var(--colors-ink);
+  cursor: pointer;
+}
+
+/* Native select: surface with the line-strong control border, 44 px tall (DESIGN.md › Importance select). */
+.select {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: var(--spacing-2) var(--spacing-3);
+  background: var(--colors-surface);
+  color: var(--colors-ink);
+  border: 1px solid var(--colors-line-strong);
+  border-radius: var(--rounded-sm);
+  cursor: pointer;
+}
+
+.select:hover {
+  background: var(--colors-surface-hover);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  align-items: center;
+}
+
+/* Always in the layout (even empty) so screen readers register the live region. */
+.status {
+  color: var(--colors-ink-muted);
+}
+
+@media (min-width: 480px) {
+  .row {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: var(--spacing-3);
+  }
+
+  .field {
+    width: auto;
+    flex: 1 1 auto;
+  }
+}

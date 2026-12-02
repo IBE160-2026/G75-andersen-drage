@@ -3,24 +3,30 @@
 // this storage module's internals and touch none. Every function here resolves to a result and never
 // throws to React. Importers use this module only: it re-exports the public names of records.ts,
 // connection.ts and reset.ts (epic-3 retro item 20).
+import type { z } from "zod";
+import { type ExportRecords, type ImportResult, type ImportValidators, parseImport } from "../core/exportFile";
 import type { MasteryState, RoundAnswer, RoundComposition } from "../core/round";
 import type { Note, VerifiedStudySet } from "../core/types";
 import { withDb } from "./connection";
 import {
   abortQuietly,
   type ConceptProgressRecord,
+  ConceptProgressRecordSchema,
   FAILED,
   failure,
   type NoteRecord,
+  NoteRecordSchema,
   parseRecord,
   QUOTA,
   RECORD_SCHEMA_VERSION,
   type RoundRecord,
+  RoundRecordSchema,
   STORES,
   type StorageResult,
   type StudySetRecord,
+  StudySetRecordSchema,
 } from "./records";
-import { deleteNotes, invalidNoteHashes } from "./reset";
+import { type AllStoresWriteTx, deleteNotes, invalidNoteHashes, queueNoteDeletes } from "./reset";
 
 export {
   ConceptProgressRecordSchema,
@@ -504,5 +510,91 @@ export function recordQuizAnswer(input: QuizAnswerInput): Promise<StorageResult<
       const order = round.optionOrder[itemId];
       return Number.isInteger(choice) && !!order && choice >= 0 && choice < order.length;
     },
+  });
+}
+
+// ---- Story 4.5 (FR-22, AD-21, D-37): export and import of one Note's progress. ----
+
+/** One Note's records as the export file carries them (`core/exportFile`). */
+export type NoteExport = ExportRecords<NoteRecord, StudySetRecord, ConceptProgressRecord, RoundRecord>;
+
+/** The validated record, or null: the schema as is (`schemaVersion` 1, no migration on import). */
+function validator<T>(schema: z.ZodType<T>): (row: unknown) => T | null {
+  return (row) => {
+    const parsed = schema.safeParse(row);
+    return parsed.success ? parsed.data : null;
+  };
+}
+
+const IMPORT_VALIDATORS: ImportValidators<NoteRecord, StudySetRecord, ConceptProgressRecord, RoundRecord> = {
+  note: validator(NoteRecordSchema),
+  studySet: validator(StudySetRecordSchema),
+  conceptProgress: validator(ConceptProgressRecordSchema),
+  rounds: validator(RoundRecordSchema),
+};
+
+/**
+ * Story 4.5: an export file's text checked with every import check (`core/exportFile` › `parseImport`), each
+ * record against its stored schema. Pure; touches no storage. Not ok → `import.invalid`, nothing to write.
+ */
+export function parseImportFile(text: string): ImportResult<NoteRecord, StudySetRecord, ConceptProgressRecord, RoundRecord> {
+  return parseImport(text, IMPORT_VALIDATORS);
+}
+
+/**
+ * Story 4.5: the Note's records for an export, read in one `readonly` transaction: the valid Note, its valid
+ * current Study Set (`currentCacheKey`), and its valid `conceptProgress` rows and Rounds (an invalid row is
+ * left out). A missing or invalid Note or current set, or unreadable storage → not ok.
+ */
+export function exportNote(noteHash: string): Promise<StorageResult<NoteExport>> {
+  return withDb(async (db) => {
+    const tx = db.transaction([...STORES], "readonly");
+    const done = tx.done;
+    done.catch(() => {});
+    const [noteRow, progressRows, roundRows] = await Promise.all([
+      tx.objectStore("notes").get(noteHash),
+      tx.objectStore("conceptProgress").index("noteHash").getAll(noteHash),
+      tx.objectStore("rounds").index("noteHash").getAll(noteHash),
+    ]);
+    const note = parseRecord("notes", noteRow);
+    const setRow = note.success ? await tx.objectStore("studySets").get(note.data.currentCacheKey) : undefined;
+    await done;
+    const set = parseRecord("studySets", setRow);
+    if (!note.success || !set.success) return FAILED;
+    const rounds = roundRows.flatMap((row) => {
+      const parsed = parseRecord("rounds", row);
+      return parsed.success ? [parsed.data] : [];
+    });
+    return {
+      ok: true,
+      value: { note: note.data, studySet: set.data, conceptProgress: validRows(progressRows), rounds },
+    };
+  });
+}
+
+/**
+ * Story 4.5 (spec › Write): replaces the Note's records with `records` (from `parseImportFile`) in one
+ * `readwrite` transaction over all four stores: every record with the Note Hash is deleted, then the file's
+ * Note, Study Set, progress rows and Rounds are put. No merge. If any request fails, the transaction is
+ * aborted and the old records stay.
+ */
+export function importNote(records: NoteExport): Promise<StorageResult<void>> {
+  const hash = records.note.noteHash;
+  return withDb(async (db) => {
+    const tx: AllStoresWriteTx = db.transaction([...STORES], "readwrite");
+    const done = tx.done;
+    const writes: Promise<unknown>[] = [];
+    try {
+      await queueNoteDeletes(tx, hash, writes);
+      writes.push(tx.objectStore("notes").put(records.note));
+      writes.push(tx.objectStore("studySets").put(records.studySet));
+      for (const row of records.conceptProgress) writes.push(tx.objectStore("conceptProgress").put(row));
+      for (const row of records.rounds) writes.push(tx.objectStore("rounds").put(row));
+      await Promise.all([...writes, done]);
+      return { ok: true, value: undefined };
+    } catch (error) {
+      await abortQuietly(tx, [...writes, done]);
+      return failure(error, tx);
+    }
   });
 }

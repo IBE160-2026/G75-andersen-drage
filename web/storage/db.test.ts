@@ -5,6 +5,7 @@
 // Story 3.3: reopenStoredNote, saveGeneratedNote un-archives, and the Round's own Quiz Question copy.
 // Story 3.7: migration on read, the per-Note reset, the memory fallback (no IndexedDB, quota) and last write wins.
 // Epic-3 retro item 17: one reset rule for every path (newer records skipped, missing current set reset).
+// Story 4.5: exportNote and importNote (replace in one transaction, abort keeps the old records, memory fallback).
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +16,8 @@ import {
   __resetStorageForTests,
   DB_NAME,
   DB_VERSION,
+  exportNote,
+  importNote,
   listNotes,
   NoteRecordSchema,
   openDb,
@@ -34,6 +37,7 @@ import {
   STORES,
   type ConceptProgressRecord,
   type FlashcardMark,
+  type NoteExport,
   type QuizAnswerInput,
   type RoundRecord,
 } from "./db";
@@ -1845,5 +1849,177 @@ describe("robust storage (Story 3.7)", () => {
     await saveGeneratedNote(NOTE, { ...SET, language: "de" });
     const set = await readStudySet(SET.cacheKey);
     expect(set.ok && set.value.language).toBe("de");
+  });
+});
+
+describe("exportNote / importNote (Story 4.5)", () => {
+  const OTHER = "c".repeat(64);
+  const OTHER_KEY = `${OTHER}:2:anthropic/claude-haiku-5.5`;
+
+  function progress(noteHash: string, keyConceptId: string, state: "new" | "shaky" | "known"): ConceptProgressRecord {
+    return { schemaVersion: 1, noteHash, keyConceptId, state, lastShownAt: T1, lastUsedQuizQuestionId: null };
+  }
+
+  function round(roundId: string, noteHash: string, cacheKey: string): RoundRecord {
+    return {
+      schemaVersion: 1,
+      roundId,
+      noteHash,
+      cacheKey,
+      number: 1,
+      review: false,
+      conceptIds: ["k-scrum"],
+      itemIds: ["k-scrum.fc1", "k-scrum.qq1"],
+      optionOrder: { "k-scrum.qq1": [3, 2, 1, 0] },
+      answers: [{ itemId: "k-scrum.fc1", knew: true, answeredAt: T1 }],
+      status: "complete",
+      startedAt: T1,
+      completedAt: T1,
+    };
+  }
+
+  /** The Note (with progress and a Round) and another Note that must never change. */
+  async function seed() {
+    expect((await saveGeneratedNote(NOTE, SET)).ok).toBe(true);
+    expect((await saveGeneratedNote({ ...NOTE, noteHash: OTHER, currentCacheKey: OTHER_KEY }, { ...SET, cacheKey: OTHER_KEY })).ok).toBe(true);
+    const db = await openDb();
+    await db.put("conceptProgress", progress(HASH, "k-scrum", "known"));
+    await db.put("conceptProgress", progress(HASH, "k-gone", "shaky"));
+    await db.put("rounds", round("r-old", HASH, SET.cacheKey));
+    await db.put("conceptProgress", progress(OTHER, "k-scrum", "shaky"));
+    await db.put("rounds", round("r-other", OTHER, OTHER_KEY));
+    db.close();
+  }
+
+  async function snapshot() {
+    const db = await openDb();
+    try {
+      return Object.fromEntries(await Promise.all(STORES.map(async (name) => [name, await db.getAll(name)] as const)));
+    } finally {
+      db.close();
+    }
+  }
+
+  async function deleteAll(noteHash: string) {
+    const db = await openDb();
+    await db.delete("notes", noteHash);
+    for (const name of ["studySets", "conceptProgress", "rounds"] as const) {
+      for (const key of await db.getAllKeysFromIndex(name, "noteHash", noteHash)) await db.delete(name, key);
+    }
+    db.close();
+  }
+
+  async function exported(): Promise<NoteExport> {
+    const result = await exportNote(HASH);
+    if (!result.ok) throw new Error("export failed");
+    return result.value;
+  }
+
+  const mine = (rows: unknown[], hash = HASH) => (rows as { noteHash: string }[]).filter((r) => r.noteHash === hash);
+
+  it("exportNote: the Note, its current set, its progress rows and Rounds; another Note's left out", async () => {
+    await seed();
+    expect(await exportNote(HASH)).toEqual({
+      ok: true,
+      value: {
+        note: { ...NOTE, schemaVersion: 1 },
+        studySet: { ...SET, schemaVersion: 1, noteHash: HASH },
+        conceptProgress: [progress(HASH, "k-gone", "shaky"), progress(HASH, "k-scrum", "known")],
+        rounds: [round("r-old", HASH, SET.cacheKey)],
+      },
+    });
+  });
+
+  it("exportNote: a missing Note, or a Note without its current set, is not ok", async () => {
+    expect((await exportNote(HASH)).ok).toBe(false);
+    await seed();
+    const db = await openDb();
+    await db.delete("studySets", SET.cacheKey);
+    db.close();
+    expect((await exportNote(HASH)).ok).toBe(false);
+  });
+
+  it("round trip: export, delete the Note's records, import → every store as before", async () => {
+    await seed();
+    const before = await snapshot();
+    const file = await exported();
+    await deleteAll(HASH);
+    expect(mine((await snapshot()).notes)).toEqual([]);
+    expect(await importNote(file)).toEqual({ ok: true, value: undefined });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("replace: the stored Note's records are replaced by the file's; nothing merged; the other Note untouched", async () => {
+    await seed();
+    const old = await exported();
+    // After the export the student practises on: a new Round, other states, an extra row.
+    const db = await openDb();
+    await db.put("rounds", round("r-new", HASH, SET.cacheKey));
+    await db.put("conceptProgress", progress(HASH, "k-scrum", "shaky"));
+    await db.put("conceptProgress", progress(HASH, "k-extra", "new"));
+    db.close();
+    const file: NoteExport = { ...old, conceptProgress: [progress(HASH, "k-scrum", "known")] };
+    expect(await importNote(file)).toEqual({ ok: true, value: undefined });
+    const after = await snapshot();
+    expect(mine(after.notes)).toEqual([file.note]);
+    expect(mine(after.studySets)).toEqual([file.studySet]);
+    expect(mine(after.conceptProgress)).toEqual([progress(HASH, "k-scrum", "known")]);
+    expect(mine(after.rounds)).toEqual([round("r-old", HASH, SET.cacheKey)]);
+    expect(mine(after.notes, OTHER)).toHaveLength(1);
+    expect(mine(after.conceptProgress, OTHER)).toEqual([progress(OTHER, "k-scrum", "shaky")]);
+    expect(mine(after.rounds, OTHER)).toEqual([round("r-other", OTHER, OTHER_KEY)]);
+  });
+
+  it("a put throws (a value that cannot be cloned): the transaction aborts and every store is unchanged", async () => {
+    await seed();
+    const file = await exported();
+    const before = await snapshot();
+    const broken = { ...file, rounds: [...file.rounds, { ...round("r-x", HASH, SET.cacheKey), extra: () => 1 }] } as unknown as NoteExport;
+    expect(await importNote(broken)).toEqual({ ok: false, code: "err.generation" });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("a request rejects asynchronously, after the deletes and puts were queued: everything rolls back", async () => {
+    await seed();
+    const file = await exported();
+    const before = await snapshot();
+    const original = IDBObjectStore.prototype.put;
+    // The Rounds' put becomes an `add` of an existing key: that request fails later with ConstraintError.
+    const spy = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (this: IDBObjectStore, value, key) {
+      if (this.name === "rounds") {
+        this.add(value, key);
+        return this.add(value, key);
+      }
+      return original.call(this, value, key);
+    });
+    try {
+      expect(await importNote(file)).toEqual({ ok: false, code: "err.generation" });
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("without IndexedDB (memory fallback): the import writes to memory and exportNote reads it back", async () => {
+    await seed();
+    const file = await exported();
+    globalThis.indexedDB = undefined as unknown as IDBFactory;
+    expect(await importNote(file)).toEqual({ ok: true, value: undefined });
+    expect(isStorageUnavailable()).toBe(true);
+    expect(await exportNote(HASH)).toEqual({ ok: true, value: file });
+    expect((await readNote(HASH)).ok).toBe(true);
+  });
+
+  it("memory fallback: a replace works there, and a failing import aborts and keeps the stored records", async () => {
+    await seed();
+    const file = await exported();
+    globalThis.indexedDB = undefined as unknown as IDBFactory;
+    expect((await importNote({ ...file, conceptProgress: [] })).ok).toBe(true);
+    expect((await importNote(file)).ok).toBe(true);
+    expect(await exportNote(HASH)).toEqual({ ok: true, value: file });
+    const broken = { ...file, conceptProgress: [], rounds: [{ ...round("r-x", HASH, SET.cacheKey), extra: () => 1 }] } as unknown as NoteExport;
+    expect((await importNote(broken)).ok).toBe(false);
+    expect(await exportNote(HASH)).toEqual({ ok: true, value: file });
   });
 });
