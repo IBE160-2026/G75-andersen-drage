@@ -226,6 +226,10 @@ export const messages = {
   "settings.studies.h2": "Studier",
   "settings.demo": "Demomodus",
   "settings.demo.desc": "Bruk bare eksempelnotatene, uten kall til {leverandør}.",
+  // Story 4.1: EXPERIENCE.md › Microcopy settings.shortcuts (approved 2026-11-25) and kbd.space (decided).
+  "settings.shortcuts": "Hurtigtaster",
+  "settings.shortcuts.desc": "Mellomrom snur kortet, 1 og 2 merker det, 1–4 velger svar i quizen.",
+  "kbd.space": "Mellomrom",
   "toggle.on": "På",
   "toggle.off": "Av",
   // Storage (Story 3.7, FR-21; EXPERIENCE.md › Microcopy storage.*, approved). settings.storage.h2: D-32.

@@ -4,7 +4,7 @@
 export type FeatureName = "shortcuts" | "panicMode" | "exportImport" | "archive" | "importance" | "darkMode";
 
 export const features: Readonly<Record<FeatureName, boolean>> = {
-  shortcuts: false,
+  shortcuts: true,
   panicMode: true,
   exportImport: true,
   archive: true,

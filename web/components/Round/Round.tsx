@@ -8,8 +8,10 @@ import { contentLang } from "../../core/overview";
 import { isQuizAnswer, type MasteryState } from "../../core/round";
 import { displayOrder, roundFlashcards, roundPosition, roundQuizQuestions } from "../../core/roundItems";
 import { notePath, resultPath } from "../../core/routes";
+import type { ShortcutAction } from "../../core/shortcuts";
 import { acceptSimpler, simplerRequestItem } from "../../core/simpler";
 import type { VerifiedFlashcard, VerifiedQuizQuestion } from "../../core/types";
+import { features } from "../../features";
 import { format, t } from "../../i18n/messages";
 import {
   readRound,
@@ -30,8 +32,11 @@ import { SimplerButton, SimplerResult, type SimplerView } from "../Simpler/Simpl
 import { Screen, ScreenHeading } from "../Screen/Screen";
 import { StudyLayout } from "../StudyLayout/StudyLayout";
 import styles from "./Round.module.css";
+import { useShortcuts } from "./useShortcuts";
 
 const ITEM_HEADING_ID = "round-item-heading";
+/** Story 4.1: the 'Runde n' h1, in shortcut scope so Space works on the first card as mounted. */
+const ROUND_HEADING_ID = "round-heading";
 
 /**
  * Round screen (Stories 2.1–2.3; UX-DR7, UX-DR8, UX-DR13–UX-DR15): rendered from the stored Round, never
@@ -60,6 +65,11 @@ const ITEM_HEADING_ID = "round-item-heading";
  * stored. One press sends one request (`api/simpler`, single-flight); a press while pending sends
  * nothing. The result is shown only if it passes `acceptSimpler` against the Note's stored Passages, else
  * `simpler.fail`. A new Item drops the state and aborts its request; a late response is discarded.
+ *
+ * Story 4.1 (NFR-6, WCAG 2.1.4): while `features.shortcuts` is on and 'Hurtigtaster' is not off, `useShortcuts`
+ * maps Space / 1 / 2 on the Flashcard and 1–4 on an unanswered Quiz Question to the same handlers as the
+ * buttons (so the `pending` guards apply), scoped to focus on the Round `h1`, the Item `h2` or inside the
+ * Item's region.
  */
 export function RoundScreen({
   note,
@@ -76,7 +86,8 @@ export function RoundScreen({
 }) {
   const router = useRouter();
   const { updateProgress } = useNoteSession();
-  const { waitForStatus } = useAppSettings();
+  const { waitForStatus, settings } = useAppSettings();
+  const shortcuts = features.shortcuts && settings.shortcuts !== false;
   const [round, setRound] = useState(initialRound);
   const [progress, setProgress] = useState(initialProgress);
   const [shown, setShown] = useState(initialRound.answers.length);
@@ -122,6 +133,20 @@ export function RoundScreen({
         : null;
   const stored = question ? round.answers.find((a) => a.itemId === question.question.id) : undefined;
   const choice = stored && isQuizAnswer(stored) ? stored.choice : null;
+  const order = question ? displayOrder(round.optionOrder[question.question.id], question.question.options.length) : [];
+  const revealed = card !== null && revealedId === card.card.id;
+
+  useShortcuts({
+    active: shortcuts,
+    roundHeadingId: ROUND_HEADING_ID,
+    itemHeadingId: ITEM_HEADING_ID,
+    item: card
+      ? { kind: "card", revealed }
+      : question
+        ? { kind: "quiz", answered: choice !== null, optionCount: order.length }
+        : null,
+    run: runShortcut,
+  });
 
   // Item change (or leaving the screen): drop another Item's explanation and abort its request.
   useEffect(() => {
@@ -254,6 +279,18 @@ export function RoundScreen({
     keep(saved.value.round, saved.value.progress);
   }
 
+  /** The same handlers as the buttons: reveal, mark (pending-guarded) and answer (display → original index). */
+  function runShortcut(action: ShortcutAction) {
+    if (action.type === "reveal") {
+      if (card) setRevealedId(card.card.id);
+    } else if (action.type === "mark") {
+      void mark(action.knew);
+    } else {
+      const original = order[action.displayIndex];
+      if (original !== undefined && !pending) void answer(original);
+    }
+  }
+
   function next() {
     if (round.status === "complete") {
       // Replace: Back from Resultat goes to Notatoversikt, not to the Round URL (which replaces to Resultat).
@@ -267,7 +304,7 @@ export function RoundScreen({
   return (
     <Screen title={{ key: quizPart ? "round.title.quiz" : "round.title", vars: { n } }} note={note.title}>
       <div className={styles.progress}>
-        <ScreenHeading className={styles.h1}>
+        <ScreenHeading id={ROUND_HEADING_ID} className={styles.h1}>
           {format("round.title", { n })}
           {quizPart ? <span className="visually-hidden">{t("round.h1.quiz")}</span> : null}
         </ScreenHeading>
@@ -308,7 +345,7 @@ export function RoundScreen({
               position={x}
               headingId={ITEM_HEADING_ID}
               lang={lang}
-              revealed={revealedId === card.card.id}
+              revealed={revealed}
               onReveal={() => setRevealedId(card.card.id)}
               pending={pending}
               failed={failed}
@@ -317,6 +354,7 @@ export function RoundScreen({
                 from: format("return.from.card", { x: String(x) }),
                 action: t("return.card"),
               })}
+              shortcuts={shortcuts}
             />
           ) : question ? (
             <QuizQuestion
@@ -326,7 +364,7 @@ export function RoundScreen({
               position={x}
               headingId={ITEM_HEADING_ID}
               lang={lang}
-              order={displayOrder(round.optionOrder[question.question.id], question.question.options.length)}
+              order={order}
               choice={choice}
               pending={pending}
               failed={failed}
@@ -337,6 +375,7 @@ export function RoundScreen({
                 from: format("return.from.question", { x: String(x) }),
                 action: t("return.question"),
               })}
+              shortcuts={shortcuts}
             />
           ) : null
         }

@@ -5,8 +5,11 @@ import type { VerifiedFlashcard } from "../../core/types";
 import { format, t } from "../../i18n/messages";
 import { Button } from "../Button/Button";
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage";
+import { Kbd } from "../Kbd/Kbd";
 import { SourceRef, type ReturnContext } from "../ReferenceJump/ReferenceJump";
 import { QuoteBlock } from "../QuoteBlock/QuoteBlock";
+import { SHORTCUT_KEYS } from "../../core/shortcuts";
+import { SHORTCUT_REGION_ATTR } from "../Round/useShortcuts";
 import styles from "./Flashcard.module.css";
 
 const MARK_ERROR_ID = "mark-error";
@@ -25,6 +28,11 @@ export type SimplerSlot = { button: ReactNode; result: ReactNode };
  * a mark saves (`pending`) both marks are `aria-disabled`; `failed` shows `err.generation` inline, named
  * by both marks. Story 3.6: on the back, `simpler.button` goes in the actions row after the marks and
  * `simpler.result` below it.
+ *
+ * Story 4.1: with `shortcuts` (the Round screen's keydown handler is active) 'Snu kortet' and the marks show
+ * an `aria-hidden` Keyboard hint and carry `aria-keyshortcuts` (Space, 1, 2), and the section is a
+ * `tabIndex={-1}` shortcut region, so a click on the card text keeps focus in scope. The answer is focused
+ * whenever `revealed` turns true while the card is mounted (button or Space), never when it mounts revealed.
  */
 export function Flashcard({
   card,
@@ -38,6 +46,7 @@ export function Flashcard({
   failed,
   onMark,
   simpler,
+  shortcuts = false,
 }: {
   card: VerifiedFlashcard;
   conceptName: string;
@@ -51,15 +60,16 @@ export function Flashcard({
   failed: boolean;
   onMark: (knew: boolean) => void;
   simpler?: SimplerSlot;
+  /** Story 4.1: shortcuts are active (flag on, 'Hurtigtaster' not off): hints, aria-keyshortcuts, region. */
+  shortcuts?: boolean;
 }) {
   const answerRef = useRef<HTMLParagraphElement>(null);
-  const justRevealed = useRef(false);
+  // The last `revealed` this mounted card saw; a revealed card mounting again starts true, so no focus.
+  const wasRevealed = useRef(revealed);
 
   useEffect(() => {
-    if (revealed && justRevealed.current) {
-      justRevealed.current = false;
-      answerRef.current?.focus();
-    }
+    if (revealed && !wasRevealed.current) answerRef.current?.focus();
+    wasRevealed.current = revealed;
   }, [revealed]);
 
   const returnContext: ReturnContext = { from: format("return.from.card", { x: String(position) }), action: t("return.card") };
@@ -67,7 +77,12 @@ export function Flashcard({
   const describedBy = failed ? MARK_ERROR_ID : undefined;
 
   return (
-    <section aria-labelledby={headingId} className={styles.card}>
+    <section
+      aria-labelledby={headingId}
+      className={styles.card}
+      tabIndex={shortcuts ? -1 : undefined}
+      {...(shortcuts ? { [SHORTCUT_REGION_ATTR]: "" } : {})}
+    >
       <div className={styles.top}>
         <span lang={lang} className={styles.conceptChip}>
           {conceptName}
@@ -86,11 +101,25 @@ export function Flashcard({
             {ref}
           </QuoteBlock>
           <div className={styles.actions}>
-            <Button variant="secondary" pending={pending} aria-describedby={describedBy} onClick={() => onMark(false)}>
+            <Button
+              variant="secondary"
+              pending={pending}
+              aria-describedby={describedBy}
+              aria-keyshortcuts={shortcuts ? SHORTCUT_KEYS.unknown : undefined}
+              onClick={() => onMark(false)}
+            >
               {t("card.unknown")}
+              {shortcuts ? <Kbd>{SHORTCUT_KEYS.unknown}</Kbd> : null}
             </Button>
-            <Button variant="primary" pending={pending} aria-describedby={describedBy} onClick={() => onMark(true)}>
+            <Button
+              variant="primary"
+              pending={pending}
+              aria-describedby={describedBy}
+              aria-keyshortcuts={shortcuts ? SHORTCUT_KEYS.known : undefined}
+              onClick={() => onMark(true)}
+            >
               {t("card.known")}
+              {shortcuts ? <Kbd>{SHORTCUT_KEYS.known}</Kbd> : null}
             </Button>
             {simpler?.button}
           </div>
@@ -101,14 +130,9 @@ export function Flashcard({
         <>
           <p className={styles.ref}>{ref}</p>
           <div className={styles.actions}>
-            <Button
-              variant="primary"
-              onClick={() => {
-                justRevealed.current = true;
-                onReveal();
-              }}
-            >
+            <Button variant="primary" aria-keyshortcuts={shortcuts ? SHORTCUT_KEYS.reveal : undefined} onClick={onReveal}>
               {t("card.reveal")}
+              {shortcuts ? <Kbd>{t("kbd.space")}</Kbd> : null}
             </Button>
           </div>
         </>

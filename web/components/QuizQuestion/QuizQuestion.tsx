@@ -5,6 +5,8 @@ import type { SimplerSlot } from "../Flashcard/Flashcard";
 import { format, t } from "../../i18n/messages";
 import { Button, buttonClass } from "../Button/Button";
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage";
+import { Kbd } from "../Kbd/Kbd";
+import { SHORTCUT_REGION_ATTR } from "../Round/useShortcuts";
 import { QuoteBlock } from "../QuoteBlock/QuoteBlock";
 import { SourceRef, type ReturnContext } from "../ReferenceJump/ReferenceJump";
 import styles from "./QuizQuestion.module.css";
@@ -28,6 +30,11 @@ export const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
  * `aria-live="polite"` line reads `quiz.correct` / `quiz.wrong`, then the Quote block and the advance
  * control (`nextLabel`). Focus is never moved here: it stays on the chosen option. Story 3.6: once answered,
  * `simpler.button` goes in the actions row before the advance control and `simpler.result` below it.
+ *
+ * Story 4.1: with `shortcuts` (the Round screen's keydown handler is active) each unanswered option shows an
+ * `aria-hidden` Keyboard hint 1–4 (display order) and carries `aria-keyshortcuts`; once answered the keys do
+ * nothing, so neither is shown (deviation from key-quiz.html, D-40). The section is a `tabIndex={-1}`
+ * shortcut region.
  */
 export function QuizQuestion({
   question,
@@ -43,6 +50,7 @@ export function QuizQuestion({
   nextLabel,
   onNext,
   simpler,
+  shortcuts = false,
 }: {
   question: VerifiedQuizQuestion;
   conceptName: string;
@@ -60,6 +68,8 @@ export function QuizQuestion({
   nextLabel: string;
   onNext: () => void;
   simpler?: SimplerSlot;
+  /** Story 4.1: shortcuts are active (flag on, 'Hurtigtaster' not off): hints, aria-keyshortcuts, region. */
+  shortcuts?: boolean;
 }) {
   const answered = choice !== null;
   const correctLetter = OPTION_LETTERS[order.indexOf(question.correctIndex)] ?? "";
@@ -68,6 +78,7 @@ export function QuizQuestion({
     action: t("return.question"),
   };
   const errorId = failed ? ANSWER_ERROR_ID : null;
+  const hints = shortcuts && !answered;
   const feedback = !answered
     ? ""
     : choice === question.correctIndex
@@ -75,7 +86,12 @@ export function QuizQuestion({
       : format("quiz.wrong", { svar: correctLetter });
 
   return (
-    <section aria-labelledby={headingId} className={styles.region}>
+    <section
+      aria-labelledby={headingId}
+      className={styles.region}
+      tabIndex={shortcuts ? -1 : undefined}
+      {...(shortcuts ? { [SHORTCUT_REGION_ATTR]: "" } : {})}
+    >
       <div className={styles.top}>
         <span lang={lang} className={styles.conceptChip}>
           {conceptName}
@@ -107,8 +123,10 @@ export function QuizQuestion({
               <button
                 type="button"
                 className={buttonClass("secondary", classes)}
+                data-variant="secondary"
                 aria-disabled={answered || pending ? true : undefined}
                 aria-describedby={describedBy}
+                aria-keyshortcuts={hints ? String(displayIndex + 1) : undefined}
                 data-option={original}
                 onClick={() => {
                   if (answered || pending) return;
@@ -128,6 +146,7 @@ export function QuizQuestion({
                     ✗
                   </span>
                 ) : null}
+                {hints ? <Kbd>{String(displayIndex + 1)}</Kbd> : null}
               </button>
             </li>
           );
