@@ -81,6 +81,7 @@ context:
 - Rounds and Readiness cannot read the level: `composeRound` and `readiness` take no Note (types), so the AC holds by construction; no extra test.
 - Flag-on side effects in existing tests: Start row Tab-stop counts (`page.test.tsx`), `e2e/archive.spec.ts` and `e2e/notat.spec.ts` Tab order now step over the select; `tokens.test.ts` lists `importance` as on.
 - The flag-off unit test first failed in Docker: two "today" timestamps made a few ms apart. They now share one value.
+- Manual checks (Tor, 2026-12-02, `web` image rebuilt from the story branch): 1 keyboard Tab order, focus kept after a change, NVDA announcement P; 2 320 px without horizontal scroll, select ≥ 44 px P; 3 select visible in Kveldsmodus P; 4 order kept after reload P.
 - Verification: Docker suite green with the flag on (1032 Vitest, 221 proxy, 223 e2e passed, 5 skipped). With the flag off, all e2e tests pass; only `tokens.test` fails, as expected, since it pins the shipped flags. One run hit the known flaky `shell.spec.ts:61` (`issues.md` 2026-12-02 story-4-3); the rerun was green.
 
 ## Spec Change Log
