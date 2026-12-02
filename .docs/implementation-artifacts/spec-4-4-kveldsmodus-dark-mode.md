@@ -88,7 +88,7 @@ None found. Searched `deferred-work.md`, `.logs/lysebo/issues.md` (open) and `sp
 - Review pass 1 patches (EC3/BH12c, VG1, BH7) applied; IMPL-1 deferred to `deferred-work.md`.
 - Commits on `story/4-4-kveldsmodus-dark-mode`: `743c2dd` (feature, flag off), then the `darkMode: true` commit (last).
 - Verified after the patches, images rebuilt: flag on -- `tsc --noEmit` green, Docker suite exit 0 (Playwright 212 passed / 3 skipped); flag off (`743c2dd`) -- Vitest 961, pytest 221, Playwright 205 passed / 10 skipped.
-- Manual checks: not run yet (Tor). The story is not `done` in sprint-status until they are logged P/F.
+- Manual checks (Tor, 2026-12-02, images rebuilt from the story branch): 1 top bar toggle at 1280 px P; 2 'Mer' item at 320 px P; 3 Kveldsmodus screens at 320 and 1280 px P; 4 no light flash on reload P.
 
 ## Spec Change Log
 
