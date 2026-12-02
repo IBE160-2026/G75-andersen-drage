@@ -34,6 +34,7 @@ import {
   isStorageUnavailable,
   deleteNote,
   setArchived,
+  setImportanceLevel,
   resetNoteIfInvalid,
   subscribeStorage,
   recordFlashcardMark,
@@ -2082,6 +2083,53 @@ describe("exportNote / importNote (Story 4.5)", () => {
     const broken = { ...file, conceptProgress: [], rounds: [{ ...round("r-x", HASH, SET.cacheKey), extra: () => 1 }] } as unknown as NoteExport;
     expect((await importNote(broken)).ok).toBe(false);
     expect(await exportNote(HASH)).toEqual({ ok: true, value: file });
+  });
+});
+
+describe("setImportanceLevel (Story 4.2)", () => {
+  async function snapshot() {
+    const db = await openDb();
+    try {
+      return Object.fromEntries(await Promise.all(STORES.map(async (name) => [name, await db.getAll(name)] as const)));
+    } finally {
+      db.close();
+    }
+  }
+
+  async function seed() {
+    expect((await saveGeneratedNote(NOTE, SET)).ok).toBe(true);
+    const db = await openDb();
+    await db.put("conceptProgress", { schemaVersion: 1, noteHash: HASH, keyConceptId: "k-scrum", state: "known", lastShownAt: T1, lastUsedQuizQuestionId: null });
+    db.close();
+  }
+
+  it("changes only `importanceLevel`: every other field and every other store stay", async () => {
+    await seed();
+    const before = await snapshot();
+    expect(await setImportanceLevel(HASH, 1)).toEqual({ ok: true, value: undefined });
+    const after = await snapshot();
+    expect(after.notes).toEqual([{ ...NOTE, schemaVersion: 1, importanceLevel: 1 }]);
+    for (const name of ["studySets", "conceptProgress", "rounds"] as const) expect(after[name]).toEqual(before[name]);
+    const listed = await listNotes();
+    expect(listed.ok && listed.value.entries[0]?.note.importanceLevel).toBe(1);
+  });
+
+  it("a missing or invalid Note: not ok, nothing written", async () => {
+    expect((await setImportanceLevel(HASH, 1)).ok).toBe(false);
+    expect((await snapshot()).notes).toEqual([]);
+    const db = await openDb();
+    await db.put("notes", { ...NOTE, schemaVersion: 1, archived: "no" } as never);
+    db.close();
+    const before = await snapshot();
+    expect((await setImportanceLevel(HASH, 1)).ok).toBe(false);
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("a level outside 1–3: not ok, nothing written", async () => {
+    await seed();
+    const before = await snapshot();
+    for (const level of [0, 4, 1.5]) expect((await setImportanceLevel(HASH, level as never)).ok).toBe(false);
+    expect(await snapshot()).toEqual(before);
   });
 });
 

@@ -9,6 +9,8 @@
 // Story 3.7: `storage.reset` after the list read reset a Note; `storage.warning` once after the Consent decision.
 // Story 4.3: behind features.archive, 'Arkiver' per row, the archive toast with 'Angre' / 'Vis arkiv', focus
 // after an archive, and the 'Arkiv' link; with the flag off none of them exists.
+// Story 4.2: behind features.importance, the importance select per row, the importance-first order, the
+// re-sort after a stored change (focus kept, `importance.changed` announced); with the flag off neither.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +22,7 @@ import type { NoteList, NoteListEntry, NoteRecord, StorageResult } from "../stor
 const listNotes = vi.fn<() => Promise<StorageResult<NoteList>>>();
 const reopenStoredNote = vi.fn<(noteKey: string, cacheKey: string | null) => Promise<StorageResult<boolean>>>();
 const setArchived = vi.fn<(noteHash: string, archived: boolean) => Promise<StorageResult<void>>>();
+const setImportanceLevel = vi.fn<(noteHash: string, level: number) => Promise<StorageResult<void>>>();
 const settings: { consent?: "accepted" | "declined"; demoMode?: boolean; storageWarningShown?: boolean } = { consent: "accepted" };
 const markStorageWarningShown = vi.fn();
 const STATUS = { keyConfigured: true, model: "m", provider: "OpenRouter", promptVersion: "2" };
@@ -36,6 +39,7 @@ vi.mock("../storage/db", () => ({
   listNotes: () => listNotes(),
   reopenStoredNote: (noteKey: string, cacheKey: string | null) => reopenStoredNote(noteKey, cacheKey),
   setArchived: (noteHash: string, archived: boolean) => setArchived(noteHash, archived),
+  setImportanceLevel: (noteHash: string, level: number) => setImportanceLevel(noteHash, level),
 }));
 const shipped = (await vi.importActual<typeof import("../features")>("../features")).features;
 const flags: Record<FeatureName, boolean> = { ...shipped };
@@ -678,6 +682,8 @@ describe("archive (Story 4.3)", () => {
 
   it("flag off: no 'Arkiver', no toast region, no 'Arkiv' link", async () => {
     flags.archive = false;
+    // Only the drop zone's Note meta status may remain, so the Story 4.2 region is left out here too.
+    flags.importance = false;
     await render({ ok: true, value: [a, b] });
     expect(container.querySelector("button[aria-label^='Arkiver']")).toBeNull();
     expect(container.querySelector('a[href="/arkiv"]')).toBeNull();
@@ -686,5 +692,72 @@ describe("archive (Story 4.3)", () => {
     root = createRoot(container);
     await render({ ok: true, value: [] });
     expect(container.querySelector('a[href="/arkiv"]')).toBeNull();
+  });
+});
+
+describe("importance (Story 4.2)", () => {
+  const withLevel = (n: NoteRecord, importanceLevel: number): NoteRecord => ({ ...n, importanceLevel });
+  // A(2, today), B(1, 5 days), C(3, never), D(1, today) → D, B, A, C (spec I/O matrix).
+  const a = withLevel(note(HASH("a"), "A", daysAgo(0)), 2);
+  const b = withLevel(note(HASH("b"), "B", daysAgo(5)), 1);
+  const c = withLevel(note(HASH("c"), "C", null), 3);
+  const d = withLevel(note(HASH("d"), "D", daysAgo(0)), 1);
+  const titles = () => rows().map((li) => li.querySelector("a")?.textContent);
+  const select = (n: NoteRecord) => container.querySelector<HTMLSelectElement>(`select[data-row-importance="${n.noteHash}"]`)!;
+  const live = () => container.querySelector<HTMLElement>("[role=status].visually-hidden");
+
+  beforeEach(() => {
+    flags.importance = true;
+    setImportanceLevel.mockReset().mockResolvedValue({ ok: true, value: undefined });
+  });
+
+  async function choose(n: NoteRecord, level: string) {
+    await act(async () => {
+      const el = select(n);
+      el.focus();
+      el.value = level;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  it("orders by level (1 first), then last practised; each row's select shows its level, named importance.name", async () => {
+    await render({ ok: true, value: [a, b, c, d] });
+    expect(titles()).toEqual(["D", "B", "A", "C"]);
+    const el = select(c);
+    expect(el.value).toBe("3");
+    expect(el.getAttribute("aria-label")).toBe("Viktighet for C: 3 (1 er viktigst)");
+    expect([...el.options].map((o) => o.textContent)).toEqual([t("importance.option.1"), t("importance.option.2"), t("importance.option.3")]);
+    expect(el.closest("a")).toBeNull();
+    const link = rows()[3]!.querySelector("a")!;
+    expect(link.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(live()?.textContent).toBe("");
+  });
+
+  it("a stored change re-sorts at once, keeps focus on that Note's select and announces its new place", async () => {
+    await render({ ok: true, value: [a, b, c, d] });
+    await choose(c, "1");
+    expect(setImportanceLevel).toHaveBeenCalledWith(c.noteHash, 1);
+    // C(1, never) sorts after D and B (level 1, practised).
+    expect(titles()).toEqual(["D", "B", "C", "A"]);
+    expect(document.activeElement).toBe(select(c));
+    expect(select(c).value).toBe("1");
+    expect(live()?.textContent).toBe("C: viktighet 1, nå nummer 3 i listen.");
+  });
+
+  it("a failed write: order, level and announcement unchanged", async () => {
+    setImportanceLevel.mockResolvedValue({ ok: false, error: "failed" } as never);
+    await render({ ok: true, value: [a, b, c, d] });
+    await choose(c, "1");
+    expect(titles()).toEqual(["D", "B", "A", "C"]);
+    expect(select(c).value).toBe("3");
+    expect(live()?.textContent).toBe("");
+  });
+
+  it("flag off: no select, no importance status, order by last practised only", async () => {
+    flags.importance = false;
+    await render({ ok: true, value: [a, b, c, d] });
+    expect(container.querySelector("select")).toBeNull();
+    expect(container.querySelector("[role=status].visually-hidden")).toBeNull();
+    expect(titles()).toEqual(["A", "D", "B", "C"]);
   });
 });

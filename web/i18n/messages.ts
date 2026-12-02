@@ -86,6 +86,14 @@ export const messages = {
   "delete.cancel": "Avbryt",
   "delete.submit": "Slett",
 
+  // Importance Level (Story 4.2): importance.name and importance.changed from EXPERIENCE.md › Microcopy
+  // (approved 2026-11-25); the option labels from DESIGN.md › Importance select (keys added, D-39).
+  "importance.name": "Viktighet for {tittel}: {n} (1 er viktigst)",
+  "importance.changed": "{tittel}: viktighet {n}, nå nummer {p} i listen.",
+  "importance.option.1": "1 – viktigst",
+  "importance.option.2": "2 – middels",
+  "importance.option.3": "3 – minst",
+
   // Demovelger (Story 1.14, D-16). demo.lang.* is each sample note's language, shown under its title.
   "demo.h1": "Velg et eksempelnotat",
   "demo.lang.nb": "Norsk",

@@ -83,6 +83,27 @@
   gap: var(--spacing-2);
 }
 
+/* Story 4.2: the importance select (DESIGN.md › Importance select): native, `surface` with the `line-strong`
+   control border, pill (`rounded.full`), `chip` type, 44 px hit area; the closed select shows the full label. */
+.importance {
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: var(--spacing-2) var(--spacing-3);
+  background: var(--colors-surface);
+  color: var(--colors-ink);
+  border: 1px solid var(--colors-line-strong);
+  border-radius: var(--rounded-full);
+  font-family: var(--typography-chip-font-family);
+  font-size: var(--typography-chip-font-size);
+  font-weight: var(--typography-chip-font-weight);
+  cursor: pointer;
+}
+
+.importance:hover {
+  background: var(--colors-surface-hover);
+}
+
 /* 'Arkiver': a ghost icon button, 44 × 44 px (Button's min size), glyph only. */
 .archive {
   padding: var(--spacing-2);

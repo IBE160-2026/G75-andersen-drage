@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useId } from "react";
-import { lastPractisedLabel } from "../../core/notesList";
+import { DEFAULT_IMPORTANCE_LEVEL } from "../../core/noteRecord";
+import { IMPORTANCE_LEVELS, lastPractisedLabel, type ImportanceLevel } from "../../core/notesList";
 import type { Readiness } from "../../core/readiness";
 import { notePath } from "../../core/routes";
 import type { Note } from "../../core/types";
@@ -11,7 +12,7 @@ import { Button } from "../Button/Button";
 import { ReadinessScore } from "../ReadinessScore/ReadinessScore";
 import styles from "./NoteRow.module.css";
 
-type RowNote = Pick<Note, "noteHash" | "title" | "lastPractisedAt">;
+type RowNote = Pick<Note, "noteHash" | "title" | "lastPractisedAt"> & Partial<Pick<Note, "importanceLevel">>;
 
 type Props = {
   note: RowNote;
@@ -20,6 +21,8 @@ type Props = {
 } & (
   | {
       variant?: "start";
+      /** Story 4.2: the importance select before 'Arkiver'; left out (no select) while features.importance is off. */
+      onImportanceChange?: (level: ImportanceLevel) => void;
       /** Story 4.3: 'Arkiver' after the link; left out (no button) while features.archive is off. */
       onArchive?: (trigger: HTMLButtonElement) => void;
     }
@@ -41,6 +44,31 @@ function ArchiveIcon() {
   );
 }
 
+const isLevel = (value: number): value is ImportanceLevel => (IMPORTANCE_LEVELS as readonly number[]).includes(value);
+
+/** Story 4.2: the row's importance select (a sibling of the title link, never inside it). */
+function ImportanceSelect({ note, onChange }: { note: RowNote; onChange: (level: ImportanceLevel) => void }) {
+  const level = note.importanceLevel ?? DEFAULT_IMPORTANCE_LEVEL;
+  return (
+    <select
+      className={styles.importance}
+      value={level}
+      aria-label={format("importance.name", { tittel: note.title, n: String(level) })}
+      data-row-importance={note.noteHash}
+      onChange={(event) => {
+        const next = Number(event.currentTarget.value);
+        if (isLevel(next) && next !== level) onChange(next);
+      }}
+    >
+      {IMPORTANCE_LEVELS.map((value) => (
+        <option key={value} value={value}>
+          {t(`importance.option.${value}`)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /**
  * Note row (DESIGN.md › Note row, EXPERIENCE.md › Component Patterns › Note row; mockup key-start, frame b).
  * The title is a real link to the Note's Notatoversikt, stretched over the whole row (`::after`), cut to one
@@ -52,6 +80,10 @@ function ArchiveIcon() {
  * sibling and its own Tab stop, above the link's overlay. The `archive` variant (Arkiv) has no link: the title
  * is plain text, and the row holds 'Gjenopprett' (secondary) and 'Slett for godt' (ghost), each described by
  * the title. `data-row-*` attributes let the page find a row's first control to focus after a removal.
+ * Story 4.2: with `onImportanceChange`, the native importance select (DESIGN.md › Importance select; name
+ * `importance.name`, options `importance.option.*`) comes first in the controls, before 'Arkiver'. It shows
+ * the stored level and is controlled: a change only calls `onImportanceChange`, and the select shows the new
+ * level once the page re-renders with it. `data-row-importance` lets the page refocus it after a re-sort.
  */
 export function NoteRow(props: Props) {
   const { note, now, readiness = null } = props;
@@ -95,16 +127,21 @@ export function NoteRow(props: Props) {
             {t("archive.delete")}
           </Button>
         </div>
-      ) : props.onArchive ? (
+      ) : props.onArchive || props.onImportanceChange ? (
         <div className={styles.controls}>
-          <Button
-            variant="ghost"
-            className={styles.archive}
-            aria-label={format("archive.button", { tittel: note.title })}
-            onClick={(event) => props.onArchive?.(event.currentTarget)}
-          >
-            <ArchiveIcon />
-          </Button>
+          {props.onImportanceChange ? (
+            <ImportanceSelect note={note} onChange={props.onImportanceChange} />
+          ) : null}
+          {props.onArchive ? (
+            <Button
+              variant="ghost"
+              className={styles.archive}
+              aria-label={format("archive.button", { tittel: note.title })}
+              onClick={(event) => props.onArchive?.(event.currentTarget)}
+            >
+              <ArchiveIcon />
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </li>
