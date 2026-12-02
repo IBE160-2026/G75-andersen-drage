@@ -20,8 +20,10 @@ export type SimplerItemsEntry = { noteHash: string; items: SimplerItemEntry[] };
 export type SimplerItemsResult = { ok: true; entries: SimplerItemsEntry[] } | { ok: false; noteHash: string; error: string };
 
 /**
- * The verified Items of each Fixture, as the browser would get them in Demo Mode. Stops at the first
- * Fixture with no exported Passages or a Study Set that fails verification, and names it.
+ * The verified Items of each Fixture's raw draft (`verifyStudySet`). Not exactly what Demo Mode shows: since
+ * D-43 the Proxy keeps only the 15 best-ranked concepts, so for a draft with more than 15 this also lists Items
+ * of concepts Demo Mode never shows. Stops at the first Fixture with no exported Passages or a Study Set that
+ * fails verification, and names it.
  */
 export function simplerItems(
   fixtures: readonly FixtureInput[],

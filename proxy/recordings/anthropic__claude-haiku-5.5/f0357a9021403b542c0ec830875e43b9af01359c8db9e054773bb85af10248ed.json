@@ -14,48 +14,74 @@
         ],
         "quizQuestions": [
           {
-            "question": "What does unit testing validate?",
+            "question": "What is unit testing also known as?",
             "options": [
-              "Expected behavior of isolated source code",
-              "Database backup speed",
-              "User interface colors",
-              "Network latency"
+              "System testing",
+              "Component or module testing",
+              "Regression testing",
+              "Acceptance testing"
+            ],
+            "correctIndex": 1,
+            "passageId": "p2",
+            "quote": "Unit testing, also known as component or module testing, is a form of software testing"
+          }
+        ]
+      },
+      {
+        "name": "Unit",
+        "centralityRank": 2,
+        "flashcards": [
+          {
+            "front": "How is a unit defined?",
+            "back": "A single behaviour exhibited by the system under test, usually corresponding to a requirement.",
+            "passageId": "p9",
+            "quote": "A unit is defined as a single behaviour exhibited by the system under test (SUT), usually corresponding to a requirement."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "What does a unit usually correspond to?",
+            "options": [
+              "A requirement",
+              "A compiler directive",
+              "A database table",
+              "A version control commit"
             ],
             "correctIndex": 0,
-            "passageId": "p2",
-            "quote": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior."
+            "passageId": "p9",
+            "quote": "usually corresponding to a requirement"
           }
         ]
       },
       {
         "name": "Test case",
-        "centralityRank": 2,
+        "centralityRank": 3,
         "flashcards": [
           {
-            "front": "What does a test case specify?",
-            "back": "The inputs, execution conditions, testing procedure, and expected results for a single test.",
+            "front": "What is a test case?",
+            "back": "A specification of the inputs, execution conditions, testing procedure, and expected results that define a single test.",
             "passageId": "p14",
-            "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results"
+            "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results that define a single test to be executed"
           }
         ],
         "quizQuestions": [
           {
-            "question": "What does a test case specify?",
+            "question": "Why are formally defined test cases useful?",
             "options": [
-              "Only the programmer's name",
-              "The color of the test report",
-              "Inputs, execution conditions, procedure, and expected results",
-              "The deployment server address"
+              "They allow the same tests to be rerun against successive versions",
+              "They remove the need for code review",
+              "They compile the software faster",
+              "They replace integration testing"
             ],
-            "correctIndex": 2,
+            "correctIndex": 0,
             "passageId": "p14",
-            "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results"
+            "quote": "Formally defined test cases allow the same tests to be run repeatedly against successive versions of the software"
           }
         ]
       },
       {
         "name": "Test-driven development",
-        "centralityRank": 3,
+        "centralityRank": 4,
         "flashcards": [
           {
             "front": "When are unit tests written in test-driven development?",
@@ -68,111 +94,293 @@
           {
             "question": "In TDD, when are unit tests written?",
             "options": [
-              "After all production code",
+              "After the production code",
               "Before the related production code",
-              "Only during release",
-              "Never"
+              "During deployment",
+              "Only in release builds"
             ],
             "correctIndex": 1,
             "passageId": "p26",
-            "quote": "In test-driven development (TDD), unit tests are written before the related production code is written."
+            "quote": "unit tests are written before the related production code is written"
           }
         ]
       },
       {
         "name": "Test double",
-        "centralityRank": 4,
+        "centralityRank": 5,
         "flashcards": [
           {
             "front": "What is a test double?",
-            "back": "Software that satisfies a dependency so the test need not depend on production code.",
+            "back": "Software used in test automation that satisfies a dependency so the test need not depend on production code.",
             "passageId": "p16",
             "quote": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Why use a test double?",
+            "question": "What does a test double satisfy?",
             "options": [
-              "To store test logs",
-              "To replace the programmer",
-              "To speed up compilation of the release",
-              "So the test need not depend on production code"
+              "A dependency",
+              "A compiler",
+              "A user interface",
+              "A license"
             ],
-            "correctIndex": 3,
+            "correctIndex": 0,
             "passageId": "p16",
-            "quote": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code."
+            "quote": "satisfies a dependency so that the test need not depend on production code"
           }
         ]
       },
       {
         "name": "Parameterized test",
-        "centralityRank": 5,
+        "centralityRank": 6,
         "flashcards": [
           {
             "front": "What is a parameterized test?",
-            "back": "A test that accepts a set of values so it can run with multiple, different input values.",
+            "back": "A test that accepts a set of values so it can run with multiple different input values.",
             "passageId": "p18",
             "quote": "A parameterized test is a test that accepts a set of values that can be used to enable the test to run with multiple, different input values."
           }
         ],
         "quizQuestions": [
           {
-            "question": "What can parameterized tests reduce?",
+            "question": "What benefit can parameterized tests provide?",
             "options": [
-              "Number of developers",
-              "Test code duplication",
-              "Memory of the compiler",
-              "Size of the README"
+              "Reduced test code duplication",
+              "Faster hardware",
+              "Automatic bug fixes",
+              "Removal of assertions"
             ],
-            "correctIndex": 1,
+            "correctIndex": 0,
             "passageId": "p18",
             "quote": "Use of parametrized tests can reduce test code duplication."
           }
         ]
       },
       {
-        "name": "Limitations of unit testing",
-        "centralityRank": 6,
+        "name": "Code visibility",
+        "centralityRank": 7,
         "flashcards": [
           {
-            "front": "Why can testing not catch every error in a program?",
-            "back": "It cannot evaluate every execution path in any but the most trivial programs.",
+            "front": "Where can unit tests be located to access code not exposed in the external API?",
+            "back": "In the same project or module as the code being tested.",
+            "passageId": "p21",
+            "quote": "unit tests can be located in the same project or module as the code being tested."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "In Java, how can a developer access private fields and methods for testing?",
+            "options": [
+              "Using reflection",
+              "Using a global variable",
+              "Deleting encapsulation",
+              "Copying the class"
+            ],
+            "correctIndex": 0,
+            "passageId": "p22",
+            "quote": "In Java and other languages, a developer can use reflection to access private fields and methods."
+          }
+        ]
+      },
+      {
+        "name": "Early detection of problems",
+        "centralityRank": 8,
+        "flashcards": [
+          {
+            "front": "What does unit testing find early in the development cycle?",
+            "back": "Bugs in the programmer's implementation and flaws or missing parts of the specification.",
+            "passageId": "p30",
+            "quote": "Unit testing finds problems early in the development cycle. This includes both bugs in the programmer's implementation and flaws or missing parts of the specification for the unit."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "What does unit testing find early?",
+            "options": [
+              "Hardware failures only",
+              "Bugs and specification flaws",
+              "Marketing issues",
+              "User preferences"
+            ],
+            "correctIndex": 1,
+            "passageId": "p30",
+            "quote": "This includes both bugs in the programmer's implementation and flaws or missing parts of the specification for the unit."
+          }
+        ]
+      },
+      {
+        "name": "Regression testing with version control",
+        "centralityRank": 9,
+        "flashcards": [
+          {
+            "front": "Why is version control essential with unit testing?",
+            "back": "To keep records of tests performed and changes made, so a failing unit can be traced to source changes.",
+            "passageId": "p48",
+            "quote": "Use of a version control system is essential."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "What does version control provide when a unit fails a previously passed test?",
+            "options": [
+              "A list of source code changes applied since then",
+              "A new compiler",
+              "A user manual",
+              "A hardware report"
+            ],
+            "correctIndex": 0,
+            "passageId": "p48",
+            "quote": "the version-control software can provide a list of the source code changes (if any) that have been applied to the unit since that time."
+          }
+        ]
+      },
+      {
+        "name": "Limitations of unit testing",
+        "centralityRank": 10,
+        "flashcards": [
+          {
+            "front": "Why will unit testing not catch every error?",
+            "back": "It cannot evaluate every execution path in any but the most trivial programs, and it only tests units themselves.",
             "passageId": "p39",
             "quote": "Testing will not catch every error in the program, because it cannot evaluate every execution path in any but the most trivial programs."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Will unit testing by definition catch integration errors?",
+            "question": "Which kind of error will unit testing not catch?",
             "options": [
-              "Yes, always",
-              "Only in embedded software",
-              "No, it will not catch them",
-              "Only on Fridays"
+              "Errors in a single function",
+              "Integration errors",
+              "Syntax errors",
+              "Logic errors in one unit"
             ],
-            "correctIndex": 2,
+            "correctIndex": 1,
             "passageId": "p39",
-            "quote": "Therefore, it will not catch integration errors or broader system-level errors"
+            "quote": "it will not catch integration errors or broader system-level errors"
+          }
+        ]
+      },
+      {
+        "name": "Extreme programming",
+        "centralityRank": 11,
+        "flashcards": [
+          {
+            "front": "What is unit testing to extreme programming?",
+            "back": "Its cornerstone, relying on an automated unit testing framework.",
+            "passageId": "p66",
+            "quote": "Unit testing is the cornerstone of extreme programming, which relies on an automated unit testing framework."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "What is unit testing to extreme programming?",
+            "options": [
+              "Its cornerstone",
+              "An optional extra",
+              "A replacement for design",
+              "A deployment tool"
+            ],
+            "correctIndex": 0,
+            "passageId": "p66",
+            "quote": "Unit testing is the cornerstone of extreme programming"
+          }
+        ]
+      },
+      {
+        "name": "Automated testing frameworks",
+        "centralityRank": 12,
+        "flashcards": [
+          {
+            "front": "What does an automated testing framework provide?",
+            "back": "Features for automating test execution and can accelerate writing and running tests.",
+            "passageId": "p71",
+            "quote": "An automated testing framework provides features for automating test execution and can accelerate writing and running tests."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Which benefit do automated test frameworks offer?",
+            "options": [
+              "They accelerate writing and running tests",
+              "They eliminate all bugs",
+              "They write production code",
+              "They replace design"
+            ],
+            "correctIndex": 0,
+            "passageId": "p71",
+            "quote": "can accelerate writing and running tests"
+          }
+        ]
+      },
+      {
+        "name": "Testing embedded system software",
+        "centralityRank": 13,
+        "flashcards": [
+          {
+            "front": "Why is unit testing embedded software challenging?",
+            "back": "It is developed on a different platform than the one it will eventually run on.",
+            "passageId": "p52",
+            "quote": "the software is being developed on a different platform than the one it will eventually run on"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Why is embedded unit testing hard?",
+            "options": [
+              "The software runs on a different platform than development",
+              "It has no functions",
+              "It has no inputs",
+              "It is always manual"
+            ],
+            "correctIndex": 0,
+            "passageId": "p52",
+            "quote": "the software is being developed on a different platform than the one it will eventually run on"
+          }
+        ]
+      },
+      {
+        "name": "Unit tests as documentation",
+        "centralityRank": 14,
+        "flashcards": [
+          {
+            "front": "How can unit tests document system behavior?",
+            "back": "Developers can review the unit tests to understand the functionality a unit provides and how to use it.",
+            "passageId": "p36",
+            "quote": "Developers wanting to learn what functionality is provided by a unit, and how to use it, can review the unit tests to gain an understanding of it."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "How can developers learn what a unit provides?",
+            "options": [
+              "By reviewing its unit tests",
+              "By reading the compiler log",
+              "By deleting the tests",
+              "By running the database"
+            ],
+            "correctIndex": 0,
+            "passageId": "p36",
+            "quote": "can review the unit tests to gain an understanding of it."
           }
         ]
       }
     ],
     "summaryPoints": [
       {
-        "text": "Unit testing is a form of software testing that checks isolated source code to validate expected behavior.",
+        "text": "Unit testing is a form of software testing that validates the expected behavior of isolated source code.",
         "passageId": "p2",
         "quote": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior."
       },
       {
-        "text": "Unit tests run at the unit level, in contrast to testing at the integration or system level.",
-        "passageId": "p3",
-        "quote": "Unit testing describes tests that are run at the unit-level to contrast testing at the integration or system level."
+        "text": "A unit is a single behaviour of the system under test, usually corresponding to a requirement.",
+        "passageId": "p9",
+        "quote": "A unit is defined as a single behaviour exhibited by the system under test (SUT), usually corresponding to a requirement."
       },
       {
-        "text": "A test case specifies the inputs, execution conditions, procedure, and expected results for one test.",
-        "passageId": "p14",
-        "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results"
+        "text": "Unit testing finds problems early, including implementation bugs and flaws in the specification.",
+        "passageId": "p30",
+        "quote": "Unit testing finds problems early in the development cycle. This includes both bugs in the programmer's implementation and flaws or missing parts of the specification for the unit."
       },
       {
         "text": "In test-driven development, unit tests are written before the related production code.",
@@ -180,22 +388,27 @@
         "quote": "In test-driven development (TDD), unit tests are written before the related production code is written."
       },
       {
-        "text": "A parameterized test runs with multiple input values and can reduce test code duplication.",
-        "passageId": "p18",
-        "quote": "Use of parametrized tests can reduce test code duplication."
+        "text": "Unit testing cannot catch every error, nor integration or system-level errors, so it must be combined with other testing.",
+        "passageId": "p39",
+        "quote": "Additionally, unit testing by definition only tests the functionality of the units themselves."
       },
       {
-        "text": "Testing cannot catch every error, and unit testing will not catch integration or system-level errors.",
-        "passageId": "p39",
-        "quote": "Therefore, it will not catch integration errors or broader system-level errors"
+        "text": "Unit tests allow developers to refactor code safely and detect changes that break a design contract.",
+        "passageId": "p33",
+        "quote": "Unit testing allows the programmer to refactor code or upgrade system libraries at a later date, and make sure the module still works correctly"
+      },
+      {
+        "text": "Unit testing is the cornerstone of extreme programming and relies on an automated framework.",
+        "passageId": "p66",
+        "quote": "Unit testing is the cornerstone of extreme programming, which relies on an automated unit testing framework."
       }
     ],
     "language": "en"
   },
   "simpler": {},
   "model": "anthropic/claude-haiku-5.5",
-  "promptVersion": "2",
-  "generationMs": 18319,
+  "promptVersion": "4",
+  "generationMs": 13585,
   "validated": {
     "concepts": [
       {
@@ -211,48 +424,74 @@
         ],
         "quizQuestions": [
           {
-            "question": "What does unit testing validate?",
+            "question": "What is unit testing also known as?",
             "options": [
-              "Expected behavior of isolated source code",
-              "Database backup speed",
-              "User interface colors",
-              "Network latency"
+              "System testing",
+              "Component or module testing",
+              "Regression testing",
+              "Acceptance testing"
+            ],
+            "correctIndex": 1,
+            "passageId": "p2",
+            "quote": "Unit testing, also known as component or module testing, is a form of software testing"
+          }
+        ]
+      },
+      {
+        "name": "Unit",
+        "centralityRank": 2,
+        "flashcards": [
+          {
+            "front": "How is a unit defined?",
+            "back": "A single behaviour exhibited by the system under test, usually corresponding to a requirement.",
+            "passageId": "p9",
+            "quote": "A unit is defined as a single behaviour exhibited by the system under test (SUT), usually corresponding to a requirement."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "What does a unit usually correspond to?",
+            "options": [
+              "A requirement",
+              "A compiler directive",
+              "A database table",
+              "A version control commit"
             ],
             "correctIndex": 0,
-            "passageId": "p2",
-            "quote": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior."
+            "passageId": "p9",
+            "quote": "usually corresponding to a requirement"
           }
         ]
       },
       {
         "name": "Test case",
-        "centralityRank": 2,
+        "centralityRank": 3,
         "flashcards": [
           {
-            "front": "What does a test case specify?",
-            "back": "The inputs, execution conditions, testing procedure, and expected results for a single test.",
+            "front": "What is a test case?",
+            "back": "A specification of the inputs, execution conditions, testing procedure, and expected results that define a single test.",
             "passageId": "p14",
-            "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results"
+            "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results that define a single test to be executed"
           }
         ],
         "quizQuestions": [
           {
-            "question": "What does a test case specify?",
+            "question": "Why are formally defined test cases useful?",
             "options": [
-              "Only the programmer's name",
-              "The color of the test report",
-              "Inputs, execution conditions, procedure, and expected results",
-              "The deployment server address"
+              "They allow the same tests to be rerun against successive versions",
+              "They remove the need for code review",
+              "They compile the software faster",
+              "They replace integration testing"
             ],
-            "correctIndex": 2,
+            "correctIndex": 0,
             "passageId": "p14",
-            "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results"
+            "quote": "Formally defined test cases allow the same tests to be run repeatedly against successive versions of the software"
           }
         ]
       },
       {
         "name": "Test-driven development",
-        "centralityRank": 3,
+        "centralityRank": 4,
         "flashcards": [
           {
             "front": "When are unit tests written in test-driven development?",
@@ -265,111 +504,293 @@
           {
             "question": "In TDD, when are unit tests written?",
             "options": [
-              "After all production code",
+              "After the production code",
               "Before the related production code",
-              "Only during release",
-              "Never"
+              "During deployment",
+              "Only in release builds"
             ],
             "correctIndex": 1,
             "passageId": "p26",
-            "quote": "In test-driven development (TDD), unit tests are written before the related production code is written."
+            "quote": "unit tests are written before the related production code is written"
           }
         ]
       },
       {
         "name": "Test double",
-        "centralityRank": 4,
+        "centralityRank": 5,
         "flashcards": [
           {
             "front": "What is a test double?",
-            "back": "Software that satisfies a dependency so the test need not depend on production code.",
+            "back": "Software used in test automation that satisfies a dependency so the test need not depend on production code.",
             "passageId": "p16",
             "quote": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Why use a test double?",
+            "question": "What does a test double satisfy?",
             "options": [
-              "To store test logs",
-              "To replace the programmer",
-              "To speed up compilation of the release",
-              "So the test need not depend on production code"
+              "A dependency",
+              "A compiler",
+              "A user interface",
+              "A license"
             ],
-            "correctIndex": 3,
+            "correctIndex": 0,
             "passageId": "p16",
-            "quote": "A test double is software used in software test automation that satisfies a dependency so that the test need not depend on production code."
+            "quote": "satisfies a dependency so that the test need not depend on production code"
           }
         ]
       },
       {
         "name": "Parameterized test",
-        "centralityRank": 5,
+        "centralityRank": 6,
         "flashcards": [
           {
             "front": "What is a parameterized test?",
-            "back": "A test that accepts a set of values so it can run with multiple, different input values.",
+            "back": "A test that accepts a set of values so it can run with multiple different input values.",
             "passageId": "p18",
             "quote": "A parameterized test is a test that accepts a set of values that can be used to enable the test to run with multiple, different input values."
           }
         ],
         "quizQuestions": [
           {
-            "question": "What can parameterized tests reduce?",
+            "question": "What benefit can parameterized tests provide?",
             "options": [
-              "Number of developers",
-              "Test code duplication",
-              "Memory of the compiler",
-              "Size of the README"
+              "Reduced test code duplication",
+              "Faster hardware",
+              "Automatic bug fixes",
+              "Removal of assertions"
             ],
-            "correctIndex": 1,
+            "correctIndex": 0,
             "passageId": "p18",
             "quote": "Use of parametrized tests can reduce test code duplication."
           }
         ]
       },
       {
-        "name": "Limitations of unit testing",
-        "centralityRank": 6,
+        "name": "Code visibility",
+        "centralityRank": 7,
         "flashcards": [
           {
-            "front": "Why can testing not catch every error in a program?",
-            "back": "It cannot evaluate every execution path in any but the most trivial programs.",
+            "front": "Where can unit tests be located to access code not exposed in the external API?",
+            "back": "In the same project or module as the code being tested.",
+            "passageId": "p21",
+            "quote": "unit tests can be located in the same project or module as the code being tested."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "In Java, how can a developer access private fields and methods for testing?",
+            "options": [
+              "Using reflection",
+              "Using a global variable",
+              "Deleting encapsulation",
+              "Copying the class"
+            ],
+            "correctIndex": 0,
+            "passageId": "p22",
+            "quote": "In Java and other languages, a developer can use reflection to access private fields and methods."
+          }
+        ]
+      },
+      {
+        "name": "Early detection of problems",
+        "centralityRank": 8,
+        "flashcards": [
+          {
+            "front": "What does unit testing find early in the development cycle?",
+            "back": "Bugs in the programmer's implementation and flaws or missing parts of the specification.",
+            "passageId": "p30",
+            "quote": "Unit testing finds problems early in the development cycle. This includes both bugs in the programmer's implementation and flaws or missing parts of the specification for the unit."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "What does unit testing find early?",
+            "options": [
+              "Hardware failures only",
+              "Bugs and specification flaws",
+              "Marketing issues",
+              "User preferences"
+            ],
+            "correctIndex": 1,
+            "passageId": "p30",
+            "quote": "This includes both bugs in the programmer's implementation and flaws or missing parts of the specification for the unit."
+          }
+        ]
+      },
+      {
+        "name": "Regression testing with version control",
+        "centralityRank": 9,
+        "flashcards": [
+          {
+            "front": "Why is version control essential with unit testing?",
+            "back": "To keep records of tests performed and changes made, so a failing unit can be traced to source changes.",
+            "passageId": "p48",
+            "quote": "Use of a version control system is essential."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "What does version control provide when a unit fails a previously passed test?",
+            "options": [
+              "A list of source code changes applied since then",
+              "A new compiler",
+              "A user manual",
+              "A hardware report"
+            ],
+            "correctIndex": 0,
+            "passageId": "p48",
+            "quote": "the version-control software can provide a list of the source code changes (if any) that have been applied to the unit since that time."
+          }
+        ]
+      },
+      {
+        "name": "Limitations of unit testing",
+        "centralityRank": 10,
+        "flashcards": [
+          {
+            "front": "Why will unit testing not catch every error?",
+            "back": "It cannot evaluate every execution path in any but the most trivial programs, and it only tests units themselves.",
             "passageId": "p39",
             "quote": "Testing will not catch every error in the program, because it cannot evaluate every execution path in any but the most trivial programs."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Will unit testing by definition catch integration errors?",
+            "question": "Which kind of error will unit testing not catch?",
             "options": [
-              "Yes, always",
-              "Only in embedded software",
-              "No, it will not catch them",
-              "Only on Fridays"
+              "Errors in a single function",
+              "Integration errors",
+              "Syntax errors",
+              "Logic errors in one unit"
             ],
-            "correctIndex": 2,
+            "correctIndex": 1,
             "passageId": "p39",
-            "quote": "Therefore, it will not catch integration errors or broader system-level errors"
+            "quote": "it will not catch integration errors or broader system-level errors"
+          }
+        ]
+      },
+      {
+        "name": "Extreme programming",
+        "centralityRank": 11,
+        "flashcards": [
+          {
+            "front": "What is unit testing to extreme programming?",
+            "back": "Its cornerstone, relying on an automated unit testing framework.",
+            "passageId": "p66",
+            "quote": "Unit testing is the cornerstone of extreme programming, which relies on an automated unit testing framework."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "What is unit testing to extreme programming?",
+            "options": [
+              "Its cornerstone",
+              "An optional extra",
+              "A replacement for design",
+              "A deployment tool"
+            ],
+            "correctIndex": 0,
+            "passageId": "p66",
+            "quote": "Unit testing is the cornerstone of extreme programming"
+          }
+        ]
+      },
+      {
+        "name": "Automated testing frameworks",
+        "centralityRank": 12,
+        "flashcards": [
+          {
+            "front": "What does an automated testing framework provide?",
+            "back": "Features for automating test execution and can accelerate writing and running tests.",
+            "passageId": "p71",
+            "quote": "An automated testing framework provides features for automating test execution and can accelerate writing and running tests."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Which benefit do automated test frameworks offer?",
+            "options": [
+              "They accelerate writing and running tests",
+              "They eliminate all bugs",
+              "They write production code",
+              "They replace design"
+            ],
+            "correctIndex": 0,
+            "passageId": "p71",
+            "quote": "can accelerate writing and running tests"
+          }
+        ]
+      },
+      {
+        "name": "Testing embedded system software",
+        "centralityRank": 13,
+        "flashcards": [
+          {
+            "front": "Why is unit testing embedded software challenging?",
+            "back": "It is developed on a different platform than the one it will eventually run on.",
+            "passageId": "p52",
+            "quote": "the software is being developed on a different platform than the one it will eventually run on"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Why is embedded unit testing hard?",
+            "options": [
+              "The software runs on a different platform than development",
+              "It has no functions",
+              "It has no inputs",
+              "It is always manual"
+            ],
+            "correctIndex": 0,
+            "passageId": "p52",
+            "quote": "the software is being developed on a different platform than the one it will eventually run on"
+          }
+        ]
+      },
+      {
+        "name": "Unit tests as documentation",
+        "centralityRank": 14,
+        "flashcards": [
+          {
+            "front": "How can unit tests document system behavior?",
+            "back": "Developers can review the unit tests to understand the functionality a unit provides and how to use it.",
+            "passageId": "p36",
+            "quote": "Developers wanting to learn what functionality is provided by a unit, and how to use it, can review the unit tests to gain an understanding of it."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "How can developers learn what a unit provides?",
+            "options": [
+              "By reviewing its unit tests",
+              "By reading the compiler log",
+              "By deleting the tests",
+              "By running the database"
+            ],
+            "correctIndex": 0,
+            "passageId": "p36",
+            "quote": "can review the unit tests to gain an understanding of it."
           }
         ]
       }
     ],
     "summaryPoints": [
       {
-        "text": "Unit testing is a form of software testing that checks isolated source code to validate expected behavior.",
+        "text": "Unit testing is a form of software testing that validates the expected behavior of isolated source code.",
         "passageId": "p2",
         "quote": "Unit testing, also known as component or module testing, is a form of software testing by which isolated source code is tested to validate expected behavior."
       },
       {
-        "text": "Unit tests run at the unit level, in contrast to testing at the integration or system level.",
-        "passageId": "p3",
-        "quote": "Unit testing describes tests that are run at the unit-level to contrast testing at the integration or system level."
+        "text": "A unit is a single behaviour of the system under test, usually corresponding to a requirement.",
+        "passageId": "p9",
+        "quote": "A unit is defined as a single behaviour exhibited by the system under test (SUT), usually corresponding to a requirement."
       },
       {
-        "text": "A test case specifies the inputs, execution conditions, procedure, and expected results for one test.",
-        "passageId": "p14",
-        "quote": "a test case is a specification of the inputs, execution conditions, testing procedure, and expected results"
+        "text": "Unit testing finds problems early, including implementation bugs and flaws in the specification.",
+        "passageId": "p30",
+        "quote": "Unit testing finds problems early in the development cycle. This includes both bugs in the programmer's implementation and flaws or missing parts of the specification for the unit."
       },
       {
         "text": "In test-driven development, unit tests are written before the related production code.",
@@ -377,18 +798,23 @@
         "quote": "In test-driven development (TDD), unit tests are written before the related production code is written."
       },
       {
-        "text": "A parameterized test runs with multiple input values and can reduce test code duplication.",
-        "passageId": "p18",
-        "quote": "Use of parametrized tests can reduce test code duplication."
+        "text": "Unit testing cannot catch every error, nor integration or system-level errors, so it must be combined with other testing.",
+        "passageId": "p39",
+        "quote": "Additionally, unit testing by definition only tests the functionality of the units themselves."
       },
       {
-        "text": "Testing cannot catch every error, and unit testing will not catch integration or system-level errors.",
-        "passageId": "p39",
-        "quote": "Therefore, it will not catch integration errors or broader system-level errors"
+        "text": "Unit tests allow developers to refactor code safely and detect changes that break a design contract.",
+        "passageId": "p33",
+        "quote": "Unit testing allows the programmer to refactor code or upgrade system libraries at a later date, and make sure the module still works correctly"
+      },
+      {
+        "text": "Unit testing is the cornerstone of extreme programming and relies on an automated framework.",
+        "passageId": "p66",
+        "quote": "Unit testing is the cornerstone of extreme programming, which relies on an automated unit testing framework."
       }
     ],
     "language": "en",
     "model": "anthropic/claude-haiku-5.5",
-    "promptVersion": "2"
+    "promptVersion": "4"
   }
 }

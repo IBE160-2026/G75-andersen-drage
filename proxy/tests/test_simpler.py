@@ -104,7 +104,7 @@ def test_success_is_one_call_with_versions(client, logs):
 
 def test_simpler_prompt_version_is_its_own():
     assert SIMPLER_PROMPT_VERSION == "1"
-    assert PROMPT_VERSION == "2"
+    assert PROMPT_VERSION == "4"
 
 
 @pytest.mark.parametrize(
@@ -236,6 +236,7 @@ def test_prompt_has_note_data_only_inside_the_delimiter(client):
     # Same routing as study-set, its own small output cap, no SDK retries.
     settings = stub.infos[0].model_settings
     assert settings["openrouter_provider"] == llm.ROUTING
+    assert settings["openrouter_reasoning"] == {"enabled": False}  # AD-13, D-42
     assert settings["max_tokens"] == 1_000
     assert settings["max_retries"] == 0
 

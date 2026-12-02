@@ -195,6 +195,8 @@ test.describe("flag on", () => {
 
   for (const width of [1280, 320]) {
     test(`${width} px Kveldsmodus: Start, Innstillinger, Demovelger, Notatoversikt, Flashcard, Quiz, Resultat are axe clean with no overflow`, async ({ page }) => {
+      // Walks a whole Demo Round; with the 15-concept Fixtures (Story 5.1) it ran 30.2 s against the 30 s default.
+      test.setTimeout(60_000);
       await page.setViewportSize({ width, height: 800 });
       await page.emulateMedia({ colorScheme: "dark" });
       await seedConsent(page, "accepted");

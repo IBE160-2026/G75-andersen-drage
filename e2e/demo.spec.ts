@@ -232,9 +232,11 @@ test("Demo loop, no key: Norwegian sample → cards → quiz → Resultat → ju
   const itemIds = round.itemIds as string[];
   const conceptIds = round.conceptIds as string[];
   const order = round.optionOrder as Record<string, number[]>;
-  expect(conceptIds.length).toBeGreaterThanOrEqual(4);
-  // Mark the second and the fourth concept wrong (card and question); the rest right.
-  const wrong = [conceptIds[1], conceptIds[3]];
+  // Concepts with a card in this Round: whether a concept keeps a card depends on the Fixture (Story 5.1).
+  const withCard = conceptIds.filter((c) => itemIds.some((id) => id.startsWith(`${c}.fc`)));
+  expect(withCard.length).toBeGreaterThanOrEqual(4);
+  // Mark the second and the fourth concept that has a card wrong (card and question); the rest right.
+  const wrong = [withCard[1], withCard[3]];
   const cards = itemIds.filter((id) => id.includes(".fc"));
   const questions = itemIds.filter((id) => id.includes(".qq"));
   expect(cards.length).toBeGreaterThan(0);
