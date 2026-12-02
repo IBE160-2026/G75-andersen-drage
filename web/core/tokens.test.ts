@@ -133,8 +133,8 @@ describe("design tokens (AD-15)", () => {
 });
 
 describe("feature flags (AD-17)", () => {
-  // A completed story turns its flag on in its last commit (Story 4.6: panicMode, Story 4.5: exportImport, Story 4.4: darkMode); the rest stay off.
-  const ON = new Set(["panicMode", "exportImport", "darkMode"]);
+  // A completed story turns its flag on in its last commit (Story 4.6: panicMode, Story 4.5: exportImport, Story 4.4: darkMode, Story 4.3: archive); the rest stay off.
+  const ON = new Set(["panicMode", "exportImport", "darkMode", "archive"]);
 
   it("keeps every Should flag off except those of completed stories", () => {
     expect(Object.keys(features).sort()).toEqual(
