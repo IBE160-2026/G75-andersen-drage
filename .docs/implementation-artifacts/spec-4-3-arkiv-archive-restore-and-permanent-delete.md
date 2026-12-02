@@ -2,7 +2,7 @@
 title: 'Story 4.3: Arkiv: archive, restore and permanent delete'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '12d8312fa7fb512b2b6892234044cf56dbddb87f'
@@ -86,11 +86,38 @@ context:
 - With the flag on, Start rows get a second Tab stop: `e2e/notat.spec.ts` (row keyboard test) branches on `features.archive`. `e2e/demo.spec.ts` now scopes 'På' / 'Av' to the Studier region, since Sletting adds a second switch to Innstillinger.
 - Carried items: `deferred-work.md` › spec-retro3-item-21 removed; `.logs/lysebo/issues.md` retro3-tiltak-21 closed (dropped, Decisions).
 - Verified (images rebuilt each time): flag on -- `tsc --noEmit` green, Docker suite exit 0 (Vitest 1014, pytest 221, Playwright 220 passed / 4 skipped); flag off -- Docker suite exit 0 (Vitest 1014, pytest 221, Playwright 213 passed / 11 skipped).
-- Manual checks: not run (Tor).
+- Manual checks: not run yet (Tor). The story is not `done` in sprint-status until they are logged P/F.
 
 ## Spec Change Log
 
 ## Review Triage Log
+
+Pass 1 (BH = Blind Hunter, ECH = Edge Case Hunter, VG = Verification Gap).
+
+| # | Finding | Verdict | Evidence | Route |
+|---|---------|---------|----------|-------|
+| 1 | ECH3, BH5, VG: 'Ikke spør igjen' stores `deleteWarning: false` before `deleteNote` resolves | low | `onConfirm` calls `setDeleteWarning(false)` then `remove()`; a refused delete (D-35) leaves the warning off | patch |
+| 2 | ECH7: archive, then Genererer, then back: the old toast with 'Angre' reappears | low | `toast` state survives `generating`; `backToStart` re-renders Start with it | patch |
+| 3 | VG gap: no test for a failed 'Angre' on Start | low | pre-verified; every 'Angre' test resolves `setArchived` ok | patch |
+| 4 | BH13 (part): no test for a failed restore in Arkiv | low | only failed delete is tested | patch (with #3) |
+| 5 | ECH1: delete with warning off fails → `setConfirm(null)` is a no-op, so the queued focus waits for an unrelated render | low | `confirm` already null; no state change, effect does not run | patch |
+| 6 | ECH8, BH1, VG: `setArchived` ignores a newer child row (D-35) | medium (unverified reach) | only `notes` parsed; unreachable until a `schemaVersion` bump (`listNotes` hides skipped Notes); same class as the existing deferred `startRound`/`reopenStoredNote` item | defer |
+| 7 | BH2, ECH5, ECH10: failed archive/restore/'Angre'/delete give no feedback | low | frozen matrix sets "row stays, no toast"; needs storage failure or another tab | reject (matches intent; fix needs new copy) |
+| 8 | ECH4, BH3: failed list read on Arkiv shows `archive.empty` | low | same as Start's documented behaviour (failed read → empty state) | reject |
+| 9 | BH3 (part): Arkiv drops `reset` | false | `listNotes` leaves archived Notes out of `reset` by design (Story 3.7 doc) | reject |
+| 10 | ECH6, BH12: same title twice → identical status text not re-announced | low | needs two Notes with the same title; fix needs remount logic | reject |
+| 11 | ECH2: 'Slett' while a restore is pending does nothing | low | needs a click inside a millisecond IndexedDB write | reject |
+| 12 | BH4: 'Avbryt' during a running delete | low | same millisecond window | reject |
+| 13 | ECH9: another tab restored the Note before 'Slett for godt' | low | cross-tab race; the user asked to delete that Note | reject |
+| 14 | BH6: two focus paths in Arkiv (effect and `onClosed`) | low | redundant but consistent; no named harm | reject |
+| 15 | BH7: `archive.done` unused | low | approved microcopy key kept for parity with EXPERIENCE.md; Design Notes explain | reject |
+| 16 | BH8: NoteRow layout change with the flag off | false | with no controls `.text` is the only flex child at full width: same column layout; existing Start e2e and axe pass | reject |
+| 17 | BH9: toast actions have no focus style | false | `web/styles/global.css:70` global `:focus-visible` ring applies | reject |
+| 18 | BH10: toast cannot be dismissed; controls inside `role="status"` | low | no timer/close is the approved UX (EXPERIENCE.md › Toast) | reject |
+| 19 | BH11: `createPortal(document.body)` during render | low | guarded by the `stored === null` early return; no SSR path reaches it | reject |
+| 20 | BH13 (rest): flag-off 404 status, 'Avbryt' page test, `.at(-1)` locator | low | covered by `notFound()` unit test, DeleteDialog 'Avbryt' test; cosmetic | reject |
+| 21 | BH14: spec `in-review` vs sprint `in-progress`; manual checks not logged | false | the workflow sets both; manual checks are logged at session end | reject |
+| 22 | Full-suite run: `shell.spec.ts:61` skip-link focus failed once | maybe-false | passed 8/8 alone (120/120); not touched by this diff | logged in issues.md as flaky |
 
 ## Design Notes
 

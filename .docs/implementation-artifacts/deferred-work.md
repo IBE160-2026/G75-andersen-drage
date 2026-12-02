@@ -31,3 +31,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-4-4-kveldsmodus-dark-mode.md`
   summary: With the 'Mer' menu open (below 768 px), a full-page axe run reports `aria-hidden-focus` on `#skip-link`, `header` and the layout, in both themes.
   evidence: Found in Story 4.4 review (BH7 patch). Radix's modal DropdownMenu sets `aria-hidden` on the page behind the menu; pre-existing since 'Mer' shipped (Story 1.2). The 4.4 test scopes axe to `[role="menu"]`. Settle by deciding whether `modal={false}` on `DropdownMenu.Root` in `web/components/TopBar/TopBar.tsx` is acceptable (it changes outside-click and focus behaviour).
+
+- source_spec: `.docs/implementation-artifacts/spec-4-3-arkiv-archive-restore-and-permanent-delete.md`
+  summary: In the story that first bumps `schemaVersion`, make `setArchived` refuse a Note with a newer child record (`refuseNewer`), like `deleteNote`, so older code never archives or restores it.
+  evidence: Story 4.3 review (BH, ECH, VG): `setArchived` parses only the `notes` row. Unreachable before a bump (`listNotes` hides skipped Notes); same class as the item-17 entry for `startRound` / `reopenStoredNote`.
