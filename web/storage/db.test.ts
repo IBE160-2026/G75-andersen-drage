@@ -9,7 +9,11 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildExport } from "../core/exportFile";
+import { cacheKey } from "../core/ids";
+import { noteHash } from "../core/noteHash";
 import { composeRound, type RoundComposition } from "../core/round";
+import { verifyStudySet } from "../core/verifyStudySet";
 import { MIGRATIONS } from "./migrate";
 import type { Note, VerifiedStudySet } from "../core/types";
 import {
@@ -21,6 +25,7 @@ import {
   listNotes,
   NoteRecordSchema,
   openDb,
+  parseImportFile,
   readConceptProgress,
   readInterruptedRound,
   readNote,
@@ -1999,6 +2004,55 @@ describe("exportNote / importNote (Story 4.5)", () => {
       spy.mockRestore();
     }
     expect(await snapshot()).toEqual(before);
+  });
+
+  it("D-35: a stored row with a newer schemaVersion → importNote not ok, every store unchanged", async () => {
+    await seed();
+    const file = await exported();
+    const db = await openDb();
+    await db.put("rounds", { ...round("r-newer", HASH, SET.cacheKey), schemaVersion: 2 } as never);
+    db.close();
+    const before = await snapshot();
+    expect(await importNote(file)).toEqual({ ok: false, code: "err.generation" });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("exportNote leaves out an invalid progress row and an invalid Round; the file passes parseImportFile", async () => {
+    // A Note whose Study Set passes verifyStudySet (five of each), so the export can be re-imported.
+    const passages = [1, 2, 3, 4, 5].map((n) => ({ id: `p${n}`, text: `Avsnitt ${n} forklarer tema nummer ${n} grundig. Mer tekst her.` }));
+    const quote = (n: number) => `Avsnitt ${n} forklarer tema nummer ${n} grundig.`;
+    const hash = noteHash(passages);
+    const verified = verifyStudySet(
+      {
+        concepts: [1, 2, 3, 4, 5].map((n) => ({
+          name: `Begrep ${n}`,
+          centralityRank: n,
+          flashcards: [{ front: `F${n}`, back: `B${n}`, passageId: `p${n}`, quote: quote(n) }],
+          quizQuestions: [{ question: `Q${n}`, options: ["A", "B", "C", "D"], correctIndex: 0, passageId: `p${n}`, quote: quote(n) }],
+        })),
+        summaryPoints: [1, 2, 3, 4, 5].map((n) => ({ text: `S${n}`, passageId: `p${n}`, quote: quote(n) })),
+        language: "nb",
+        model: "m",
+        promptVersion: "2",
+      },
+      passages,
+    );
+    if (!verified.ok) throw new Error("fixture must verify");
+    expect(verified.set.cacheKey).toBe(cacheKey(hash, "2", "m"));
+    const note: Note = { ...NOTE, noteHash: hash, passages, currentCacheKey: verified.set.cacheKey };
+    expect((await saveGeneratedNote(note, verified.set)).ok).toBe(true);
+    const db = await openDb();
+    await db.put("conceptProgress", progress(hash, "k-begrep-1", "known"));
+    await db.put("conceptProgress", { ...progress(hash, "k-begrep-2", "known"), state: "god" } as never);
+    await db.put("rounds", { ...round("r-valid", hash, verified.set.cacheKey), conceptIds: ["k-begrep-1"] });
+    await db.put("rounds", { ...round("r-invalid", hash, verified.set.cacheKey), startedAt: "i går" } as never);
+    db.close();
+
+    const result = await exportNote(hash);
+    if (!result.ok) throw new Error("export failed");
+    expect(result.value.conceptProgress).toEqual([progress(hash, "k-begrep-1", "known")]);
+    expect(result.value.rounds.map((r) => r.roundId)).toEqual(["r-valid"]);
+    expect(parseImportFile(JSON.stringify(buildExport(result.value))).ok).toBe(true);
   });
 
   it("without IndexedDB (memory fallback): the import writes to memory and exportNote reads it back", async () => {

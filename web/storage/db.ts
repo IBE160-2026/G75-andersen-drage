@@ -576,7 +576,8 @@ export function exportNote(noteHash: string): Promise<StorageResult<NoteExport>>
  * Story 4.5 (spec › Write): replaces the Note's records with `records` (from `parseImportFile`) in one
  * `readwrite` transaction over all four stores: every record with the Note Hash is deleted, then the file's
  * Note, Study Set, progress rows and Rounds are put. No merge. If any request fails, the transaction is
- * aborted and the old records stay.
+ * aborted and the old records stay. D-35: when a stored record of the Note is newer than this code
+ * (`invalidNoteHashes` › skipped), nothing is written and the import is not ok.
  */
 export function importNote(records: NoteExport): Promise<StorageResult<void>> {
   const hash = records.note.noteHash;
@@ -585,6 +586,21 @@ export function importNote(records: NoteExport): Promise<StorageResult<void>> {
     const done = tx.done;
     const writes: Promise<unknown>[] = [];
     try {
+      // D-35: a stored Note with a record newer than this code is never overwritten; the import aborts.
+      const [stored, sets, progress, rounds] = await Promise.all([
+        tx.objectStore("notes").get(hash),
+        tx.objectStore("studySets").index("noteHash").getAll(hash),
+        tx.objectStore("conceptProgress").index("noteHash").getAll(hash),
+        tx.objectStore("rounds").index("noteHash").getAll(hash),
+      ]);
+      const storedKey = (stored as { currentCacheKey?: unknown } | undefined)?.currentCacheKey;
+      const currentSet = typeof storedKey === "string" ? await tx.objectStore("studySets").get(storedKey) : undefined;
+      const { skipped } = invalidNoteHashes(
+        stored === undefined ? [] : [{ key: hash, value: stored }],
+        { studySets: sets, conceptProgress: progress, rounds },
+        () => currentSet,
+      );
+      if (skipped.has(hash)) throw new Error("newer");
       await queueNoteDeletes(tx, hash, writes);
       writes.push(tx.objectStore("notes").put(records.note));
       writes.push(tx.objectStore("studySets").put(records.studySet));
