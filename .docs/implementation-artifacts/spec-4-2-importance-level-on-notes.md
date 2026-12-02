@@ -2,7 +2,7 @@
 title: 'Story 4.2: Importance Level on Notes'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'e71326f712b85f7854a28be30460bac1cd6fa2ce'
