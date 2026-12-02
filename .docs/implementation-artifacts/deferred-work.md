@@ -31,3 +31,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-retro3-item-17-reset-consistency.md`
   summary: In the story that first bumps `schemaVersion`, make `startRound`, `recordAnswer` and `reopenStoredNote` refuse a Note that `invalidNoteHashes` marks skipped (a newer record), so older code never writes into it.
   evidence: Item-17 review (BH, ECH, VG): those paths still act on the v1 rows of a skipped Note (e.g. `startRound` overwrites a newer progress row with `new`, `reopenStoredNote` un-archives it). Unreachable before a bump, and the item-17 intent kept them out of scope.
+
+- source_spec: `.docs/implementation-artifacts/spec-4-4-kveldsmodus-dark-mode.md`
+  summary: With the 'Mer' menu open (below 768 px), a full-page axe run reports `aria-hidden-focus` on `#skip-link`, `header` and the layout, in both themes.
+  evidence: Found in Story 4.4 review (BH7 patch). Radix's modal DropdownMenu sets `aria-hidden` on the page behind the menu; pre-existing since 'Mer' shipped (Story 1.2). The 4.4 test scopes axe to `[role="menu"]`. Settle by deciding whether `modal={false}` on `DropdownMenu.Root` in `web/components/TopBar/TopBar.tsx` is acceptable (it changes outside-click and focus behaviour).

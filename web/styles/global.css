@@ -6,6 +6,15 @@
   box-sizing: border-box;
 }
 
+/* Story 4.4: native controls and scrollbars follow the theme. */
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;

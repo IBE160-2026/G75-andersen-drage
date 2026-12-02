@@ -30,6 +30,7 @@
   font-size: var(--typography-panel-label-font-size);
   font-weight: var(--typography-panel-label-font-weight);
   letter-spacing: var(--typography-panel-label-letter-spacing);
+  text-transform: var(--typography-panel-label-text-transform);
   color: var(--colors-ink-muted);
 }
 

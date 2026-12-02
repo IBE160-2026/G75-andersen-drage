@@ -14,10 +14,13 @@ const SettingsSchema = z.looseObject({
   demoMode: z.boolean().optional(),
   /** Story 3.7 (FR-21): `storage.warning` has been shown on Start once. Absent means not yet. */
   storageWarningShown: z.boolean().optional(),
+  /** Story 4.4 (Kveldsmodus): the student's manual theme choice. Absent means follow `prefers-color-scheme`. */
+  theme: z.enum(["light", "dark"]).optional(),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;
 export type ConsentDecision = NonNullable<Settings["consent"]>;
+export type Theme = NonNullable<Settings["theme"]>;
 
 export const DEFAULT_SETTINGS: Settings = { schemaVersion: SETTINGS_SCHEMA_VERSION };
 

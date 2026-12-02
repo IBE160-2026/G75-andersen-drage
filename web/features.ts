@@ -9,5 +9,5 @@ export const features: Readonly<Record<FeatureName, boolean>> = {
   exportImport: true,
   archive: false,
   importance: false,
-  darkMode: false,
+  darkMode: true,
 };

@@ -87,6 +87,18 @@
   fill: currentColor;
 }
 
+/* Story 4.4: Theme toggle (DESIGN.md › Theme toggle): a ghost button (ink on transparent, ≥ 44 × 44 px)
+   holding a stroked sun / moon glyph. */
+.themeIcon {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .moreTrigger[data-state="open"] {
   background: var(--colors-surface-hover);
 }

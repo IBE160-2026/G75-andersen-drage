@@ -84,6 +84,10 @@
   --spacing-focus-width: 3px;
   --spacing-quote-rule: 3px;
   --spacing-progress-height: 6px;
+  /* Story 4.4, beyond the DESIGN.md frontmatter: Elevation & Depth (no shadows in Lesesal) and the
+     panel-label case (sentence case in Lesesal, UPPERCASE in Kveldsmodus; Typography › panel-label). */
+  --elevation-card: none;
+  --typography-panel-label-text-transform: none;
 }
 
 [data-theme="dark"] {
@@ -152,4 +156,7 @@
   --typography-mono-font-family: ui-monospace, Consolas, monospace;
   --typography-mono-font-size: 0.6875rem;
   --typography-mono-font-weight: 400;
+  /* Story 4.4: the single soft shadow on the Flashcard, dialogs and toast; uppercase tracked panel labels. */
+  --elevation-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --typography-panel-label-text-transform: uppercase;
 }

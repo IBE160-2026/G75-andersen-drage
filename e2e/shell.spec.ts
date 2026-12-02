@@ -1,5 +1,6 @@
 // Story 1.2: Norwegian app shell (spec I/O & Edge-Case Matrix, NFR-6, NFR-7, NFR-9).
 import { expect, test, type Page } from "@playwright/test";
+import { features } from "../web/features";
 import { axeBlocking, overflow, seedConsent } from "./seed";
 
 const ROUTES = [
@@ -29,7 +30,8 @@ test.describe("first load", () => {
   test("sets data-theme in <head> before the body is parsed", async ({ request }) => {
     const html = await (await request.get("/")).text();
     expect(html).toMatch(/<html[^>]*lang="nb"/);
-    const script = html.indexOf('document.documentElement.dataset.theme="light"');
+    // The pre-paint script (web/app/prePaint.ts; its theme logic is unit-tested there and in theme.spec.ts).
+    const script = html.indexOf(".dataset.theme=");
     expect(script).toBeGreaterThan(-1);
     expect(script).toBeLessThan(html.indexOf("<body"));
   });
@@ -110,7 +112,9 @@ test.describe("narrow top bar (< 768 px)", () => {
     const item = page.getByRole("menuitem", { name: "Innstillinger" });
     await expect(item).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await expect(item).toBeFocused();
+    // Story 4.4: with features.darkMode on, the theme item follows 'Innstillinger'.
+    if (features.darkMode) await expect(page.getByRole("menuitem", { name: "Bytt til mørk modus" })).toBeFocused();
+    else await expect(item).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await expect(item).toBeFocused();
     await page.keyboard.press("Escape");
