@@ -267,5 +267,5 @@ action_items:
       level (F4); round-trip and archive/restore tests with non-default importance,
       lastPractisedAt and a panic Round (V2)"
     owner: "Tor (dev loop)"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-02.md"

@@ -377,6 +377,19 @@ export function readRound(roundId: string): Promise<StorageResult<RoundRecord>> 
   });
 }
 
+/**
+ * Retro-4 item 23 F3: the stored Round's status, or `"missing"` when no Round is stored under the ID (deleted
+ * in another tab, or replaced by an import). An invalid row or unreadable storage → not ok.
+ */
+export function readRoundStatus(roundId: string): Promise<StorageResult<RoundRecord["status"] | "missing">> {
+  return withDb(async (db) => {
+    const row = await db.get("rounds", roundId);
+    if (row === undefined) return { ok: true, value: "missing" };
+    const parsed = parseRecord("rounds", row);
+    return parsed.success ? { ok: true, value: parsed.data.status } : FAILED;
+  });
+}
+
 export type FlashcardMark = {
   roundId: string;
   /** The Flashcard's Item ID; must be the Round's next unanswered Item. */
@@ -545,9 +558,10 @@ async function refuseNewer(tx: AllStoresWriteTx, hash: string): Promise<void> {
 /**
  * Story 4.3: archives (`true`) or restores (`false`) the Note in one `notes` `readwrite` transaction. Only
  * `archived` changes; the Note's other fields and every record in the other stores stay. A missing or
- * invalid Note (also one newer than this code), or unreadable storage → not ok, nothing written.
+ * invalid Note (also one newer than this code), or unreadable storage → not ok, nothing written. Ok carries the
+ * written Note (retro-4 item 23 F4: 'Angre' shows the level stored at restore time).
  */
-export function setArchived(noteHash: string, archived: boolean): Promise<StorageResult<void>> {
+export function setArchived(noteHash: string, archived: boolean): Promise<StorageResult<NoteRecord>> {
   return withDb(async (db) => {
     const tx = db.transaction(["notes"], "readwrite");
     const done = tx.done;
@@ -556,9 +570,10 @@ export function setArchived(noteHash: string, archived: boolean): Promise<Storag
       const store = tx.objectStore("notes");
       const parsed = parseRecord("notes", await store.get(noteHash));
       if (!parsed.success) throw new Error("note");
-      writes.push(store.put({ ...parsed.data, archived }));
+      const record: NoteRecord = { ...parsed.data, archived };
+      writes.push(store.put(record));
       await Promise.all([...writes, done]);
-      return { ok: true, value: undefined };
+      return { ok: true, value: record };
     } catch (error) {
       await abortQuietly(tx, [...writes, done]);
       return failure(error, tx);
@@ -680,7 +695,9 @@ export function exportNote(noteHash: string): Promise<StorageResult<NoteExport>>
  * `readwrite` transaction over all four stores: every record with the Note Hash is deleted, then the file's
  * Note, Study Set, progress rows and Rounds are put. No merge. If any request fails, the transaction is
  * aborted and the old records stay. D-35: when a stored record of the Note is newer than this code
- * (`invalidNoteHashes` › skipped), nothing is written and the import is not ok.
+ * (`invalidNoteHashes` › skipped), nothing is written and the import is not ok. D-41 (retro-4 item 23 F1):
+ * the Note is written with `archived: false`, so it always lands in 'Dine notater'. F2: when any file
+ * `roundId` is stored under another Note Hash, nothing is written and the import is not ok.
  */
 export function importNote(records: NoteExport): Promise<StorageResult<void>> {
   const hash = records.note.noteHash;
@@ -691,8 +708,19 @@ export function importNote(records: NoteExport): Promise<StorageResult<void>> {
     try {
       // D-35: a stored Note with a record newer than this code is never overwritten; the import aborts.
       await refuseNewer(tx, hash);
+      // F2: a file Round ID must never overwrite another Note's Round.
+      const roundStore = tx.objectStore("rounds");
+      const stored = await Promise.all(records.rounds.map((row) => roundStore.get(row.roundId)));
+      // A corrupt row without a string noteHash is not foreign; the import overwrites it.
+      const foreign = (row: unknown) => {
+        const owner = (row as { noteHash?: unknown } | undefined)?.noteHash;
+        return typeof owner === "string" && owner !== hash;
+      };
+      if (stored.some(foreign)) {
+        throw new Error("foreign round");
+      }
       await queueNoteDeletes(tx, hash, writes);
-      writes.push(tx.objectStore("notes").put(records.note));
+      writes.push(tx.objectStore("notes").put({ ...records.note, archived: false }));
       writes.push(tx.objectStore("studySets").put(records.studySet));
       for (const row of records.conceptProgress) writes.push(tx.objectStore("conceptProgress").put(row));
       for (const row of records.rounds) writes.push(tx.objectStore("rounds").put(row));

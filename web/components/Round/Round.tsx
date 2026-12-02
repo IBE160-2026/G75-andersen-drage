@@ -14,7 +14,7 @@ import type { VerifiedFlashcard, VerifiedQuizQuestion } from "../../core/types";
 import { features } from "../../features";
 import { format, t } from "../../i18n/messages";
 import {
-  readRound,
+  readRoundStatus,
   recordFlashcardMark,
   recordQuizAnswer,
   type ConceptProgressRecord,
@@ -208,12 +208,15 @@ export function RoundScreen({
     updateProgress(row);
   }
 
-  /** F2b: true when the stored Round is no longer `active`; the screen then leaves for Notatoversikt. */
+  /**
+   * F2b: true when the stored Round is no longer `active`, or (retro-4 item 23 F3) no longer stored (deleted or
+   * replaced by an import in another tab); the screen then leaves for Notatoversikt.
+   */
   async function leftElsewhere(): Promise<boolean> {
     let active = true;
     try {
-      const current = await readRound(round.roundId);
-      active = !current.ok || current.value.status === "active";
+      const current = await readRoundStatus(round.roundId);
+      active = !current.ok || current.value === "active";
     } catch {
       // An unreadable Round counts as still active: err.generation and retry.
     }

@@ -11,6 +11,8 @@
 // after an archive, and the 'Arkiv' link; with the flag off none of them exists.
 // Story 4.2: behind features.importance, the importance select per row, the importance-first order, the
 // re-sort after a stored change (focus kept, `importance.changed` announced); with the flag off neither.
+// Epic-4 retro item 23 (F4): one in-flight guard per row for archive, 'Angre' and the level; 'Angre' shows the
+// level stored at restore time; no `importance.changed` for a row that is no longer listed.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,7 +23,7 @@ import type { NoteList, NoteListEntry, NoteRecord, StorageResult } from "../stor
 
 const listNotes = vi.fn<() => Promise<StorageResult<NoteList>>>();
 const reopenStoredNote = vi.fn<(noteKey: string, cacheKey: string | null) => Promise<StorageResult<boolean>>>();
-const setArchived = vi.fn<(noteHash: string, archived: boolean) => Promise<StorageResult<void>>>();
+const setArchived = vi.fn<(noteHash: string, archived: boolean) => Promise<StorageResult<NoteRecord>>>();
 const setImportanceLevel = vi.fn<(noteHash: string, level: number) => Promise<StorageResult<void>>>();
 const settings: { consent?: "accepted" | "declined"; demoMode?: boolean; storageWarningShown?: boolean } = { consent: "accepted" };
 const markStorageWarningShown = vi.fn();
@@ -121,6 +123,17 @@ async function render(result: StorageResult<(NoteRecord | NoteListEntry)[]>, res
 }
 
 const rows = () => [...container.querySelectorAll("ul > li")];
+
+/**
+ * `setArchived` as stored: ok with the written Note (one of `notes`), its level from `levels` when given, else
+ * the Note's own.
+ */
+function storedArchive(notes: NoteRecord[], levels: Record<string, number> = {}) {
+  return async (noteHash: string, archived: boolean): Promise<StorageResult<NoteRecord>> => {
+    const stored = notes.find((n) => n.noteHash === noteHash) ?? note(noteHash, "", null);
+    return { ok: true, value: { ...stored, archived, importanceLevel: levels[noteHash] ?? stored.importanceLevel } };
+  };
+}
 
 describe("Start ('Dine notater', Story 3.1)", () => {
   it("renders nothing until the list read settles", async () => {
@@ -565,7 +578,7 @@ describe("archive (Story 4.3)", () => {
 
   beforeEach(() => {
     flags.archive = true;
-    setArchived.mockReset().mockResolvedValue({ ok: true, value: undefined });
+    setArchived.mockReset().mockImplementation(storedArchive([a, b, c]));
   });
 
   async function archive(title: string) {
@@ -758,7 +771,7 @@ describe("importance (Story 4.2)", () => {
 
   it("with an archive toast showing, a level change leaves the toast and its 'Angre' alone", async () => {
     flags.archive = true;
-    setArchived.mockReset().mockResolvedValue({ ok: true, value: undefined });
+    setArchived.mockReset().mockImplementation(storedArchive([a, b, c, d]));
     await render({ ok: true, value: [a, b, c, d] });
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Arkiver A"]')!.click());
     const toast = () => document.querySelector<HTMLElement>("[data-toast]")!;
@@ -769,9 +782,9 @@ describe("importance (Story 4.2)", () => {
     expect(toast().querySelector("button")?.textContent).toBe(t("archive.undo"));
   });
 
-  it("an archive that lands while the level write is pending is kept", async () => {
+  it("an archive of another row that lands while the level write is pending is kept", async () => {
     flags.archive = true;
-    setArchived.mockReset().mockResolvedValue({ ok: true, value: undefined });
+    setArchived.mockReset().mockImplementation(storedArchive([a, b, c, d]));
     let finish: (r: StorageResult<void>) => void = () => {};
     setImportanceLevel.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await render({ ok: true, value: [a, b, c, d] });
@@ -780,6 +793,75 @@ describe("importance (Story 4.2)", () => {
     await act(async () => finish({ ok: true, value: undefined }));
     expect(titles()).toEqual(["D", "B", "C"]);
     expect(live()?.textContent).toBe("C: viktighet 1, nå nummer 3 i listen.");
+  });
+
+  it("F4: 'Arkiver' on the row whose level write is pending does nothing; the level change is announced", async () => {
+    flags.archive = true;
+    setArchived.mockReset().mockImplementation(storedArchive([a, b, c, d]));
+    let finish: (r: StorageResult<void>) => void = () => {};
+    setImportanceLevel.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await render({ ok: true, value: [a, b, c, d] });
+    await choose(c, "1");
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Arkiver C"]')!.click());
+    expect(setArchived).not.toHaveBeenCalled();
+    await act(async () => finish({ ok: true, value: undefined }));
+    expect(titles()).toEqual(["D", "B", "C", "A"]);
+    expect(live()?.textContent).toBe("C: viktighet 1, nå nummer 3 i listen.");
+    expect(document.querySelector("[data-toast]")?.textContent ?? "").not.toContain("C er arkivert.");
+  });
+
+  it("F4: a level change on the row whose archive is pending does nothing; the archive goes through", async () => {
+    flags.archive = true;
+    let finish: (r: StorageResult<NoteRecord>) => void = () => {};
+    setArchived.mockReset().mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await render({ ok: true, value: [a, b, c, d] });
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Arkiver C"]')!.click());
+    await choose(c, "1");
+    expect(setImportanceLevel).not.toHaveBeenCalled();
+    await act(async () => finish({ ok: true, value: { ...c, schemaVersion: 1, archived: true } }));
+    expect(titles()).toEqual(["D", "B", "A"]);
+    expect(live()?.textContent).toBe("");
+  });
+
+  it("F4: two level writes on different rows both go through", async () => {
+    const finishers: ((r: StorageResult<void>) => void)[] = [];
+    setImportanceLevel.mockImplementation(() => new Promise((resolve) => finishers.push(resolve)));
+    await render({ ok: true, value: [a, b, c, d] });
+    await choose(c, "1");
+    await choose(a, "3");
+    expect(setImportanceLevel).toHaveBeenCalledTimes(2);
+    await act(async () => finishers.forEach((finish) => finish({ ok: true, value: undefined })));
+    expect(titles()).toEqual(["D", "B", "C", "A"]);
+    // Both writes resolved before a re-render: A's place counts C's new level too.
+    expect(live()?.textContent).toBe("A: viktighet 3, nå nummer 4 i listen.");
+  });
+
+  it("F4: no importance.changed when the row is no longer listed after the write", async () => {
+    const demo = withLevel(note(`demo:${HASH("e")}`, "Demo", null), 2);
+    let finish: (r: StorageResult<void>) => void = () => {};
+    setImportanceLevel.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await render({ ok: true, value: [a, b, c, d, demo] });
+    await choose(c, "1");
+    // Demo Mode switched on meanwhile: only demo: Notes are shown, so C is no longer listed; the demo row is,
+    // so the list and its status region stay mounted.
+    settings.demoMode = true;
+    await act(async () => finish({ ok: true, value: undefined }));
+    expect(titles()).toEqual(["Demo"]);
+    expect(live()).not.toBeNull();
+    expect(live()!.textContent).toBe("");
+  });
+
+  it("F4: 'Angre' puts the row back with the level stored at restore time", async () => {
+    flags.archive = true;
+    setArchived.mockReset().mockImplementation(storedArchive([a, b, c, d], { [c.noteHash]: 1 }));
+    await render({ ok: true, value: [a, b, c, d] });
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Arkiver C"]')!.click());
+    expect(titles()).toEqual(["D", "B", "A"]);
+    await act(async () => document.querySelector<HTMLElement>("[data-toast]")!.querySelector("button")!.click());
+    // Stored level 1 (set elsewhere while archived), not the 3 captured at archive time.
+    expect(titles()).toEqual(["D", "B", "C", "A"]);
+    expect(select(c).value).toBe("1");
+    expect(document.activeElement).toBe(container.querySelector(`a[href="/notat/${c.noteHash}"]`));
   });
 
   it("a failed write: order, level and announcement unchanged", async () => {

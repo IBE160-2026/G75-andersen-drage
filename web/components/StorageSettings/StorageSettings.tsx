@@ -6,7 +6,7 @@ import { isDemoKey } from "../../core/ids";
 import { sortNotes } from "../../core/notesList";
 import { features } from "../../features";
 import { format, t } from "../../i18n/messages";
-import { exportNote, importNote, listNotes, type NoteRecord, parseImportFile } from "../../storage/db";
+import { exportNote, importNote, listNotes, type NoteListEntry, type NoteRecord, parseImportFile } from "../../storage/db";
 import { Button } from "../Button/Button";
 import demoStyles from "../DemoSettings/DemoSettings.module.css";
 import { downloadFile } from "./download";
@@ -31,7 +31,10 @@ export function StorageSettings() {
 
 const SELECT_ID = "settings-export-note";
 
-/** The non-archived, non-Demo Notes in the order of 'Dine notater'; null while loading, [] when unreadable. */
+/**
+ * The non-Demo Notes: the non-archived ones first, then the archived ones (D-41), each group in the order of
+ * 'Dine notater' (`sortNotes`); null while loading, [] when unreadable.
+ */
 function useExportableNotes(): [NoteRecord[] | null, () => void] {
   const [notes, setNotes] = useState<NoteRecord[] | null>(null);
   const [version, setVersion] = useState(0);
@@ -39,8 +42,12 @@ function useExportableNotes(): [NoteRecord[] | null, () => void] {
     let current = true;
     void listNotes().then((result) => {
       if (!current) return;
-      const all = result.ok ? result.value.entries.map((entry) => entry.note) : [];
-      setNotes(sortNotes(all.filter((note) => !isDemoKey(note.noteHash))));
+      if (!result.ok) {
+        setNotes([]);
+        return;
+      }
+      const live = (list: NoteListEntry[]) => list.map((entry) => entry.note).filter((note) => !isDemoKey(note.noteHash));
+      setNotes([...sortNotes(live(result.value.entries)), ...sortNotes(live(result.value.archived))]);
     });
     return () => {
       current = false;

@@ -6,6 +6,8 @@
 // Story 3.7: migration on read, the per-Note reset, the memory fallback (no IndexedDB, quota) and last write wins.
 // Epic-3 retro item 17: one reset rule for every path (newer records skipped, missing current set reset).
 // Story 4.5: exportNote and importNote (replace in one transaction, abort keeps the old records, memory fallback).
+// Epic-4 retro item 23: import un-archives (D-41), refuses a foreign roundId, readRoundStatus, setArchived's record,
+// and V2: non-default user fields (importanceLevel, lastPractisedAt, an active panic Round) survive each path.
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,6 +32,7 @@ import {
   readInterruptedRound,
   readNote,
   readRound,
+  readRoundStatus,
   readStudySet,
   isStorageUnavailable,
   deleteNote,
@@ -470,6 +473,16 @@ describe("readInterruptedRound (Story 3.5)", () => {
 describe("readRound / readConceptProgress", () => {
   it("an unknown roundId is not ok", async () => {
     expect(await readRound("nope")).toEqual({ ok: false, code: "err.generation" });
+  });
+
+  it("readRoundStatus (retro-4 item 23 F3): missing, a valid Round's status, an invalid row not ok", async () => {
+    expect(await readRoundStatus("nope")).toEqual({ ok: true, value: "missing" });
+    await startRound(await compose("r-1", T1));
+    expect(await readRoundStatus("r-1")).toEqual({ ok: true, value: "active" });
+    const db = await openDb();
+    await db.put("rounds", { roundId: "r-bad", noteHash: DEMO_HASH, schemaVersion: 1, status: "paused" } as never);
+    db.close();
+    expect(await readRoundStatus("r-bad")).toEqual({ ok: false, code: "err.generation" });
   });
 
   it("timestamps must be ISO 8601 UTC: a row or Round with another format is invalid", async () => {
@@ -1868,6 +1881,8 @@ describe("robust storage (Story 3.7)", () => {
 describe("exportNote / importNote (Story 4.5)", () => {
   const OTHER = "c".repeat(64);
   const OTHER_KEY = `${OTHER}:2:anthropic/claude-haiku-5.5`;
+  /** V2 (retro-4 item 23): user fields away from their defaults, so a dropped field shows. */
+  const USER_NOTE: Note = { ...NOTE, importanceLevel: 3, lastPractisedAt: T2 };
 
   function progress(noteHash: string, keyConceptId: string, state: "new" | "shaky" | "known"): ConceptProgressRecord {
     return { schemaVersion: 1, noteHash, keyConceptId, state, lastShownAt: T1, lastUsedQuizQuestionId: null };
@@ -1891,14 +1906,20 @@ describe("exportNote / importNote (Story 4.5)", () => {
     };
   }
 
-  /** The Note (with progress and a Round) and another Note that must never change. */
+  /** An active Panic Round of the Note (V2: `panic` and `active` survive). */
+  function panicRound(): RoundRecord {
+    return { ...round("r-panic", HASH, SET.cacheKey), answers: [], status: "active", completedAt: null, panic: true };
+  }
+
+  /** The Note (with progress, a complete and an active Panic Round) and another Note that must never change. */
   async function seed() {
-    expect((await saveGeneratedNote(NOTE, SET)).ok).toBe(true);
+    expect((await saveGeneratedNote(USER_NOTE, SET)).ok).toBe(true);
     expect((await saveGeneratedNote({ ...NOTE, noteHash: OTHER, currentCacheKey: OTHER_KEY }, { ...SET, cacheKey: OTHER_KEY })).ok).toBe(true);
     const db = await openDb();
     await db.put("conceptProgress", progress(HASH, "k-scrum", "known"));
     await db.put("conceptProgress", progress(HASH, "k-gone", "shaky"));
     await db.put("rounds", round("r-old", HASH, SET.cacheKey));
+    await db.put("rounds", panicRound());
     await db.put("conceptProgress", progress(OTHER, "k-scrum", "shaky"));
     await db.put("rounds", round("r-other", OTHER, OTHER_KEY));
     db.close();
@@ -1935,10 +1956,10 @@ describe("exportNote / importNote (Story 4.5)", () => {
     expect(await exportNote(HASH)).toEqual({
       ok: true,
       value: {
-        note: { ...NOTE, schemaVersion: 1 },
+        note: { ...USER_NOTE, schemaVersion: 1 },
         studySet: { ...SET, schemaVersion: 1, noteHash: HASH },
         conceptProgress: [progress(HASH, "k-gone", "shaky"), progress(HASH, "k-scrum", "known")],
-        rounds: [round("r-old", HASH, SET.cacheKey)],
+        rounds: [round("r-old", HASH, SET.cacheKey), panicRound()],
       },
     });
   });
@@ -1960,6 +1981,49 @@ describe("exportNote / importNote (Story 4.5)", () => {
     expect(mine((await snapshot()).notes)).toEqual([]);
     expect(await importNote(file)).toEqual({ ok: true, value: undefined });
     expect(await snapshot()).toEqual(before);
+    // V2: each user field survives, field by field.
+    const note = await readNote(HASH);
+    expect(note.ok && note.value).toMatchObject({ importanceLevel: 3, lastPractisedAt: T2, archived: false });
+    expect(await readRound("r-panic")).toEqual({ ok: true, value: panicRound() });
+  });
+
+  it("D-41: import over an archived Note writes it with archived false; level and lastPractisedAt from the file", async () => {
+    await seed();
+    const file = await exported();
+    expect((await setImportanceLevel(HASH, 1)).ok).toBe(true);
+    expect((await setArchived(HASH, true)).ok).toBe(true);
+    expect(await importNote(file)).toEqual({ ok: true, value: undefined });
+    expect(await readNote(HASH)).toEqual({ ok: true, value: { ...USER_NOTE, schemaVersion: 1, archived: false } });
+    const listed = await listNotes();
+    expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash)).toContain(HASH);
+    expect(listed.ok && listed.value.archived).toEqual([]);
+  });
+
+  it("D-41: a file whose Note says archived true is imported with archived false", async () => {
+    await seed();
+    const file = await exported();
+    expect((await importNote({ ...file, note: { ...file.note, archived: true } })).ok).toBe(true);
+    const note = await readNote(HASH);
+    expect(note.ok && note.value.archived).toBe(false);
+  });
+
+  it("F2: a file roundId stored under another Note Hash: not ok, every store unchanged (both Notes)", async () => {
+    await seed();
+    const file = await exported();
+    const before = await snapshot();
+    const foreign: NoteExport = { ...file, rounds: [...file.rounds, round("r-other", HASH, SET.cacheKey)] };
+    expect(await importNote(foreign)).toEqual({ ok: false, code: "err.generation" });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("F2: a corrupt stored Round under a file roundId (no string noteHash) is not foreign: overwritten, import ok", async () => {
+    await seed();
+    const file = await exported();
+    const db = await openDb();
+    await db.put("rounds", { roundId: "r-old", schemaVersion: 1, status: "kaputt" } as never);
+    db.close();
+    expect(await importNote(file)).toEqual({ ok: true, value: undefined });
+    expect(await readRound("r-old")).toEqual({ ok: true, value: round("r-old", HASH, SET.cacheKey) });
   });
 
   it("replace: the stored Note's records are replaced by the file's; nothing merged; the other Note untouched", async () => {
@@ -1977,7 +2041,7 @@ describe("exportNote / importNote (Story 4.5)", () => {
     expect(mine(after.notes)).toEqual([file.note]);
     expect(mine(after.studySets)).toEqual([file.studySet]);
     expect(mine(after.conceptProgress)).toEqual([progress(HASH, "k-scrum", "known")]);
-    expect(mine(after.rounds)).toEqual([round("r-old", HASH, SET.cacheKey)]);
+    expect(mine(after.rounds)).toEqual(file.rounds);
     expect(mine(after.notes, OTHER)).toHaveLength(1);
     expect(mine(after.conceptProgress, OTHER)).toEqual([progress(OTHER, "k-scrum", "shaky")]);
     expect(mine(after.rounds, OTHER)).toEqual([round("r-other", OTHER, OTHER_KEY)]);
@@ -2052,7 +2116,13 @@ describe("exportNote / importNote (Story 4.5)", () => {
     const db = await openDb();
     await db.put("conceptProgress", progress(hash, "k-begrep-1", "known"));
     await db.put("conceptProgress", { ...progress(hash, "k-begrep-2", "known"), state: "god" } as never);
-    await db.put("rounds", { ...round("r-valid", hash, verified.set.cacheKey), conceptIds: ["k-begrep-1"] });
+    await db.put("rounds", {
+      ...round("r-valid", hash, verified.set.cacheKey),
+      conceptIds: ["k-begrep-1"],
+      itemIds: ["k-begrep-1.fc1", "k-begrep-1.qq1"],
+      optionOrder: { "k-begrep-1.qq1": [3, 2, 1, 0] },
+      answers: [{ itemId: "k-begrep-1.fc1", knew: true, answeredAt: T1 }],
+    });
     await db.put("rounds", { ...round("r-invalid", hash, verified.set.cacheKey), startedAt: "i går" } as never);
     db.close();
 
@@ -2060,6 +2130,87 @@ describe("exportNote / importNote (Story 4.5)", () => {
     if (!result.ok) throw new Error("export failed");
     expect(result.value.conceptProgress).toEqual([progress(hash, "k-begrep-1", "known")]);
     expect(result.value.rounds.map((r) => r.roundId)).toEqual(["r-valid"]);
+    expect(parseImportFile(JSON.stringify(buildExport(result.value))).ok).toBe(true);
+  });
+
+  /** Retro-4 item 23: a Note whose Study Set passes verifyStudySet, so its export passes parseImportFile. */
+  const VERIFIED_PASSAGES = [1, 2, 3, 4, 5].map((n) => ({ id: `p${n}`, text: `Avsnitt ${n} forklarer tema nummer ${n} grundig. Mer tekst her.` }));
+  const VERIFIED_HASH = noteHash(VERIFIED_PASSAGES);
+  function verifiedSet(question: string, correctIndex: number): VerifiedStudySet {
+    const quote = (n: number) => `Avsnitt ${n} forklarer tema nummer ${n} grundig.`;
+    const verified = verifyStudySet(
+      {
+        concepts: [1, 2, 3, 4, 5].map((n) => ({
+          name: `Begrep ${n}`,
+          centralityRank: n,
+          flashcards: [{ front: `F${n}`, back: `B${n}`, passageId: `p${n}`, quote: quote(n) }],
+          quizQuestions: [{ question: `${question}${n}`, options: ["A", "B", "C", "D"], correctIndex, passageId: `p${n}`, quote: quote(n) }],
+        })),
+        summaryPoints: [1, 2, 3, 4, 5].map((n) => ({ text: `S${n}`, passageId: `p${n}`, quote: quote(n) })),
+        language: "nb",
+        model: "m",
+        promptVersion: "2",
+      },
+      VERIFIED_PASSAGES,
+    );
+    if (!verified.ok) throw new Error("fixture must verify");
+    return verified.set;
+  }
+
+  it("retro-4 item 23 F2: a real active Round with its quizQuestions copy exports and passes parseImportFile", async () => {
+    const set = verifiedSet("Q", 0);
+    const note: Note = { ...NOTE, noteHash: VERIFIED_HASH, passages: VERIFIED_PASSAGES, currentCacheKey: set.cacheKey };
+    expect((await saveGeneratedNote(note, set)).ok).toBe(true);
+    const progress = await readConceptProgress(VERIFIED_HASH);
+    if (!progress.ok) throw new Error("read failed");
+    const composition = composeRound({
+      roundId: "r-active",
+      noteHash: VERIFIED_HASH,
+      cacheKey: set.cacheKey,
+      now: T1,
+      random: () => 0.3,
+      concepts: set.concepts,
+      progress: progress.value,
+    })!;
+    expect((await startRound(composition)).ok).toBe(true);
+
+    const result = await exportNote(VERIFIED_HASH);
+    if (!result.ok) throw new Error("export failed");
+    expect(result.value.rounds).toHaveLength(1);
+    expect(result.value.rounds[0].status).toBe("active");
+    expect(result.value.rounds[0].quizQuestions?.length).toBeGreaterThan(0);
+    expect(parseImportFile(JSON.stringify(buildExport(result.value))).ok).toBe(true);
+  });
+
+  it("retro-4 item 23 F2: after a same-key replace with changed questions, the app's own export imports", async () => {
+    const passages = VERIFIED_PASSAGES;
+    const hash = VERIFIED_HASH;
+    const verify = verifiedSet;
+    const first = verify("Q", 0);
+    const second = verify("Nytt spørsmål ", 2);
+    expect(second.cacheKey).toBe(first.cacheKey);
+    const note: Note = { ...NOTE, noteHash: hash, passages, currentCacheKey: first.cacheKey };
+    expect((await saveGeneratedNote(note, first)).ok).toBe(true);
+    const copy = first.concepts[0].quizQuestions[0];
+    const db = await openDb();
+    await db.put("rounds", {
+      ...round("r-history", hash, first.cacheKey),
+      conceptIds: ["k-begrep-1"],
+      itemIds: ["k-begrep-1.fc1", copy.id],
+      optionOrder: { [copy.id]: [3, 2, 1, 0] },
+      answers: [
+        { itemId: "k-begrep-1.fc1", knew: true, answeredAt: T1 },
+        { itemId: copy.id, choice: 3, answeredAt: T1 },
+      ],
+      quizQuestions: [{ ...copy, options: [...copy.options] }],
+    } as RoundRecord);
+    db.close();
+    expect((await saveGeneratedNote(note, second)).ok).toBe(true);
+
+    const result = await exportNote(hash);
+    if (!result.ok) throw new Error("export failed");
+    expect(result.value.studySet.concepts[0].quizQuestions[0].question).toBe("Nytt spørsmål 1");
+    expect(result.value.rounds.map((r) => r.quizQuestions?.[0].question)).toEqual(["Q1"]);
     expect(parseImportFile(JSON.stringify(buildExport(result.value))).ok).toBe(true);
   });
 
@@ -2136,6 +2287,8 @@ describe("setImportanceLevel (Story 4.2)", () => {
 describe("setArchived / deleteNote (Story 4.3)", () => {
   const OTHER = "d".repeat(64);
   const OTHER_KEY = `${OTHER}:2:anthropic/claude-haiku-5.5`;
+  /** V2 (retro-4 item 23): user fields away from their defaults, so a dropped field shows. */
+  const USER_NOTE: Note = { ...NOTE, importanceLevel: 1, lastPractisedAt: T2 };
 
   function progress(noteHash: string, keyConceptId: string): ConceptProgressRecord {
     return { schemaVersion: 1, noteHash, keyConceptId, state: "known", lastShownAt: T1, lastUsedQuizQuestionId: null };
@@ -2161,11 +2314,11 @@ describe("setArchived / deleteNote (Story 4.3)", () => {
 
   /** The Note with a progress row, a Round and an old Study Set, and another Note that must never change. */
   async function seed() {
-    expect((await saveGeneratedNote(NOTE, SET)).ok).toBe(true);
+    expect((await saveGeneratedNote(USER_NOTE, SET)).ok).toBe(true);
     expect((await saveGeneratedNote({ ...NOTE, noteHash: OTHER, currentCacheKey: OTHER_KEY }, { ...SET, cacheKey: OTHER_KEY })).ok).toBe(true);
     const db = await openDb();
     await db.put("conceptProgress", progress(HASH, "k-scrum"));
-    await db.put("rounds", round("r-1", HASH, SET.cacheKey));
+    await db.put("rounds", { ...round("r-1", HASH, SET.cacheKey), panic: true });
     await db.put("studySets", { ...SET, cacheKey: `${HASH}:1:old`, schemaVersion: 1, noteHash: HASH });
     await db.put("conceptProgress", progress(OTHER, "k-scrum"));
     await db.put("rounds", round("r-other", OTHER, OTHER_KEY));
@@ -2186,9 +2339,10 @@ describe("setArchived / deleteNote (Story 4.3)", () => {
   it("archive flips only `archived`: every other field and every record stay; restore flips it back", async () => {
     await seed();
     const before = await snapshot();
-    expect(await setArchived(HASH, true)).toEqual({ ok: true, value: undefined });
+    expect(await setArchived(HASH, true)).toEqual({ ok: true, value: { ...USER_NOTE, schemaVersion: 1, archived: true } });
     const archived = await snapshot();
-    expect(mine(archived.notes)).toEqual([{ ...NOTE, schemaVersion: 1, archived: true }]);
+    expect(mine(archived.notes)).toEqual([{ ...USER_NOTE, schemaVersion: 1, archived: true }]);
+    expect(mine(archived.rounds)).toEqual([{ ...round("r-1", HASH, SET.cacheKey), panic: true }]);
     for (const name of ["studySets", "conceptProgress", "rounds"] as const) expect(archived[name]).toEqual(before[name]);
     expect(mine(archived.notes, OTHER)).toEqual(mine(before.notes, OTHER));
 
@@ -2196,8 +2350,16 @@ describe("setArchived / deleteNote (Story 4.3)", () => {
     expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash)).toEqual([OTHER]);
     expect(listed.ok && listed.value.archived.map((e) => e.note.noteHash)).toEqual([HASH]);
 
-    expect(await setArchived(HASH, false)).toEqual({ ok: true, value: undefined });
+    expect(await setArchived(HASH, false)).toEqual({ ok: true, value: { ...USER_NOTE, schemaVersion: 1, archived: false } });
     expect(await snapshot()).toEqual(before);
+  });
+
+  it("restore returns the level stored at restore time (retro-4 item 23 F4)", async () => {
+    await seed();
+    expect((await setArchived(HASH, true)).ok).toBe(true);
+    expect((await setImportanceLevel(HASH, 3)).ok).toBe(true);
+    const restored = await setArchived(HASH, false);
+    expect(restored.ok && restored.value).toMatchObject({ importanceLevel: 3, lastPractisedAt: T2, archived: false });
   });
 
   it("archive of a missing or invalid Note: not ok, nothing written", async () => {

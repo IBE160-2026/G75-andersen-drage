@@ -18,7 +18,7 @@ vi.mock("../../storage/db", () => ({
   recordFlashcardMark: vi.fn(),
   recordQuizAnswer: (input: QuizAnswerInput) => recordQuizAnswer(input),
   // Story 3.5 (F2b): a failed answer re-reads the Round; unreadable here, so err.generation stays.
-  readRound: vi.fn(async () => ({ ok: false, code: "err.generation" })),
+  readRoundStatus: vi.fn(async () => ({ ok: false, code: "err.generation" })),
 }));
 
 // Story 3.6: the Round screen reads the settled status for 'Forklar enklere'.

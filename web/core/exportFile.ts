@@ -3,8 +3,9 @@
 // The record schemas live in storage/ (Zod), so the caller passes them in as `ImportValidators`.
 import { cacheKey, isDemoKey } from "./ids";
 import { noteHash } from "./noteHash";
-import type { Note, Passage, RawStudySet, VerifiedStudySet } from "./types";
-import { verifyStudySet } from "./verifyStudySet";
+import type { Round } from "./round";
+import type { Note, Passage, RawStudySet, VerifiedQuizQuestion, VerifiedStudySet } from "./types";
+import { quoteCheck, verifyStudySet } from "./verifyStudySet";
 
 export const EXPORT_FORMAT = "torsa-export";
 export const EXPORT_VERSION = 1;
@@ -12,6 +13,8 @@ export const EXPORT_VERSION = 1;
 /** The `studySet` record as stored: the `VerifiedStudySet` with its Note's `noteHash`. */
 type StoredSet = VerifiedStudySet & { noteHash: string };
 type Child = { noteHash: string };
+/** The Round fields the import checks (retro-4 item 23 F2). */
+type RoundChild = Child & Pick<Round, "cacheKey" | "status" | "itemIds" | "optionOrder" | "quizQuestions">;
 
 /** One Note's records, as stored (Note, its current Study Set, its progress rows and its Rounds). */
 export type ExportRecords<N extends Note = Note, S extends StoredSet = StoredSet, P extends Child = Child, R extends Child = Child> = {
@@ -167,14 +170,87 @@ function reverifies(set: VerifiedStudySet, passages: readonly Passage[]): boolea
   });
 }
 
+/** Plain JSON values equal: same type, same keys, same values (arrays in order). */
+function deepEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => deepEqual(v, b[i]));
+  }
+  if (!isObject(a) || !isObject(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]));
+}
+
+/** `order` is a permutation of `0…QUIZ_OPTIONS-1`. */
+function isOptionPermutation(order: readonly number[] | undefined): boolean {
+  if (!order || order.length !== QUIZ_OPTIONS) return false;
+  return [...order].sort((x, y) => x - y).every((v, i) => v === i);
+}
+
+/** `optionOrder` has exactly `quizIds` as keys, each a permutation of `0…3`. */
+function optionOrderMatches(optionOrder: Record<string, number[]>, quizIds: readonly string[]): boolean {
+  const keys = Object.keys(optionOrder);
+  return (
+    new Set(quizIds).size === quizIds.length &&
+    keys.length === quizIds.length &&
+    quizIds.every((id) => Object.hasOwn(optionOrder, id) && isOptionPermutation(optionOrder[id]))
+  );
+}
+
+/** A Quiz Question Item ID (`{conceptId}.qq{n}`, `core/ids` › `quizQuestionId`). */
+const QUIZ_ITEM_ID = /\.qq[1-9][0-9]*$/;
+
+/**
+ * Retro-4 item 23 F2: every Round checked by status before anything is written.
+ * An `active` Round belongs to the file's Study Set (a replace always abandons active Rounds): its
+ * `cacheKey` is the set's; every Item is an item of the set; its `quizQuestions` copy, when present,
+ * deep-equals the set's questions and is exactly its quiz Items in Item order; `optionOrder` has exactly
+ * those quiz IDs as keys, each a permutation of `0…3`.
+ * Any other Round is history: a replace keeps it with the copies and Items of the set it was composed
+ * from, under a new or the same `cacheKey`. Each copied question passes the Quote Check against the
+ * Note's Passages, with four non-empty options and `correctIndex` 0–3; `optionOrder` as above for its
+ * quiz Items (Item IDs of the `.qq{n}` form).
+ */
+function roundsMatch(rounds: readonly RoundChild[], set: VerifiedStudySet, passages: readonly Passage[]): boolean {
+  const cards = new Set(set.concepts.flatMap((c) => c.flashcards.map((fc) => fc.id)));
+  const questions = new Map<string, VerifiedQuizQuestion>(
+    set.concepts.flatMap((c) => c.quizQuestions.map((qq) => [qq.id, qq] as const)),
+  );
+  const passagesById = new Map(passages.map((p) => [p.id, p] as const));
+
+  return rounds.every((round) => {
+    if (round.status === "active") {
+      if (round.cacheKey !== set.cacheKey) return false;
+      if (!round.itemIds.every((id) => cards.has(id) || questions.has(id))) return false;
+      const quizIds = round.itemIds.filter((id) => questions.has(id));
+      if (round.quizQuestions !== undefined) {
+        if (!sameStrings(round.quizQuestions.map((qq) => qq.id), quizIds)) return false;
+        if (!round.quizQuestions.every((qq) => deepEqual(qq, questions.get(qq.id)))) return false;
+      }
+      return optionOrderMatches(round.optionOrder, quizIds);
+    }
+    const copiesValid = (round.quizQuestions ?? []).every(
+      (qq) =>
+        qq.options.length === QUIZ_OPTIONS &&
+        qq.options.every((o) => o.trim() !== "") &&
+        Number.isInteger(qq.correctIndex) &&
+        qq.correctIndex >= 0 &&
+        qq.correctIndex < QUIZ_OPTIONS &&
+        quoteCheck(qq.passageId, qq.quote, passagesById) === qq.quote,
+    );
+    return copiesValid && optionOrderMatches(round.optionOrder, round.itemIds.filter((id) => QUIZ_ITEM_ID.test(id)));
+  });
+}
+
 /**
  * Every import check (spec › Always) before anything is written. Not ok when: the text is not JSON, or
  * `format` / `exportVersion` is wrong; a record fails its schema (`validate`); the Note key is a Demo key;
  * `noteHash(note.passages)` ≠ `note.noteHash`; `studySet.cacheKey` ≠ `note.currentCacheKey` or ≠
- * `cacheKey(noteHash, promptVersion, model)`; any child record's `noteHash` ≠ the Note's; or the Study Set
- * fails the re-verify. On success the records are the validated ones, item IDs as in the file.
+ * `cacheKey(noteHash, promptVersion, model)`; any child record's `noteHash` ≠ the Note's; the Study Set
+ * fails the re-verify; or a Round fails its status check (`roundsMatch`). On success the records are the
+ * validated ones, item IDs as in the file.
  */
-export function parseImport<N extends Note, S extends StoredSet, P extends Child, R extends Child>(
+export function parseImport<N extends Note, S extends StoredSet, P extends Child, R extends RoundChild>(
   text: string,
   validate: ImportValidators<N, S, P, R>,
 ): ImportResult<N, S, P, R> {
@@ -210,6 +286,7 @@ export function parseImport<N extends Note, S extends StoredSet, P extends Child
   if (studySet.cacheKey !== cacheKey(hash, studySet.promptVersion, studySet.model)) return invalid;
   if ([studySet, ...conceptProgress, ...rounds].some((row) => row.noteHash !== hash)) return invalid;
   if (!reverifies(studySet, note.passages)) return invalid;
+  if (!roundsMatch(rounds, studySet, note.passages)) return invalid;
 
   return { ok: true, records: { note, studySet, conceptProgress, rounds } };
 }
