@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { checkSendGate, currentSendMode, gateNeedsStatus, type StudySetErrorCode } from "../api/studySet";
 import { DEMO_PATH, useAppSettings } from "../components/AppSettings/AppSettings";
 import { ButtonLink } from "../components/Button/Button";
@@ -13,15 +14,17 @@ import { Generating } from "../components/Generating/Generating";
 import { NoteRow } from "../components/NoteRow/NoteRow";
 import { PasteField } from "../components/PasteField/PasteField";
 import { Screen, ScreenHeading } from "../components/Screen/Screen";
+import { Toast } from "../components/Toast/Toast";
 import { isDemoKey, lookupKey } from "../core/ids";
-import { notesForMode, sortNotes } from "../core/notesList";
+import { focusTargetAfterRemoval, notesForMode, sortNotes } from "../core/notesList";
 import { readiness } from "../core/readiness";
-import { notePath } from "../core/routes";
+import { ARCHIVE_PATH, notePath } from "../core/routes";
 import type { ExtractedNote } from "../core/types";
 import { checkFile, extractInWorker } from "../extract/client";
 import { extractPastedText, type ExtractErrorKey, type ExtractResult } from "../extract/text";
+import { features } from "../features";
 import { format, t } from "../i18n/messages";
-import { listNotes, reopenStoredNote, type NoteListEntry } from "../storage/db";
+import { listNotes, reopenStoredNote, setArchived, type NoteListEntry } from "../storage/db";
 import styles from "./page.module.css";
 
 const INPUT_ID = "note-file";
@@ -39,6 +42,8 @@ type GateCode = Exclude<StudySetErrorCode, "err.generation">;
  */
 type StartError = { source: Source; seq: number } & ({ key: ExtractErrorKey; field: true } | { key: GateCode; field: false });
 type Supplied = Extract<ExtractResult, { ok: true }>;
+/** Story 4.3: the toast's status text; `undo` is the archived Note 'Angre' restores (absent after 'Angre'). */
+type ToastState = { message: string; undo?: NoteListEntry };
 
 const errorIdFor = (source: Source) => (source === "paste" ? PASTE_ERROR_ID : ERROR_ID);
 
@@ -68,6 +73,13 @@ const number = new Intl.NumberFormat("nb-NO");
 // the other mode is not announced) show `storage.reset`, and the first Start after the
 // Consent decision shows `storage.warning` (then stored as shown; a decline in the dialog waits for the next Start). Both are plain text under the h1 (or under
 // `start.empty`): no live region, no Tab stop. The warning stays until Start unmounts.
+// Story 4.3 (behind features.archive): each row has 'Arkiver' (no confirmation). On success the row goes,
+// focus moves to the next row's title link, else the previous one's, else (list now empty) the empty state's
+// h1 (its Screen remounts), and the toast (`role="status"`, the announcement) shows `archive.toast` with
+// 'Angre' and 'Vis arkiv'. A failed write changes nothing. 'Angre' restores the Note (it sorts back into
+// place), focuses its title and replaces the toast with `restore.done`. The 'Arkiv' link sits at the bottom
+// of both branches. The toast (portalled to the body) stays mounted across the two branches, so a change in
+// it is announced.
 export default function StartPage() {
   const router = useRouter();
   const { waitForStatus, settings, status: appStatus, markStorageWarningShown } = useAppSettings();
@@ -84,6 +96,10 @@ export default function StartPage() {
   const [generating, setGenerating] = useState<Extracted | null>(null);
   // Held here, not in PasteField, so the text survives Genererer replacing the Start content.
   const [pasteText, setPasteText] = useState("");
+  // Story 4.3: the archive toast, and the Note Hash whose title link takes focus after the next render.
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const focusTitle = useRef<string | null>(null);
+  const archiving = useRef(false);
 
   useEffect(() => {
     let current = true;
@@ -100,6 +116,14 @@ export default function StartPage() {
   useEffect(() => {
     if (error) document.getElementById(errorIdFor(error.source))?.focus();
   }, [error]);
+
+  // Story 4.3: after an archive or 'Angre', once the rows have rendered (after a remounted Screen focused its h1).
+  useEffect(() => {
+    const hash = focusTitle.current;
+    if (hash === null) return;
+    focusTitle.current = null;
+    document.querySelector<HTMLElement>(`[data-row-link="${hash}"]`)?.focus();
+  });
 
   // Story 3.7: once, on the first Start after the Consent decision: decided before Start opened, or accepted in
   // the dialog over it (declining there leaves for Demovelger, so the warning waits for the next Start).
@@ -213,6 +237,33 @@ export default function StartPage() {
     block(code, source);
   }
 
+  /** Story 4.3: archives the Note; `shown` is the displayed rows' Note Hashes, in order, before the removal. */
+  async function archive(entry: NoteListEntry, shown: string[]) {
+    if (archiving.current) return;
+    archiving.current = true;
+    const hash = entry.note.noteHash;
+    const result = await setArchived(hash, true);
+    archiving.current = false;
+    if (!result.ok) return;
+    focusTitle.current = focusTargetAfterRemoval(shown, hash);
+    setStored((prev) => prev?.filter((e) => e.note.noteHash !== hash) ?? prev);
+    setToast({ message: format("archive.toast", { tittel: entry.note.title }), undo: entry });
+  }
+
+  /** Story 4.3: 'Angre' in the toast: the Note back in the list, its title focused, `restore.done` in the toast. */
+  async function undoArchive(entry: NoteListEntry) {
+    if (archiving.current) return;
+    archiving.current = true;
+    const hash = entry.note.noteHash;
+    const result = await setArchived(hash, false);
+    archiving.current = false;
+    if (!result.ok) return;
+    focusTitle.current = hash;
+    const restored: NoteListEntry = { ...entry, note: { ...entry.note, archived: false } };
+    setStored((prev) => (prev ? [...prev.filter((e) => e.note.noteHash !== hash), restored] : prev));
+    setToast({ message: format("restore.done", { tittel: entry.note.title }) });
+  }
+
   function backToStart() {
     busyRef.current = false;
     setGenerating(null);
@@ -283,32 +334,70 @@ export default function StartPage() {
     </>
   );
 
+  // Story 4.3: the 'Arkiv' link at the bottom; while the toast shows, room is left under it for the toast.
+  const archiveLink = features.archive ? (
+    <div className={toast ? `${styles.archiveLink} ${styles.toastRoom}` : styles.archiveLink}>
+      <ButtonLink href={ARCHIVE_PATH} variant="ghost">
+        {t("archive.link")}
+      </ButtonLink>
+    </div>
+  ) : null;
+  const undo = toast?.undo;
+  // Portalled to the body: it is fixed to the viewport, and main keeps a single status region (the Note meta).
+  const toastRegion = features.archive
+    ? createPortal(
+        <Toast
+          message={toast?.message ?? null}
+          onUndo={undo ? () => void undoArchive(undo) : undefined}
+          showHref={undo ? ARCHIVE_PATH : undefined}
+        />,
+        document.body,
+      )
+    : null;
+
   if (notes.length === 0) {
     return (
-      <Screen key="empty" title="title.notes">
-        <EmptyState heading={t("start.empty")} next={t("start.empty.next")} />
-        {notices}
-        {add}
-      </Screen>
+      <>
+        <Screen key="empty" title="title.notes">
+          <EmptyState heading={t("start.empty")} next={t("start.empty.next")} />
+          {notices}
+          {add}
+          {archiveLink}
+        </Screen>
+        {toastRegion}
+      </>
     );
   }
 
+  const shown = notes.map((note) => note.noteHash);
   return (
-    // Keyed per branch: should the list empty or fill while Start is open, the new h1 is focused as on a mount.
-    <Screen key="notes" title="title.notes">
-      <ScreenHeading>{t("title.notes")}</ScreenHeading>
-      {notices}
-      <ul className={styles.rows}>
-        {notes.map((note) => {
-          const entry = entries.get(note.noteHash);
-          const score = entry?.concepts ? readiness(entry.concepts, entry.progress) : null;
-          return <NoteRow key={note.noteHash} note={note} now={now} readiness={score} />;
-        })}
-      </ul>
-      <section className={styles.add}>
-        <h2 className={styles.h2}>{t("start.add")}</h2>
-        {add}
-      </section>
-    </Screen>
+    <>
+      {/* Keyed per branch: should the list empty or fill while Start is open, the new h1 is focused as on a mount. */}
+      <Screen key="notes" title="title.notes">
+        <ScreenHeading>{t("title.notes")}</ScreenHeading>
+        {notices}
+        <ul className={styles.rows}>
+          {notes.map((note) => {
+            const entry = entries.get(note.noteHash);
+            const score = entry?.concepts ? readiness(entry.concepts, entry.progress) : null;
+            return (
+              <NoteRow
+                key={note.noteHash}
+                note={note}
+                now={now}
+                readiness={score}
+                onArchive={features.archive && entry ? () => void archive(entry, shown) : undefined}
+              />
+            );
+          })}
+        </ul>
+        <section className={styles.add}>
+          <h2 className={styles.h2}>{t("start.add")}</h2>
+          {add}
+        </section>
+        {archiveLink}
+      </Screen>
+      {toastRegion}
+    </>
   );
 }

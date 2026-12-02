@@ -1,0 +1,47 @@
+/* Toast (DESIGN.md › Toast, tokens `components.toast`): return-control styling, bottom centre of the
+   viewport, `spacing.5` above the bottom edge. Below dialogs (z-index 200). */
+.region {
+  position: fixed;
+  z-index: 100;
+  bottom: var(--spacing-5);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--spacing-gutter-mobile));
+}
+
+.toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-4);
+  background: var(--colors-surface);
+  color: var(--colors-ink);
+  border: 1px solid var(--colors-line-strong);
+  border-radius: var(--rounded-sm);
+  box-shadow: var(--elevation-card);
+  font-family: var(--typography-body-font-family);
+  font-size: var(--typography-body-font-size);
+  line-height: var(--typography-body-line-height);
+}
+
+/* 'Angre' (text button) and 'Vis arkiv' (link): accent-strong, underlined, 44 px tall hit area. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--spacing-1);
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--colors-accent-strong);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.separator {
+  color: var(--colors-ink-muted);
+}

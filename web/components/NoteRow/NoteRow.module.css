@@ -1,11 +1,14 @@
 /* Note row (DESIGN.md › Components: Note row, tokens `note-row`; mockups/key-start.html frame b). */
 
+/* Text (title + meta) left, the row controls right (`note-row.control-gap`); the controls wrap under the
+   text when the row is too narrow for both (the Arkiv variant at 320 px). */
 .row {
   position: relative;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--spacing-1);
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--spacing-2);
+  row-gap: var(--spacing-2);
   min-width: 0;
   min-height: 44px;
   padding: var(--spacing-2) var(--spacing-3);
@@ -15,6 +18,15 @@
 
 .row:hover {
   background: var(--colors-surface-hover);
+}
+
+.text {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing-1);
+  min-width: 0;
 }
 
 /* note-row.title-type / title-color: body, ink; no underline until hover or focus; one line with an ellipsis. */
@@ -31,24 +43,24 @@
   text-overflow: ellipsis;
 }
 
-.title:hover,
-.title:focus-visible {
+.link:hover,
+.link:focus-visible {
   text-decoration: underline;
 }
 
 /* The link's hit area covers the whole row. */
-.title::after {
+.link::after {
   content: "";
   position: absolute;
   inset: 0;
 }
 
 /* The focus ring draws around the whole row, not the clipped title. */
-.title:focus-visible {
+.link:focus-visible {
   outline: none;
 }
 
-.title:focus-visible::after {
+.link:focus-visible::after {
   outline: var(--spacing-focus-width) solid var(--colors-focus);
   outline-offset: calc(-1 * var(--spacing-focus-width));
 }
@@ -60,4 +72,28 @@
   font-weight: var(--typography-reference-font-weight);
   line-height: var(--typography-body-line-height);
   color: var(--colors-ink-muted);
+}
+
+/* Story 4.3: the row controls sit above the link's overlay, so they get their own clicks. */
+.controls {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+/* 'Arkiver': a ghost icon button, 44 × 44 px (Button's min size), glyph only. */
+.archive {
+  padding: var(--spacing-2);
+}
+
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

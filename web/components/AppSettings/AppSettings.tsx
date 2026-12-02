@@ -34,6 +34,8 @@ type AppSettingsValue = {
   setDemoMode(on: boolean): void;
   /** Story 3.7: stores that `storage.warning` was shown on Start, so it is not shown again. */
   markStorageWarningShown(): void;
+  /** Story 4.3: 'Spør før notater slettes for godt' on/off (absent = on); persisted at once. */
+  setDeleteWarning(on: boolean): void;
   /**
    * Story 4.4: the applied theme (`data-theme`), read at mount from what the pre-paint script set.
    * Always "light" while features.darkMode is off.
@@ -154,6 +156,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const decide = useCallback((consent: ConsentDecision) => update({ consent }), [update]);
   const setDemoMode = useCallback((demoMode: boolean) => update({ demoMode }), [update]);
   const markStorageWarningShown = useCallback(() => update({ storageWarningShown: true }), [update]);
+  const setDeleteWarning = useCallback((deleteWarning: boolean) => update({ deleteWarning }), [update]);
 
   const close = useCallback(
     (consent: ConsentDecision) => {
@@ -206,6 +209,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       withdraw: () => decide("declined"),
       setDemoMode,
       markStorageWarningShown,
+      setDeleteWarning,
       theme,
       toggleTheme,
       openConsent,
@@ -220,6 +224,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     decide,
     setDemoMode,
     markStorageWarningShown,
+    setDeleteWarning,
     theme,
     toggleTheme,
     openConsent,

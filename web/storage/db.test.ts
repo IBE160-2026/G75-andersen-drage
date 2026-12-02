@@ -32,6 +32,8 @@ import {
   readRound,
   readStudySet,
   isStorageUnavailable,
+  deleteNote,
+  setArchived,
   resetNoteIfInvalid,
   subscribeStorage,
   recordFlashcardMark,
@@ -839,7 +841,8 @@ describe("reopenStoredNote (Story 3.3)", () => {
 
   it("archived hit: stored with archived false, everything else kept, listed again", async () => {
     await store({ archived: true, importanceLevel: 3, lastPractisedAt: T1, later: "x" }, {});
-    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: [] } });
+    const hidden = await listNotes();
+    expect(hidden.ok && [hidden.value.entries, hidden.value.archived.map((e) => e.note.noteHash), hidden.value.reset]).toEqual([[], [HASH], []]);
     expect(await reopenStoredNote(HASH, KEY)).toEqual({ ok: true, value: true });
     expect(await rawNote(HASH)).toEqual({ ...NOTE, schemaVersion: 1, archived: false, importanceLevel: 3, lastPractisedAt: T1, later: "x" });
     const list = await listNotes();
@@ -1268,7 +1271,7 @@ describe("listNotes (Story 3.1)", () => {
   const demo = { ...NOTE, noteHash: DEMO_HASH, currentCacheKey: `${DEMO_HASH}:2:m` };
 
   it("an empty store: ok, no Notes", async () => {
-    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: [] } });
+    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], archived: [], reset: [] } });
   });
 
   it("lists every valid non-archived Note, live and demo: alike; archived rows are left out, invalid ones reset", async () => {
@@ -1284,6 +1287,9 @@ describe("listNotes (Story 3.1)", () => {
     expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash).sort()).toEqual([HASH, DEMO_HASH].sort());
     expect(listed.ok && listed.value.entries.find((e) => e.note.noteHash === HASH)?.note).toEqual({ ...NOTE, schemaVersion: 1 });
     expect(listed.ok && listed.value.reset).toEqual(["c".repeat(64)]);
+    // Story 4.3: the archived Note comes back in `archived`, in the entry shape.
+    expect(listed.ok && listed.value.archived.map((e) => e.note)).toEqual([{ ...other, schemaVersion: 1, archived: true }]);
+    expect(listed.ok && listed.value.archived[0].concepts).toEqual([{ id: "k-scrum", covered: true }]);
   });
 
   it("Story 3.2: each entry carries its Study Set's {id, covered} and its progress rows", async () => {
@@ -1302,6 +1308,7 @@ describe("listNotes (Story 3.1)", () => {
       ok: true,
       value: {
         reset: [],
+        archived: [],
         entries: [
           {
             note: { ...NOTE, schemaVersion: 1 },
@@ -1333,12 +1340,12 @@ describe("listNotes (Story 3.1)", () => {
     const db = await openDb();
     await db.put("notes", { ...NOTE, schemaVersion: 1, archived: true });
     db.close();
-    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: [] } });
+    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], archived: [], reset: [] } });
   });
 
   it("without IndexedDB (Story 3.7): memory fallback, no throw", async () => {
     globalThis.indexedDB = undefined as unknown as IDBFactory;
-    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], reset: [] } });
+    expect(await listNotes()).toEqual({ ok: true, value: { entries: [], archived: [], reset: [] } });
     expect(isStorageUnavailable()).toBe(true);
   });
 });
@@ -1747,7 +1754,7 @@ describe("robust storage (Story 3.7)", () => {
     });
     try {
       const listed = await listNotes();
-      expect(listed).toEqual({ ok: true, value: { entries: [expect.objectContaining({ note: { ...otherNote, schemaVersion: 1 } })], reset: [] } });
+      expect(listed).toEqual({ ok: true, value: { entries: [expect.objectContaining({ note: { ...otherNote, schemaVersion: 1 } })], archived: [], reset: [] } });
     } finally {
       spy.mockRestore();
     }
@@ -2075,5 +2082,142 @@ describe("exportNote / importNote (Story 4.5)", () => {
     const broken = { ...file, conceptProgress: [], rounds: [{ ...round("r-x", HASH, SET.cacheKey), extra: () => 1 }] } as unknown as NoteExport;
     expect((await importNote(broken)).ok).toBe(false);
     expect(await exportNote(HASH)).toEqual({ ok: true, value: file });
+  });
+});
+
+describe("setArchived / deleteNote (Story 4.3)", () => {
+  const OTHER = "d".repeat(64);
+  const OTHER_KEY = `${OTHER}:2:anthropic/claude-haiku-5.5`;
+
+  function progress(noteHash: string, keyConceptId: string): ConceptProgressRecord {
+    return { schemaVersion: 1, noteHash, keyConceptId, state: "known", lastShownAt: T1, lastUsedQuizQuestionId: null };
+  }
+
+  function round(roundId: string, noteHash: string, cacheKey: string): RoundRecord {
+    return {
+      schemaVersion: 1,
+      roundId,
+      noteHash,
+      cacheKey,
+      number: 1,
+      review: false,
+      conceptIds: ["k-scrum"],
+      itemIds: ["k-scrum.fc1", "k-scrum.qq1"],
+      optionOrder: { "k-scrum.qq1": [3, 2, 1, 0] },
+      answers: [{ itemId: "k-scrum.fc1", knew: true, answeredAt: T1 }],
+      status: "active",
+      startedAt: T1,
+      completedAt: null,
+    };
+  }
+
+  /** The Note with a progress row, a Round and an old Study Set, and another Note that must never change. */
+  async function seed() {
+    expect((await saveGeneratedNote(NOTE, SET)).ok).toBe(true);
+    expect((await saveGeneratedNote({ ...NOTE, noteHash: OTHER, currentCacheKey: OTHER_KEY }, { ...SET, cacheKey: OTHER_KEY })).ok).toBe(true);
+    const db = await openDb();
+    await db.put("conceptProgress", progress(HASH, "k-scrum"));
+    await db.put("rounds", round("r-1", HASH, SET.cacheKey));
+    await db.put("studySets", { ...SET, cacheKey: `${HASH}:1:old`, schemaVersion: 1, noteHash: HASH });
+    await db.put("conceptProgress", progress(OTHER, "k-scrum"));
+    await db.put("rounds", round("r-other", OTHER, OTHER_KEY));
+    db.close();
+  }
+
+  async function snapshot() {
+    const db = await openDb();
+    try {
+      return Object.fromEntries(await Promise.all(STORES.map(async (name) => [name, await db.getAll(name)] as const)));
+    } finally {
+      db.close();
+    }
+  }
+
+  const mine = (rows: unknown[], hash = HASH) => (rows as { noteHash: string }[]).filter((r) => r.noteHash === hash);
+
+  it("archive flips only `archived`: every other field and every record stay; restore flips it back", async () => {
+    await seed();
+    const before = await snapshot();
+    expect(await setArchived(HASH, true)).toEqual({ ok: true, value: undefined });
+    const archived = await snapshot();
+    expect(mine(archived.notes)).toEqual([{ ...NOTE, schemaVersion: 1, archived: true }]);
+    for (const name of ["studySets", "conceptProgress", "rounds"] as const) expect(archived[name]).toEqual(before[name]);
+    expect(mine(archived.notes, OTHER)).toEqual(mine(before.notes, OTHER));
+
+    const listed = await listNotes();
+    expect(listed.ok && listed.value.entries.map((e) => e.note.noteHash)).toEqual([OTHER]);
+    expect(listed.ok && listed.value.archived.map((e) => e.note.noteHash)).toEqual([HASH]);
+
+    expect(await setArchived(HASH, false)).toEqual({ ok: true, value: undefined });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("archive of a missing or invalid Note: not ok, nothing written", async () => {
+    expect((await setArchived(HASH, true)).ok).toBe(false);
+    const db = await openDb();
+    await db.put("notes", { ...NOTE, schemaVersion: 1, importanceLevel: "high" } as never);
+    db.close();
+    const before = await snapshot();
+    expect((await setArchived(HASH, true)).ok).toBe(false);
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("delete: no record of the Note in any store; the other Note untouched", async () => {
+    await seed();
+    const before = await snapshot();
+    expect(await deleteNote(HASH)).toEqual({ ok: true, value: undefined });
+    const after = await snapshot();
+    for (const name of STORES) {
+      expect(mine(after[name]), name).toEqual([]);
+      expect(mine(after[name], OTHER), name).toEqual(mine(before[name], OTHER));
+    }
+    expect((await readStudySet(SET.cacheKey)).ok).toBe(false);
+  });
+
+  it("delete of an archived Note works the same; a missing Note is ok and writes nothing", async () => {
+    await seed();
+    expect((await setArchived(HASH, true)).ok).toBe(true);
+    expect((await deleteNote(HASH)).ok).toBe(true);
+    const after = await snapshot();
+    for (const name of STORES) expect(mine(after[name]), name).toEqual([]);
+    expect(await deleteNote(HASH)).toEqual({ ok: true, value: undefined });
+    expect(await snapshot()).toEqual(after);
+  });
+
+  it.each(["notes", "rounds"] as const)("D-35: a %s row with a newer schemaVersion → not ok, every store unchanged", async (store) => {
+    await seed();
+    const db = await openDb();
+    if (store === "notes") await db.put("notes", { ...NOTE, schemaVersion: 2 } as never);
+    else await db.put("rounds", { ...round("r-newer", HASH, SET.cacheKey), schemaVersion: 2 } as never);
+    db.close();
+    const before = await snapshot();
+    expect(await deleteNote(HASH)).toEqual({ ok: false, code: "err.generation" });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("a delete request that fails: the transaction aborts and every record stays", async () => {
+    await seed();
+    const before = await snapshot();
+    const original = IDBObjectStore.prototype.delete;
+    const spy = vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(function (this: IDBObjectStore, key) {
+      if (this.name === "rounds") throw new DOMException("boom", "UnknownError");
+      return original.call(this, key);
+    });
+    try {
+      expect((await deleteNote(HASH)).ok).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("without IndexedDB (memory fallback): archive, restore and delete work there", async () => {
+    globalThis.indexedDB = undefined as unknown as IDBFactory;
+    expect((await saveGeneratedNote(NOTE, SET)).ok).toBe(true);
+    expect((await setArchived(HASH, true)).ok).toBe(true);
+    expect((await readNote(HASH)).ok && (await readNote(HASH))).toMatchObject({ value: { archived: true } });
+    expect((await deleteNote(HASH)).ok).toBe(true);
+    expect((await readNote(HASH)).ok).toBe(false);
+    expect((await readStudySet(SET.cacheKey)).ok).toBe(false);
   });
 });

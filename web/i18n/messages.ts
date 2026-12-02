@@ -65,6 +65,26 @@ export const messages = {
   "row.lastPractised.yesterday": "Sist øvd i går",
   "row.lastPractised.days": "Sist øvd for {n} dager siden",
   "row.lastPractised.never": "Ikke øvd ennå",
+  // Arkiv (Story 4.3): texts from EXPERIENCE.md › Microcopy (Note rows and Arkiv, approved 2026-11-25) and
+  // Page structure (title.archive, the Arkiv h1). archive.link is the link at the bottom of 'Dine notater'
+  // (EXPERIENCE.md Flow 4: "'Arkiv' via the link at the bottom"); archive.toast's actions are archive.undo /
+  // archive.show; delete.confirm's controls are delete.dontAsk / delete.cancel / delete.submit.
+  "title.archive": "Arkiv",
+  "archive.link": "Arkiv",
+  "archive.button": "Arkiver {tittel}",
+  "archive.toast": "{tittel} er arkivert.",
+  "archive.undo": "Angre",
+  "archive.show": "Vis arkiv",
+  "archive.done": "{tittel} er arkivert.",
+  "restore.done": "{tittel} er gjenopprettet.",
+  "delete.done": "{tittel} er slettet.",
+  "archive.empty": "Arkivet er tomt. Notater du arkiverer, havner her.",
+  "archive.restore": "Gjenopprett",
+  "archive.delete": "Slett for godt",
+  "delete.confirm": "Slette {tittel} for godt? Notatet og fremgangen din blir borte.",
+  "delete.dontAsk": "Ikke spør igjen",
+  "delete.cancel": "Avbryt",
+  "delete.submit": "Slett",
 
   // Demovelger (Story 1.14, D-16). demo.lang.* is each sample note's language, shown under its title.
   "demo.h1": "Velg et eksempelnotat",
@@ -214,6 +234,10 @@ export const messages = {
   "import.button": "Importer fil",
   "import.done": "{tittel} er importert.",
   "import.invalid": "Filen kunne ikke importeres. Fremgangen din er ikke endret.",
+  // Innstillinger › Sletting (Story 4.3): the h2 from EXPERIENCE.md › Page structure, the toggle label from
+  // Microcopy settings.deleteWarning (approved 2026-11-25).
+  "settings.delete.h2": "Sletting",
+  "settings.deleteWarning": "Spør før notater slettes for godt",
 } as const;
 
 export type MessageKey = keyof typeof messages;

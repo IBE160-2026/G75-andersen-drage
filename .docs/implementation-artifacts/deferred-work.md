@@ -24,10 +24,6 @@
   summary: Note in AD-20 (ARCHITECTURE-SPINE.md) and `spec-3-6-explain-simpler.md` that Explain Simpler takes its mode from the Note key (`isDemoKey`), not from the Demo Mode setting.
   evidence: Blind Hunter on the item-18 fix (low). AD-20 and spec 3.6 still describe `sendMode(readSettings())` / `gateNeedsStatus` for Simpler; a reader would assume the setting decides. Spec and architecture edits are out of scope for a fix PR.
 
-- source_spec: `.docs/implementation-artifacts/spec-retro3-item-21-e2e-helpers.md`
-  summary: In Story 4.3 (the next route page, `/arkiv`), extract the shared route-page loading (`loadRecords` / live flag / `setSession`) that `app/notat/[noteHash]/page.tsx`, `runde/[roundId]/page.tsx` and `resultat/page.tsx` each copy, and align their handling of a failed progress read.
-  evidence: The app-code half of `epic-2-retro-item-16` (epic-2 retro F7, duplication map). Item 16 is closed by retro3 item 21, which covered only the e2e-helper half; this entry keeps the other half from being lost.
-
 - source_spec: `.docs/implementation-artifacts/spec-retro3-item-17-reset-consistency.md`
   summary: In the story that first bumps `schemaVersion`, make `startRound`, `recordAnswer` and `reopenStoredNote` refuse a Note that `invalidNoteHashes` marks skipped (a newer record), so older code never writes into it.
   evidence: Item-17 review (BH, ECH, VG): those paths still act on the v1 rows of a skipped Note (e.g. `startRound` overwrites a newer progress row with `new`, `reopenStoredNote` un-archives it). Unreachable before a bump, and the item-17 intent kept them out of scope.

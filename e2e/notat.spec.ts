@@ -710,7 +710,7 @@ test.describe("'Dine notater' (Story 3.1)", () => {
   });
 
   for (const width of [1280, 320]) {
-    test(`keyboard at ${width} px: each row is one Tab stop with the focus ring around the row; Enter opens Notatoversikt`, async ({ page }) => {
+    test(`keyboard at ${width} px: each row's link is a Tab stop with the focus ring around the row; Enter opens Notatoversikt`, async ({ page }) => {
       await openList(page, width);
       // Skip link → brand → 'Innstillinger' (or 'Mer' below 768 px) → the rows. Story 4.4: with
       // features.darkMode on, the theme toggle sits before 'Innstillinger' from 768 px.
@@ -726,6 +726,11 @@ test.describe("'Dine notater' (Story 3.1)", () => {
           return { style: after.outlineStyle, width: after.outlineWidth, rowTallerThanLink: row.height > link.height };
         });
         expect(ring).toEqual({ style: "solid", width: "3px", rowTallerThanLink: true });
+        // Story 4.3: with features.archive on, 'Arkiver' is the row's second Tab stop.
+        if (features.archive) {
+          await page.keyboard.press("Tab");
+          await expect(rows(page).nth(i).getByRole("button", { name: /^Arkiver / })).toBeFocused();
+        }
       }
       await page.keyboard.press("Tab");
       await expect(page.getByLabel("Slipp en fil her eller velg fil")).toBeFocused();

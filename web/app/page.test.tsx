@@ -7,15 +7,19 @@
 // Story 3.3: a supplied file is looked up before the gate; a hit pushes Notatoversikt with no Genererer.
 // Story 3.4: pasted text takes the same path; its errors show under the text area only.
 // Story 3.7: `storage.reset` after the list read reset a Note; `storage.warning` once after the Consent decision.
+// Story 4.3: behind features.archive, 'Arkiver' per row, the archive toast with 'Angre' / 'Vis arkiv', focus
+// after an archive, and the 'Arkiv' link; with the flag off none of them exists.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { canSend } from "../core/gate";
 import { t } from "../i18n/messages";
+import type { FeatureName } from "../features";
 import type { NoteList, NoteListEntry, NoteRecord, StorageResult } from "../storage/db";
 
 const listNotes = vi.fn<() => Promise<StorageResult<NoteList>>>();
 const reopenStoredNote = vi.fn<(noteKey: string, cacheKey: string | null) => Promise<StorageResult<boolean>>>();
+const setArchived = vi.fn<(noteHash: string, archived: boolean) => Promise<StorageResult<void>>>();
 const settings: { consent?: "accepted" | "declined"; demoMode?: boolean; storageWarningShown?: boolean } = { consent: "accepted" };
 const markStorageWarningShown = vi.fn();
 const STATUS = { keyConfigured: true, model: "m", provider: "OpenRouter", promptVersion: "2" };
@@ -31,7 +35,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("../storage/db", () => ({
   listNotes: () => listNotes(),
   reopenStoredNote: (noteKey: string, cacheKey: string | null) => reopenStoredNote(noteKey, cacheKey),
+  setArchived: (noteHash: string, archived: boolean) => setArchived(noteHash, archived),
 }));
+const shipped = (await vi.importActual<typeof import("../features")>("../features")).features;
+const flags: Record<FeatureName, boolean> = { ...shipped };
+vi.mock("../features", () => ({ features: flags }));
 // The gate reads the stubbed `settings` (as api/studySet reads the stored ones): real Consent, real canSend.
 vi.mock("../api/studySet", () => ({
   currentSendMode: () => currentSendMode(),
@@ -89,6 +97,7 @@ beforeEach(() => {
   settings.storageWarningShown = true;
   markStorageWarningShown.mockReset();
   appStatus = null;
+  Object.assign(flags, shipped);
 });
 
 afterEach(() => {
@@ -101,7 +110,7 @@ afterEach(() => {
 async function render(result: StorageResult<(NoteRecord | NoteListEntry)[]>, reset: string[] = []) {
   listNotes.mockResolvedValue(
     result.ok
-      ? { ok: true, value: { reset, entries: result.value.map((v) => ("note" in v ? v : { note: v, concepts: null, progress: [] })) } }
+      ? { ok: true, value: { reset, archived: [], entries: result.value.map((v) => ("note" in v ? v : { note: v, concepts: null, progress: [] })) } }
       : result,
   );
   await act(async () => root.render(<StartPage />));
@@ -115,7 +124,7 @@ describe("Start ('Dine notater', Story 3.1)", () => {
     listNotes.mockReturnValue(new Promise((resolve) => (settle = resolve)));
     await act(async () => root.render(<StartPage />));
     expect(container.innerHTML).toBe("");
-    await act(async () => settle({ ok: true, value: { entries: [], reset: [] } }));
+    await act(async () => settle({ ok: true, value: { entries: [], archived: [], reset: [] } }));
     expect(container.querySelector("h1")?.textContent).toBe(t("start.empty"));
   });
 
@@ -139,8 +148,10 @@ describe("Start ('Dine notater', Story 3.1)", () => {
     const link = rows()[0].querySelector("a")!;
     expect(link.getAttribute("href")).toBe(`/notat/${b.noteHash}`);
     expect(link.getAttribute("title")).toBe(b.title);
-    // One Tab stop per row: the link is the row's only control, and the meta line is outside it.
-    expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === 1)).toBe(true);
+    // One link per row, the meta line outside it; Story 4.3: 'Arkiver' is the only other Tab stop (flag on).
+    const controls = flags.archive ? 2 : 1;
+    expect(rows().every((li) => li.querySelectorAll("a").length === 1)).toBe(true);
+    expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === controls)).toBe(true);
 
     const h2 = container.querySelector("h2")!;
     expect(h2.textContent).toBe(t("start.add"));
@@ -205,8 +216,8 @@ describe("Note row Readiness (Story 3.2)", () => {
       "Sist øvd for 4 dager siden",
     ]);
     expect(rows()[0].querySelector("strong")?.textContent).toBe("50 %");
-    // Still one Tab stop per row: the score is text.
-    expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === 1)).toBe(true);
+    // The score is text: no Tab stop beyond the link (and 'Arkiver' with the flag on).
+    expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === (flags.archive ? 2 : 1))).toBe(true);
   });
 });
 
@@ -533,5 +544,109 @@ describe("storage notices (Story 3.7)", () => {
   it("no reset notice when nothing was reset", async () => {
     await render({ ok: true, value: [note(HASH("a"), "A", null)] });
     expect(notices()).not.toContain(t("storage.reset"));
+  });
+});
+
+describe("archive (Story 4.3)", () => {
+  const a = note(HASH("a"), "A", daysAgo(0));
+  const b = note(HASH("b"), "B", daysAgo(1));
+  const c = note(HASH("c"), "C", daysAgo(2));
+  const archiveButton = (title: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="Arkiver ${title}"]`)!;
+  const link = (n: NoteRecord) => container.querySelector<HTMLAnchorElement>(`a[href="/notat/${n.noteHash}"]`);
+  // The toast is portalled to the body, after the page; the drop zone's Note meta status comes first.
+  const status = () => [...document.querySelectorAll<HTMLElement>("[role=status]")].at(-1)!;
+  const titles = () => rows().map((li) => li.querySelector("a")?.textContent);
+
+  beforeEach(() => {
+    flags.archive = true;
+    setArchived.mockReset().mockResolvedValue({ ok: true, value: undefined });
+  });
+
+  async function archive(title: string) {
+    await act(async () => archiveButton(title).click());
+  }
+
+  it("each row: 'Arkiver' (archive.button) after the link, a sibling of it; the 'Arkiv' link at the bottom", async () => {
+    await render({ ok: true, value: [a, b] });
+    const button = archiveButton("A");
+    expect(button).not.toBeNull();
+    expect(button.closest("a")).toBeNull();
+    expect(link(a)!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    const arkiv = container.querySelector<HTMLAnchorElement>('a[href="/arkiv"]')!;
+    expect(arkiv.textContent).toBe(t("archive.link"));
+    expect(container.querySelector("section")!.compareDocumentPosition(arkiv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(status().textContent).toBe("");
+  });
+
+  it("archive the middle row: row gone, focus on the next title link, the toast names the Note with 'Angre' and 'Vis arkiv'", async () => {
+    await render({ ok: true, value: [a, b, c] });
+    await archive("B");
+    expect(setArchived).toHaveBeenCalledWith(b.noteHash, true);
+    expect(titles()).toEqual(["A", "C"]);
+    expect(document.activeElement).toBe(link(c));
+    expect(status().textContent).toContain(t("archive.toast").replace("{tittel}", "B"));
+    expect(status().querySelector("button")?.textContent).toBe(t("archive.undo"));
+    expect(status().querySelector("a")?.getAttribute("href")).toBe("/arkiv");
+    expect(status().querySelector("a")?.textContent).toBe(t("archive.show"));
+  });
+
+  it("archive the last row: focus on the previous row; a second archive: the toast names the second Note", async () => {
+    await render({ ok: true, value: [a, b, c] });
+    await archive("C");
+    expect(document.activeElement).toBe(link(b));
+    await archive("A");
+    expect(document.activeElement).toBe(link(b));
+    expect(status().textContent).toContain("A er arkivert.");
+    expect(status().textContent).not.toContain("C er arkivert.");
+  });
+
+  it("archive the only row: the empty state's h1 takes focus; the 'Arkiv' link and the toast stay", async () => {
+    await render({ ok: true, value: [a] });
+    await archive("A");
+    const h1 = container.querySelector("h1")!;
+    expect(h1.textContent).toBe(t("start.empty"));
+    expect(document.activeElement).toBe(h1);
+    expect(container.querySelector('a[href="/arkiv"]')).not.toBeNull();
+    expect(status().textContent).toContain("A er arkivert.");
+  });
+
+  it("a failed write: the row stays, no toast", async () => {
+    setArchived.mockResolvedValue({ ok: false, code: "err.generation" });
+    await render({ ok: true, value: [a, b] });
+    await archive("A");
+    expect(titles()).toEqual(["A", "B"]);
+    expect(status().textContent).toBe("");
+  });
+
+  it("'Angre': the Note back in its sorted place, its title focused, the toast replaced by restore.done", async () => {
+    await render({ ok: true, value: [a, b, c] });
+    await archive("A");
+    await act(async () => status().querySelector("button")!.click());
+    expect(setArchived).toHaveBeenLastCalledWith(a.noteHash, false);
+    expect(titles()).toEqual(["A", "B", "C"]);
+    expect(document.activeElement).toBe(link(a));
+    expect(status().textContent).toBe("A er gjenopprettet.");
+    expect(status().querySelector("button, a")).toBeNull();
+  });
+
+  it("'Angre' after archiving the only row: back from the empty state, the title focused", async () => {
+    await render({ ok: true, value: [a] });
+    await archive("A");
+    await act(async () => status().querySelector("button")!.click());
+    expect(titles()).toEqual(["A"]);
+    expect(document.activeElement).toBe(link(a));
+  });
+
+  it("flag off: no 'Arkiver', no toast region, no 'Arkiv' link", async () => {
+    flags.archive = false;
+    await render({ ok: true, value: [a, b] });
+    expect(container.querySelector("button[aria-label^='Arkiver']")).toBeNull();
+    expect(container.querySelector('a[href="/arkiv"]')).toBeNull();
+    expect(document.querySelectorAll("[role=status]")).toHaveLength(1);
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render({ ok: true, value: [] });
+    expect(container.querySelector('a[href="/arkiv"]')).toBeNull();
   });
 });

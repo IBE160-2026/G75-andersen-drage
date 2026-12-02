@@ -39,6 +39,17 @@ export function sortNotes<T extends ListedNote>(notes: readonly T[]): T[] {
   });
 }
 
+/**
+ * Story 4.3 (EXPERIENCE.md › Focus management, archive / restore / delete): after `removedId` leaves the list
+ * `ids` (in display order, before the removal), focus goes to the next row, else the previous one; null means
+ * the list is now empty (or `removedId` was not in it), so focus goes to the list's `h1`.
+ */
+export function focusTargetAfterRemoval<T>(ids: readonly T[], removedId: T): T | null {
+  const index = ids.indexOf(removedId);
+  if (index === -1) return null;
+  return ids[index + 1] ?? ids[index - 1] ?? null;
+}
+
 export type LastPractisedKey =
   | "row.lastPractised.today"
   | "row.lastPractised.yesterday"

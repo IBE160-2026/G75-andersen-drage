@@ -16,6 +16,8 @@ const SettingsSchema = z.looseObject({
   storageWarningShown: z.boolean().optional(),
   /** Story 4.4 (Kveldsmodus): the student's manual theme choice. Absent means follow `prefers-color-scheme`. */
   theme: z.enum(["light", "dark"]).optional(),
+  /** Story 4.3 (Arkiv): ask before a permanent delete. Absent means on; 'Ikke spør igjen' stores false. */
+  deleteWarning: z.boolean().optional(),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;

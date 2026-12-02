@@ -1,0 +1,5 @@
+/* Arkiv (Story 4.3): the empty state line under the h1, as the Empty state's next line. */
+.empty {
+  max-width: 40rem;
+  color: var(--colors-ink-muted);
+}
