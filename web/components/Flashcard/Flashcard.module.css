@@ -1,6 +1,6 @@
 /* DESIGN.md › Components: Flashcard, Concept chip. The Quote block is QuoteBlock.module.css. */
 
-/* surface-card, 1 px line, rounded-md, spacing-5 padding. */
+/* surface-card, 1 px line, rounded-md, spacing-5 padding; Kveldsmodus adds the card shadow (Story 4.4). */
 .card {
   display: flex;
   flex-direction: column;
@@ -9,6 +9,7 @@
   background: var(--colors-surface-card);
   border: 1px solid var(--colors-line);
   border-radius: var(--rounded-md);
+  box-shadow: var(--elevation-card);
 }
 
 .top {

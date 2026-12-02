@@ -28,12 +28,12 @@ describe("settings storage", () => {
   });
 
   it("keeps unknown fields", () => {
-    const s = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ schemaVersion: 1, consent: "declined", theme: "dark" }) });
+    const s = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ schemaVersion: 1, consent: "declined", later: "x" }) });
     const store = createSettingsStore(() => s);
     const read = store.read();
-    expect(read).toEqual({ schemaVersion: 1, consent: "declined", theme: "dark" });
+    expect(read).toEqual({ schemaVersion: 1, consent: "declined", later: "x" });
     store.write({ ...read, consent: "accepted" });
-    expect(JSON.parse(s.data.get(SETTINGS_KEY)!)).toEqual({ schemaVersion: 1, consent: "accepted", theme: "dark" });
+    expect(JSON.parse(s.data.get(SETTINGS_KEY)!)).toEqual({ schemaVersion: 1, consent: "accepted", later: "x" });
   });
 
   it("round-trips storageWarningShown (Story 3.7), keeps other fields, rejects a non-boolean value", () => {
@@ -51,6 +51,18 @@ describe("settings storage", () => {
     store.write({ schemaVersion: 1, consent: "declined", demoMode: true });
     expect(store.read()).toEqual({ schemaVersion: 1, consent: "declined", demoMode: true });
     s.data.set(SETTINGS_KEY, JSON.stringify({ schemaVersion: 1, demoMode: "yes" }));
+    expect(store.read()).toEqual(DEFAULT_SETTINGS);
+    expect(s.data.has(SETTINGS_KEY)).toBe(false);
+  });
+
+  it("round-trips theme (Story 4.4) and resets on a value other than light or dark", () => {
+    const s = fakeStorage();
+    const store = createSettingsStore(() => s);
+    store.write({ schemaVersion: 1, consent: "accepted", theme: "dark" });
+    expect(store.read()).toEqual({ schemaVersion: 1, consent: "accepted", theme: "dark" });
+    store.write({ ...store.read(), theme: "light" });
+    expect(store.read().theme).toBe("light");
+    s.data.set(SETTINGS_KEY, JSON.stringify({ schemaVersion: 1, consent: "accepted", theme: "blue" }));
     expect(store.read()).toEqual(DEFAULT_SETTINGS);
     expect(s.data.has(SETTINGS_KEY)).toBe(false);
   });

@@ -3,8 +3,10 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { fetchStatus, type Status } from "../../api/status";
+import { DARK_QUERY } from "../../app/prePaint";
+import { features } from "../../features";
 import { format, t } from "../../i18n/messages";
-import { readSettings, writeSettings, type ConsentDecision, type Settings } from "../../storage/settings";
+import { readSettings, writeSettings, type ConsentDecision, type Settings, type Theme } from "../../storage/settings";
 import { MAIN_ID } from "../AppShell/ids";
 
 type AppSettingsValue = {
@@ -32,6 +34,13 @@ type AppSettingsValue = {
   setDemoMode(on: boolean): void;
   /** Story 3.7: stores that `storage.warning` was shown on Start, so it is not shown again. */
   markStorageWarningShown(): void;
+  /**
+   * Story 4.4: the applied theme (`data-theme`), read at mount from what the pre-paint script set.
+   * Always "light" while features.darkMode is off.
+   */
+  theme: Theme;
+  /** Story 4.4: switches the theme and stores the choice, which then wins over the OS. No-op with the flag off. */
+  toggleTheme(): void;
   /** Opens the Consent dialog; focus returns to `trigger` on close when it is still in the page. */
   openConsent(trigger?: HTMLElement | null): void;
   /** Where focus goes when the dialog closes (called by ConsentDialog's onCloseAutoFocus). */
@@ -49,6 +58,14 @@ export function useAppSettings(): AppSettingsValue {
   return value;
 }
 
+function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+}
+
+function initialTheme(): Theme {
+  return features.darkMode && document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
 function focusMainHeading() {
   document.querySelector<HTMLElement>(`#${MAIN_ID} h1`)?.focus();
 }
@@ -62,6 +79,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [settings, setSettings] = useState<Settings>(() => readSettings());
   const [status, setStatus] = useState<Status | null>(null);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
   const settled = useRef<{ promise: Promise<Status | null>; resolve: (s: Status | null) => void } | null>(null);
   if (settled.current === null) {
     let resolve!: (s: Status | null) => void;
@@ -98,6 +116,40 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     writeSettings(next);
     setSettings(next);
   }, []);
+
+  // Story 4.4: while no choice is stored, the theme follows the OS live (AD-15). A stored choice
+  // (also the in-memory one when storage is blocked) detaches the listener.
+  useEffect(() => {
+    if (!features.darkMode) return;
+    if (settings.theme !== undefined) {
+      // A stored choice wins: also one another tab stored that update() just merged in.
+      applyTheme(settings.theme);
+      setTheme(settings.theme);
+      return;
+    }
+    let query: MediaQueryList;
+    try {
+      query = window.matchMedia(DARK_QUERY);
+    } catch {
+      return;
+    }
+    const follow = () => {
+      const next: Theme = query.matches ? "dark" : "light";
+      applyTheme(next);
+      setTheme(next);
+    };
+    follow();
+    query.addEventListener("change", follow);
+    return () => query.removeEventListener("change", follow);
+  }, [settings.theme]);
+
+  const toggleTheme = useCallback(() => {
+    if (!features.darkMode) return;
+    const next: Theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    setTheme(next);
+    update({ theme: next });
+  }, [update]);
 
   const decide = useCallback((consent: ConsentDecision) => update({ consent }), [update]);
   const setDemoMode = useCallback((demoMode: boolean) => update({ demoMode }), [update]);
@@ -154,10 +206,25 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       withdraw: () => decide("declined"),
       setDemoMode,
       markStorageWarningShown,
+      theme,
+      toggleTheme,
       openConsent,
       restoreFocus,
     };
-  }, [settings, status, waitForStatus, consentOpen, close, decide, setDemoMode, markStorageWarningShown, openConsent, restoreFocus]);
+  }, [
+    settings,
+    status,
+    waitForStatus,
+    consentOpen,
+    close,
+    decide,
+    setDemoMode,
+    markStorageWarningShown,
+    theme,
+    toggleTheme,
+    openConsent,
+    restoreFocus,
+  ]);
 
   return <AppSettingsContext.Provider value={value}>{children}</AppSettingsContext.Provider>;
 }

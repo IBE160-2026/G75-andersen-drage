@@ -25,6 +25,8 @@
   color: var(--colors-ink);
   border: 1px solid var(--colors-line-strong);
   border-radius: var(--rounded-md);
+  /* Story 4.4: none in Lesesal, the single soft shadow in Kveldsmodus. */
+  box-shadow: var(--elevation-card);
 }
 
 /* Inside a scroll container the ring is inset so overflow does not clip it. */

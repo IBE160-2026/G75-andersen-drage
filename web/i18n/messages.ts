@@ -10,6 +10,9 @@ export const messages = {
   "nav.notes": "Dine notater",
   "nav.settings": "Innstillinger",
   "nav.label": "Hovedmeny",
+  // Theme toggle, named after the target mode (Story 4.4; EXPERIENCE.md › Microcopy theme.toggle, approved).
+  "theme.toggle.dark": "Bytt til mørk modus",
+  "theme.toggle.light": "Bytt til lys modus",
   "err.prefix": "Feil:",
   "err.noKey": "Ingen API-nøkkel er satt opp. Bruk demomodus, eller legg inn en nøkkel i .env.",
   // Top bar pill while Demo Mode is on; a link to Innstillinger (approved, Story 1.14).

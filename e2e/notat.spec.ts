@@ -712,8 +712,10 @@ test.describe("'Dine notater' (Story 3.1)", () => {
   for (const width of [1280, 320]) {
     test(`keyboard at ${width} px: each row is one Tab stop with the focus ring around the row; Enter opens Notatoversikt`, async ({ page }) => {
       await openList(page, width);
-      // Skip link → brand → 'Innstillinger' (or 'Mer' below 768 px) → the rows.
-      for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+      // Skip link → brand → 'Innstillinger' (or 'Mer' below 768 px) → the rows. Story 4.4: with
+      // features.darkMode on, the theme toggle sits before 'Innstillinger' from 768 px.
+      const topStops = width >= 768 && features.darkMode ? 4 : 3;
+      for (let i = 0; i < topStops; i++) await page.keyboard.press("Tab");
       for (let i = 0; i < 3; i++) {
         await page.keyboard.press("Tab");
         await expect(rowLink(page, i)).toBeFocused();
