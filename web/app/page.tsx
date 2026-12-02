@@ -226,6 +226,8 @@ export default function StartPage() {
     setError(null);
     // The drop zone is gone while Genererer shows; busyRef keeps a late pick or drop from starting another.
     busyRef.current = true;
+    // Story 4.3: the archive toast ends with Start's content, so 'Angre' does not come back after Genererer.
+    setToast(null);
     setGenerating(next);
   }
 

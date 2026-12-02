@@ -630,6 +630,44 @@ describe("archive (Story 4.3)", () => {
     expect(status().querySelector("button, a")).toBeNull();
   });
 
+  it("a failed 'Angre': the row stays gone, the toast keeps archive.toast and 'Angre', no restore.done", async () => {
+    await render({ ok: true, value: [a, b] });
+    await archive("A");
+    setArchived.mockResolvedValue({ ok: false, code: "err.generation" });
+    await act(async () => status().querySelector("button")!.click());
+    expect(setArchived).toHaveBeenLastCalledWith(a.noteHash, false);
+    expect(titles()).toEqual(["B"]);
+    expect(status().textContent).toContain("A er arkivert.");
+    expect(status().querySelector("button")?.textContent).toBe(t("archive.undo"));
+    expect(status().textContent).not.toContain("gjenopprettet");
+  });
+
+  it("Genererer clears the toast: back on Start, no old toast and no 'Angre'", async () => {
+    reopenStoredNote.mockReset().mockResolvedValue({ ok: true, value: false });
+    waitForStatus.mockReset().mockResolvedValue(STATUS);
+    currentSendMode.mockReset().mockReturnValue("live");
+    checkSendGate.mockReset().mockImplementation((s: typeof STATUS | null) => canSend(settings, s, currentSendMode()));
+    extractInWorker.mockReset().mockResolvedValue({
+      ok: true,
+      noteHash: HASH("f"),
+      note: { fileName: "ny.md", wordCount: 200, passages: [{ id: "p1", text: "x" }], encodingFallback: false, normalizationVersion: 1 },
+    });
+    generatingProps.mockReset();
+    await render({ ok: true, value: [a, b] });
+    await archive("A");
+    const input = container.querySelector<HTMLInputElement>("input[type=file]")!;
+    Object.defineProperty(input, "files", { configurable: true, value: [new File(["x"], "ny.md")] });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(container.querySelector("#generating-stub")).not.toBeNull();
+    const props = generatingProps.mock.lastCall![0] as { onBack: () => void };
+    act(() => props.onBack());
+    expect(titles()).toEqual(["B"]);
+    expect(status().textContent).toBe("");
+    expect(status().querySelector("button")).toBeNull();
+  });
+
   it("'Angre' after archiving the only row: back from the empty state, the title focused", async () => {
     await render({ ok: true, value: [a] });
     await archive("A");

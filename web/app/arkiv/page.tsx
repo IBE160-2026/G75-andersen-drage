@@ -84,13 +84,23 @@ function Archive() {
     if (result.ok) removed(entry.note.noteHash, format("restore.done", { tittel: entry.note.title }));
   }
 
-  async function remove(entry: NoteListEntry, trigger: HTMLElement) {
+  /** `dontAsk`: 'Ikke spør igjen' was checked; the warning is stored off only once the delete succeeded. */
+  async function remove(entry: NoteListEntry, trigger: HTMLElement, dontAsk = false) {
     if (pending.current) return;
     pending.current = true;
     const result = await deleteNote(entry.note.noteHash);
     pending.current = false;
-    if (result.ok) removed(entry.note.noteHash, format("delete.done", { tittel: entry.note.title }));
-    else focusAfter.current = { element: trigger };
+    const dialogOpen = confirm !== null;
+    if (result.ok) {
+      if (dontAsk) setDeleteWarning(false);
+      removed(entry.note.noteHash, format("delete.done", { tittel: entry.note.title }));
+    } else if (dialogOpen) {
+      // The dialog's close hands focus back to the trigger.
+      focusAfter.current = { element: trigger };
+    } else {
+      // No dialog and no render to come: focus the trigger now rather than queueing it.
+      focus({ element: trigger });
+    }
     setConfirm(null);
   }
 
@@ -134,8 +144,7 @@ function Archive() {
         }}
         onConfirm={(dontAsk) => {
           if (!confirm) return;
-          if (dontAsk) setDeleteWarning(false);
-          void remove(confirm.entry, confirm.trigger);
+          void remove(confirm.entry, confirm.trigger, dontAsk);
         }}
         onClosed={() => {
           const target = focusAfter.current;

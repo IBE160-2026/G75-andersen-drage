@@ -147,6 +147,14 @@ describe("Arkiv (Story 4.3)", () => {
     expect(container.textContent).toContain(t("archive.empty"));
   });
 
+  it("a failed restore: the row stays, nothing announced", async () => {
+    setArchived.mockResolvedValue({ ok: false, code: "err.generation" });
+    await render([a, b]);
+    await act(async () => restoreButton("A").click());
+    expect(titles()).toEqual(["A", "B"]);
+    expect(status().textContent).toBe("");
+  });
+
   it("delete, warning on: the dialog, focus on 'Avbryt'; Esc cancels, nothing deleted, focus back on the trigger", async () => {
     await render([a, b]);
     const trigger = deleteButton("A");
@@ -185,6 +193,32 @@ describe("Arkiv (Story 4.3)", () => {
     expect(setDeleteWarning).not.toHaveBeenCalled();
     expect(rows()).toHaveLength(0);
     expect(document.activeElement).toBe(container.querySelector("h1"));
+  });
+
+  it("'Ikke spør igjen' + 'Slett' and a failed delete: the warning stays on, the row stays", async () => {
+    deleteNote.mockResolvedValue({ ok: false, code: "err.generation" });
+    await render([a, b]);
+    await act(async () => deleteButton("A").click());
+    await act(async () => dialog()!.querySelector<HTMLInputElement>("input[type=checkbox]")!.click());
+    await act(async () => dialogButton(t("delete.submit")).click());
+    await settle();
+    expect(deleteNote).toHaveBeenCalledWith(a.noteHash);
+    expect(setDeleteWarning).not.toHaveBeenCalled();
+    expect(titles()).toEqual(["A", "B"]);
+  });
+
+  it("warning off, a failed delete: focus stays on the trigger, and a later render does not move it", async () => {
+    settings.deleteWarning = false;
+    deleteNote.mockResolvedValue({ ok: false, code: "err.generation" });
+    await render([a, b]);
+    const trigger = deleteButton("A");
+    await act(async () => trigger.click());
+    expect(document.activeElement).toBe(trigger);
+    // A later, unrelated render must not pull focus back to the trigger (no stale target queued).
+    const h1 = container.querySelector<HTMLElement>("h1")!;
+    h1.focus();
+    await act(async () => root.render(<ArchivePage />));
+    expect(document.activeElement).toBe(h1);
   });
 
   it("delete, warning off: deleted at once, no dialog", async () => {
