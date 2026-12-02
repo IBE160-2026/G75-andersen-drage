@@ -203,6 +203,14 @@ export const messages = {
   "storage.unavailable": "Fremgangen din lagres ikke.",
   "storage.reset": "Lagrede data kunne ikke leses og er tilbakestilt.",
   "settings.storage.h2": "Lagring",
+  // Innstillinger › Lagring, export and import (Story 4.5, FR-22). import.invalid: EXPERIENCE.md › Microcopy
+  // (approved). The other five approved by Tor 2026-12-02 (D-37).
+  "export.note.name": "Notat",
+  "export.button": "Eksporter",
+  "export.empty": "Du har ingen notater å eksportere ennå.",
+  "import.button": "Importer fil",
+  "import.done": "{tittel} er importert.",
+  "import.invalid": "Filen kunne ikke importeres. Fremgangen din er ikke endret.",
 } as const;
 
 export type MessageKey = keyof typeof messages;

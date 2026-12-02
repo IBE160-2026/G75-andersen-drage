@@ -1,8 +1,18 @@
 // The per-Note reset (Story 3.7, FR-21; split out by epic-3 retro item 20; one rule for every path since
 // item 17, D-35): finds the Notes to skip and the Notes to reset, and deletes all records of the latter.
 // `listNotes` and `saveGeneratedNote` in db.ts use `invalidNoteHashes`; db.ts re-exports `resetNoteIfInvalid`.
+import type { IDBPTransaction } from "idb";
 import { type Db, withDb } from "./connection";
-import { abortQuietly, CHILD_STORES, isNewerRecord, parseRecord, STORES, type StorageResult } from "./records";
+import {
+  abortQuietly,
+  CHILD_STORES,
+  isNewerRecord,
+  parseRecord,
+  STORES,
+  type StorageResult,
+  type StoreName,
+  type TorsaDb,
+} from "./records";
 
 /** The verdict on the Note Hashes in one read: `skipped` wins over `reset` for the whole Note. */
 export type NoteVerdicts = { reset: Set<string>; skipped: Set<string> };
@@ -54,19 +64,28 @@ export function invalidNoteHashes(
   return { reset, skipped };
 }
 
+/** A `readwrite` transaction over all four stores. */
+export type AllStoresWriteTx = IDBPTransaction<TorsaDb, StoreName[], "readwrite">;
+
+/**
+ * Queues the delete of every record of the Note `hash` (all four stores) in `tx`, pushing each request onto
+ * `writes`. Used by `deleteNotes` and (Story 4.5) by `importNote`, which puts the file's records after it.
+ */
+export async function queueNoteDeletes(tx: AllStoresWriteTx, hash: string, writes: Promise<unknown>[]): Promise<void> {
+  writes.push(tx.objectStore("notes").delete(hash));
+  for (const store of CHILD_STORES) {
+    const keys = await tx.objectStore(store).index("noteHash").getAllKeys(hash);
+    for (const key of keys) writes.push(tx.objectStore(store).delete(key));
+  }
+}
+
 /** Deletes every record of each Note in `hashes` (all four stores), in one `readwrite` transaction. */
 export async function deleteNotes(db: Db, hashes: Iterable<string>): Promise<void> {
-  const tx = db.transaction([...STORES], "readwrite");
+  const tx: AllStoresWriteTx = db.transaction([...STORES], "readwrite");
   const done = tx.done;
   const writes: Promise<unknown>[] = [];
   try {
-    for (const hash of hashes) {
-      writes.push(tx.objectStore("notes").delete(hash));
-      for (const store of CHILD_STORES) {
-        const keys = await tx.objectStore(store).index("noteHash").getAllKeys(hash);
-        for (const key of keys) writes.push(tx.objectStore(store).delete(key));
-      }
-    }
+    for (const hash of hashes) await queueNoteDeletes(tx, hash, writes);
     await Promise.all([...writes, done]);
   } catch (error) {
     await abortQuietly(tx, [...writes, done]);

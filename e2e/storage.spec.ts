@@ -2,6 +2,8 @@
 // app runs on memory, shows `storage.unavailable` in a strip under the top bar and the study loop keeps
 // working; an unreadable Note is reset with `storage.reset`; `storage.warning` shows once after Consent and
 // stays in Innstillinger › Lagring. Generation is served by the Proxy from its Demo Fixtures (no key).
+// Story 4.5: export and import in Lagring (the "Story 4.5" block at the end; runs with features.exportImport).
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
   axeBlocking,
@@ -16,6 +18,10 @@ import {
   startDemoRound,
   type SeedNote,
 } from "./seed";
+import { noteHash } from "../web/core/noteHash";
+import type { RawStudySet } from "../web/core/types";
+import { verifyStudySet } from "../web/core/verifyStudySet";
+import { features } from "../web/features";
 
 const MSG = {
   unavailable: "Fremgangen din lagres ikke.",
@@ -157,4 +163,191 @@ test("storage.warning: once on the first Start after Consent, then in Innstillin
   await expect(section.getByRole("heading", { level: 2, name: "Lagring" })).toBeVisible();
   await expect(section.getByText(MSG.warning)).toBeVisible();
   expect(await axeBlocking(page)).toEqual([]);
+});
+
+// Story 4.5 (FR-22): export and import in Innstillinger › Lagring, behind features.exportImport. A live Note
+// whose Study Set passes `verifyStudySet` is seeded with progress and a Round; the round trip goes through
+// a real download and `setInputFiles`, and the stores are compared with `readStore` before and after.
+test.describe("Story 4.5", () => {
+  const STORE_NAMES = ["notes", "studySets", "conceptProgress", "rounds"] as const;
+  const TITLE = "Uke 3 – SQL";
+  const EXPORT_MSG = {
+    name: "Notat",
+    export: "Eksporter",
+    empty: "Du har ingen notater å eksportere ennå.",
+    import: "Importer fil",
+    done: `${TITLE} er importert.`,
+    invalid: "Filen kunne ikke importeres. Fremgangen din er ikke endret.",
+  };
+
+  const passages = [1, 2, 3, 4, 5].map((n) => ({
+    id: `p${n}`,
+    text: `Avsnitt ${n} forklarer tema nummer ${n} grundig. Det er skrevet for studenten som leser.`,
+  }));
+  const quoteOf = (n: number) => `Avsnitt ${n} forklarer tema nummer ${n} grundig.`;
+  const hash = noteHash(passages);
+  const raw: RawStudySet = {
+    concepts: [1, 2, 3, 4, 5].map((n) => ({
+      name: `Begrep ${n}`,
+      centralityRank: n,
+      flashcards: [{ front: `Forside ${n}`, back: `Bakside ${n}`, passageId: `p${n}`, quote: quoteOf(n) }],
+      quizQuestions: [
+        { question: `Spørsmål ${n}`, options: ["Alfa", "Beta", "Gamma", "Delta"], correctIndex: 0, passageId: `p${n}`, quote: quoteOf(n) },
+      ],
+    })),
+    summaryPoints: [1, 2, 3, 4, 5].map((n) => ({ text: `Punkt ${n}`, passageId: `p${n}`, quote: quoteOf(n) })),
+    language: "nb",
+    model: "m",
+    promptVersion: "2",
+  };
+
+  /** A live Note practised today, with a Readiness (two concepts known) and a complete Round. */
+  async function seedPractisedNote(page: Page) {
+    const verified = verifyStudySet(raw, passages);
+    if (!verified.ok) throw new Error("the seeded set must verify");
+    const now = new Date().toISOString();
+    const seeded: SeedNote = { ...note(hash, TITLE), passages, wordCount: 75, lastPractisedAt: now, currentCacheKey: verified.set.cacheKey };
+    await seedNoteRecords(page, seeded, verified.set, [
+      { keyConceptId: "k-begrep-1", state: "known", lastShownAt: now, lastUsedQuizQuestionId: "k-begrep-1.qq1" },
+      { keyConceptId: "k-begrep-2", state: "known", lastShownAt: now, lastUsedQuizQuestionId: null },
+      { keyConceptId: "k-begrep-3", state: "shaky", lastShownAt: now, lastUsedQuizQuestionId: null },
+    ]);
+    await putRaw(page, "rounds", {
+      schemaVersion: 1,
+      roundId: "r-eksport",
+      noteHash: hash,
+      cacheKey: verified.set.cacheKey,
+      number: 1,
+      review: false,
+      conceptIds: ["k-begrep-1"],
+      itemIds: ["k-begrep-1.fc1", "k-begrep-1.qq1"],
+      optionOrder: { "k-begrep-1.qq1": [1, 0, 3, 2] },
+      answers: [
+        { itemId: "k-begrep-1.fc1", knew: true, answeredAt: now },
+        { itemId: "k-begrep-1.qq1", choice: 0, answeredAt: now },
+      ],
+      status: "complete",
+      startedAt: now,
+      completedAt: now,
+    });
+  }
+
+  const allStores = async (page: Page) =>
+    Object.fromEntries(await Promise.all(STORE_NAMES.map(async (name) => [name, await readStore(page, name)] as const)));
+
+  /** Empties every store, as a browser that deleted the site's data (the database itself stays). */
+  async function clearStores(page: Page) {
+    await page.evaluate(async (names) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open("torsa", 1);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(names, "readwrite");
+          for (const name of names) tx.objectStore(name).clear();
+          tx.oncomplete = () => resolve();
+          tx.onabort = () => reject(tx.error ?? new Error("aborted"));
+        });
+      } finally {
+        db.close();
+      }
+    }, [...STORE_NAMES]);
+  }
+
+  const lagring = (page: Page) => page.getByRole("region", { name: "Lagring" });
+
+  /** 'Eksporter' through a real download: the suggested file name and the file's text. */
+  async function exportViaUi(page: Page) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      lagring(page).getByRole("button", { name: EXPORT_MSG.export, exact: true }).click(),
+    ]);
+    return { name: download.suggestedFilename(), text: readFileSync(await download.path()).toString("utf8") };
+  }
+
+  const importFile = (page: Page, text: string) =>
+    lagring(page)
+      .locator('input[type="file"]')
+      .setInputFiles({ name: `${TITLE}.json`, mimeType: "application/json", buffer: Buffer.from(text, "utf8") });
+
+  test("flag off: Lagring shows only storage.warning", async ({ page }) => {
+    test.skip(features.exportImport, "exportImport is on");
+    await seedConsent(page, "accepted");
+    await page.goto("/innstillinger");
+    await expect(lagring(page).getByText(MSG.warning)).toBeVisible();
+    await expect(lagring(page).locator("select, button, input")).toHaveCount(0);
+  });
+
+  test("round trip: export, delete, import restores every store; Tab order; import.done; 'Dine notater' shows it; axe clean", async ({ page }) => {
+    test.skip(!features.exportImport, "exportImport is off");
+    await seedConsent(page, "accepted");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/innstillinger");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await seedPractisedNote(page);
+    await page.reload();
+
+    const picker = lagring(page).getByRole("combobox", { name: EXPORT_MSG.name });
+    await expect(picker).toHaveValue(hash);
+    await expect(picker.locator("option")).toHaveText([TITLE]);
+    // Tab order: the picker, 'Eksporter', then 'Importer fil'.
+    await picker.focus();
+    await page.keyboard.press("Tab");
+    await expect(lagring(page).getByRole("button", { name: EXPORT_MSG.export, exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(lagring(page).getByRole("button", { name: EXPORT_MSG.import, exact: true })).toBeFocused();
+    expect(await axeBlocking(page)).toEqual([]);
+
+    const before = await allStores(page);
+    const file = await exportViaUi(page);
+    expect(file.name).toBe(`${TITLE}.json`);
+    const parsed = JSON.parse(file.text);
+    expect(parsed).toMatchObject({ format: "torsa-export", exportVersion: 1 });
+    expect(parsed.rounds).toHaveLength(1);
+
+    await clearStores(page);
+    await page.reload();
+    await expect(lagring(page).getByText(EXPORT_MSG.empty)).toBeVisible();
+    await expect(lagring(page).getByRole("combobox")).toHaveCount(0);
+
+    await importFile(page, file.text);
+    await expect(lagring(page).getByRole("status")).toHaveText(EXPORT_MSG.done);
+    await expect(lagring(page).getByRole("combobox", { name: EXPORT_MSG.name })).toHaveValue(hash);
+    expect(await allStores(page)).toEqual(before);
+    expect(await axeBlocking(page)).toEqual([]);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await axeBlocking(page)).toEqual([]);
+
+    await page.goto("/");
+    const row = page.locator("main ul").first().getByRole("listitem").filter({ has: page.getByRole("link", { name: TITLE }) });
+    await expect(row.locator("p")).toHaveText(/^Sist øvd i dag · Klar for eksamen \d+ %$/);
+  });
+
+  test("a tampered file (one quote edited): import.invalid and every store unchanged", async ({ page }) => {
+    test.skip(!features.exportImport, "exportImport is off");
+    await seedConsent(page, "accepted");
+    await page.goto("/innstillinger");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await seedPractisedNote(page);
+    await page.reload();
+    await expect(lagring(page).getByRole("combobox", { name: EXPORT_MSG.name })).toHaveValue(hash);
+
+    const file = await exportViaUi(page);
+    const tampered = JSON.parse(file.text);
+    tampered.studySet.concepts[0].flashcards[0].quote = "Avsnitt 1 forklarer et helt annet tema.";
+    // Progress the file would otherwise restore: if anything were written, the stores would differ.
+    tampered.conceptProgress = [];
+    const before = await allStores(page);
+
+    await importFile(page, JSON.stringify(tampered));
+    await expect(lagring(page).getByRole("status")).toHaveText(EXPORT_MSG.invalid);
+    expect(await allStores(page)).toEqual(before);
+
+    await importFile(page, "dette er ikke JSON");
+    await expect(lagring(page).getByRole("status")).toHaveText(EXPORT_MSG.invalid);
+    expect(await allStores(page)).toEqual(before);
+  });
 });
