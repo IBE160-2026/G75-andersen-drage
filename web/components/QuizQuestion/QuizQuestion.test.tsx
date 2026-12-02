@@ -22,7 +22,13 @@ vi.mock("../../storage/db", () => ({
 }));
 
 // Story 3.6: the Round screen reads the settled status for 'Forklar enklere'.
-vi.mock("../AppSettings/AppSettings", () => ({ useAppSettings: () => ({ waitForStatus: async () => null }) }));
+vi.mock("../AppSettings/AppSettings", () => ({
+  useAppSettings: () => ({ waitForStatus: async () => null, settings: { schemaVersion: 1 } }),
+}));
+// Story 4.1: these tests pin the Tab/Enter/Space button behaviour (Stories 2.2–2.3) with features.shortcuts
+// off; Round/useShortcuts.test.tsx covers the shortcuts, hints and aria-keyshortcuts with it on.
+const shipped = (await vi.importActual<typeof import("../../features")>("../../features")).features;
+vi.mock("../../features", () => ({ features: { ...shipped, shortcuts: false } }));
 
 const { RoundScreen } = await import("../Round/Round");
 

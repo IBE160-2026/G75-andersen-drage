@@ -1,0 +1,32 @@
+/* DESIGN.md › Keyboard hint (components.kbd-hint; mockups/key-flashcards.html .kbd): mono, 1 px line-strong
+   border, rounded-sm, ink-muted. No fixed height (SC 1.4.12). */
+.kbd {
+  flex: none;
+  padding: 0 0.35em;
+  font-family: var(--typography-mono-font-family);
+  font-size: var(--typography-mono-font-size);
+  font-weight: var(--typography-mono-font-weight);
+  line-height: 1.5;
+  color: var(--colors-ink-muted);
+  border: 1px solid var(--colors-line-strong);
+  border-radius: var(--rounded-sm);
+}
+
+/* Inside a primary button: on-accent text and border (kbd-hint.on-primary-*; ink-muted fails 1.4.3 there). */
+[data-variant="primary"] .kbd {
+  color: var(--colors-on-accent);
+  border-color: var(--colors-on-accent);
+}
+
+/* A pending button takes the disabled style (surface fill), so the hint follows it, also inside a primary. */
+[data-variant][aria-disabled="true"] .kbd {
+  color: var(--colors-ink-disabled);
+  border-color: var(--colors-line);
+}
+
+/* Touch-only devices: no hint (a hardware keyboard may still be attached, so aria-keyshortcuts stays). */
+@media (hover: none) and (pointer: coarse) {
+  .kbd {
+    display: none;
+  }
+}

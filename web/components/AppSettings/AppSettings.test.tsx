@@ -153,6 +153,19 @@ describe("theme, flag off", () => {
   });
 });
 
+describe("shortcuts (Story 4.1)", () => {
+  it("setShortcuts stores the choice at once and keeps the other fields", () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ schemaVersion: 1, consent: "accepted" }));
+    mount();
+    expect(latest.settings.shortcuts).toBeUndefined();
+    act(() => latest.setShortcuts(false));
+    expect(latest.settings.shortcuts).toBe(false);
+    expect(stored()).toEqual({ schemaVersion: 1, consent: "accepted", shortcuts: false });
+    act(() => latest.setShortcuts(true));
+    expect(stored().shortcuts).toBe(true);
+  });
+});
+
 // Last in the file: once storage fails, the browser settings store stays on its in-memory fallback
 // for the rest of this module, so no later test may rely on localStorage.
 describe("theme, storage blocked", () => {

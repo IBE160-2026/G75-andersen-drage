@@ -13,6 +13,7 @@ import {
   type SeedNote,
   type SeedPassage,
   type SeedStudySet,
+  withHint,
 } from "./seed";
 
 const MODEL = "anthropic/claude-haiku-5.5";
@@ -147,7 +148,7 @@ test("Flashcard back: Tab reaches 'Forklar enklere' after the marks; one press =
   await expect(simplerButton(page)).toHaveCount(0); // front: no button
   await mainButton(page, MSG.reveal).click();
 
-  await expect(simplerButton(page).locator("xpath=..").getByRole("button")).toHaveText(["Kunne det ikke", MSG.known, MSG.simpler]);
+  await expect(simplerButton(page).locator("xpath=..").getByRole("button")).toHaveText([withHint("Kunne det ikke", "1"), withHint(MSG.known, "2"), MSG.simpler]);
   await mainButton(page, MSG.known).focus();
   await page.keyboard.press("Tab");
   await expect(simplerButton(page)).toBeFocused();

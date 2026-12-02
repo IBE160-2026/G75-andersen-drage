@@ -77,6 +77,16 @@ describe("settings storage", () => {
     expect(store.read()).toEqual(DEFAULT_SETTINGS);
   });
 
+  it("round-trips shortcuts (Story 4.1; absent = on) and resets on a non-boolean value", () => {
+    const s = fakeStorage();
+    const store = createSettingsStore(() => s);
+    expect(store.read().shortcuts).toBeUndefined();
+    store.write({ schemaVersion: 1, consent: "accepted", shortcuts: false });
+    expect(store.read()).toEqual({ schemaVersion: 1, consent: "accepted", shortcuts: false });
+    s.data.set(SETTINGS_KEY, JSON.stringify({ schemaVersion: 1, shortcuts: "off" }));
+    expect(store.read()).toEqual(DEFAULT_SETTINGS);
+  });
+
   it.each([
     ["invalid JSON", "{nope"],
     ["wrong consent value", JSON.stringify({ schemaVersion: 1, consent: "maybe" })],

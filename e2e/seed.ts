@@ -2,6 +2,7 @@
 // button locator and the Demo loop (epic-3 retro item 21: one copy each instead of one per spec).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { features } from "../web/features";
 
 export const SETTINGS_KEY = "torsa.settings";
 
@@ -171,6 +172,12 @@ export const overflow = (page: Page) =>
 
 /** A button in `main` by its exact name, so the top bar's controls never match. */
 export const mainButton = (page: Page, name: string) => page.locator("main").getByRole("button", { name, exact: true });
+
+/**
+ * Story 4.1: a button's text content with its aria-hidden Keyboard hint (`key`) appended while
+ * features.shortcuts is on ('Hurtigtaster' defaults to on). Its accessible name stays `name`.
+ */
+export const withHint = (name: string, key: string) => (features.shortcuts ? `${name}${key}` : name);
 
 /** The first 60 characters of a Passage: what a Quote shows for it. */
 export const quote = (p: SeedPassage) => p.text.slice(0, 60);

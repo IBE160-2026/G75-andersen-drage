@@ -27,6 +27,7 @@ import {
   type SeedNote,
   type SeedPassage,
   type SeedStudySet,
+  withHint,
 } from "./seed";
 import { features } from "../web/features";
 
@@ -314,7 +315,7 @@ test.describe("Story 2.1", () => {
     // First card: the rank-1 new concept. Front = question + "Kilde: P1" + 'Snu kortet'; no Quote (Story 2.2).
     const region = cardRegion(page);
     await expect(region).toContainText(front("k-normalisering"));
-    await expect(region.getByRole("button")).toHaveText(["Kilde: P1", MSG.reveal]);
+    await expect(region.getByRole("button")).toHaveText(["Kilde: P1", withHint(MSG.reveal, "Mellomrom")]);
     await expect(region.locator("blockquote")).toHaveCount(0);
     await expect(region).not.toContainText(quote(PASSAGES[0]));
     await expect(page.locator("main").getByText("ny", { exact: true })).toHaveCount(1);
@@ -901,7 +902,7 @@ test.describe("Story 2.3", () => {
     await expect(region.getByRole("button", { name: "Kilde: P1" })).toBeVisible();
     const [round] = await readStore(page, "rounds");
     const order = (round.optionOrder as Record<string, number[]>)["k-normalisering.qq1"];
-    await expect(page.locator("main ul").getByRole("button")).toHaveText(order.map((o, i) => `${"ABCD"[i]} ${OPTIONS[o]}`));
+    await expect(page.locator("main ul").getByRole("button")).toHaveText(order.map((o, i) => withHint(`${"ABCD"[i]} ${OPTIONS[o]}`, String(i + 1))));
     await expect(region.locator("blockquote")).toHaveCount(0);
     await expect(region).not.toContainText(quote(PASSAGES[0]));
     await expect(feedback(page)).toHaveText("");

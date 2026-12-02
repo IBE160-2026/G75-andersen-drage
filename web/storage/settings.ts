@@ -18,6 +18,8 @@ const SettingsSchema = z.looseObject({
   theme: z.enum(["light", "dark"]).optional(),
   /** Story 4.3 (Arkiv): ask before a permanent delete. Absent means on; 'Ikke spør igjen' stores false. */
   deleteWarning: z.boolean().optional(),
+  /** Story 4.1: 'Hurtigtaster' in Innstillinger › Studier. Absent means on; off stores false. */
+  shortcuts: z.boolean().optional(),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;
