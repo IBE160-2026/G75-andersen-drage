@@ -2,7 +2,7 @@
 title: 'Story 4.4: Kveldsmodus (dark mode)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'e12217cc610f0f5aa43e9b2f2de709b8cdf676ff'
@@ -85,6 +85,10 @@ None found. Searched `deferred-work.md`, `.logs/lysebo/issues.md` (open) and `sp
 - With the flag on, the desktop theme toggle adds one Tab stop: `e2e/notat.spec.ts` (row keyboard test) and `e2e/shell.spec.ts` ('Mer' arrow keys) branch on `features.darkMode`.
 - Glyph: sun in Lesesal, moon in Kveldsmodus (DESIGN.md › Theme toggle, read literally). Recorded with the menu text in `.docs/deviations.md` D-38.
 - An invalid stored `theme` resets the whole settings object (existing reader rule), so the Consent gate shows again; `theme.spec.ts` asserts that.
+- Review pass 1 patches (EC3/BH12c, VG1, BH7) applied; IMPL-1 deferred to `deferred-work.md`.
+- Commits on `story/4-4-kveldsmodus-dark-mode`: `743c2dd` (feature, flag off), then the `darkMode: true` commit (last).
+- Verified after the patches, images rebuilt: flag on -- `tsc --noEmit` green, Docker suite exit 0 (Playwright 212 passed / 3 skipped); flag off (`743c2dd`) -- Vitest 961, pytest 221, Playwright 205 passed / 10 skipped.
+- Manual checks: not run yet (Tor). The story is not `done` in sprint-status until they are logged P/F.
 
 ## Spec Change Log
 
