@@ -84,6 +84,7 @@ context:
 - Kbd inside a pending (`aria-disabled`) button takes `ink-disabled` / `line`, since a pending primary loses its accent fill (D-40).
 - Round start (Tor, 2026-12-02, frozen block updated): the Round `h1` now has the id `round-heading` (new optional `id` prop on `ScreenHeading`; Story 2.1 mount focus unchanged) and `inShortcutScope` takes both heading ids, so Space on the mounted `h1` reveals the first card. The unit test that pinned "h1 does nothing" became the Round start case (body still does nothing); the e2e loop starts from the mounted `h1` focus with no programmatic focus, so the whole Round runs without Tab.
 - Commits: the flag-on commit e916b8d is followed by flag-on fixes (f6b7f07, Round `h1` in scope, and the review-fix commit after it); the flag-off state was verified at a3da324.
+- Manual checks (Tor, 2026-12-02, `web` image rebuilt from the story branch): 1 keyboard-only loop from the Round h1, quiz 1–4, visible focus, no scroll P; 2 native behaviour on 'Kilde'/'Snu kortet', 'Mer' menu open + 1 does nothing P; 3 'Hurtigtaster' at 320 px, off = no hints and no keys P; 4 hints visible in Kveldsmodus P; 5 no hints under touch emulation P.
 
 ## Spec Change Log
 
