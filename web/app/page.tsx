@@ -109,12 +109,15 @@ export default function StartPage() {
   // Story 4.3: the archive toast, and the Note Hash whose title link takes focus after the next render.
   const [toast, setToast] = useState<ToastState | null>(null);
   const focusTitle = useRef<string | null>(null);
+  // One archive or 'Angre' at a time: focus and the toast assume one removal at a time.
   const archiving = useRef(false);
-  // Story 4.2: the visually hidden `importance.changed` announcement, the Note Hash whose select takes focus
-  // after the re-sort, and a guard so one level write runs at a time.
+  // Story 4.2: the visually hidden `importance.changed` announcement and the Note Hash whose select takes focus
+  // after the re-sort.
   const [importanceStatus, setImportanceStatus] = useState("");
   const focusImportance = useRef<string | null>(null);
-  const ranking = useRef(false);
+  // Epic-4 retro item 23 (F4): the Note Hashes with a write in flight. Archive, 'Angre' and the level change
+  // share it, so while one of them runs on a row the other two do nothing on that row.
+  const rowBusy = useRef(new Set<string>());
   // Story 4.2: the latest rendered list, for the announced place after the level write's await.
   const storedRef = useRef(stored);
   storedRef.current = stored;
@@ -268,27 +271,34 @@ export default function StartPage() {
 
   /** Story 4.3: archives the Note; `shown` is the displayed rows' Note Hashes, in order, before the removal. */
   async function archive(entry: NoteListEntry, shown: string[]) {
-    if (archiving.current) return;
-    archiving.current = true;
     const hash = entry.note.noteHash;
+    if (archiving.current || rowBusy.current.has(hash)) return;
+    archiving.current = true;
+    rowBusy.current.add(hash);
     const result = await setArchived(hash, true);
     archiving.current = false;
+    rowBusy.current.delete(hash);
     if (!result.ok) return;
     focusTitle.current = focusTargetAfterRemoval(shown, hash);
     setStored((prev) => prev?.filter((e) => e.note.noteHash !== hash) ?? prev);
     setToast({ message: format("archive.toast", { tittel: entry.note.title }), undo: entry });
   }
 
-  /** Story 4.3: 'Angre' in the toast: the Note back in the list, its title focused, `restore.done` in the toast. */
+  /**
+   * Story 4.3: 'Angre' in the toast: the Note back in the list, its title focused, `restore.done` in the toast.
+   * F4: the row comes back with the level stored at restore time, not the one captured at archive time.
+   */
   async function undoArchive(entry: NoteListEntry) {
-    if (archiving.current) return;
-    archiving.current = true;
     const hash = entry.note.noteHash;
+    if (archiving.current || rowBusy.current.has(hash)) return;
+    archiving.current = true;
+    rowBusy.current.add(hash);
     const result = await setArchived(hash, false);
     archiving.current = false;
+    rowBusy.current.delete(hash);
     if (!result.ok) return;
     focusTitle.current = hash;
-    const restored: NoteListEntry = { ...entry, note: { ...entry.note, archived: false } };
+    const restored: NoteListEntry = { ...entry, note: result.value };
     setStored((prev) => (prev ? [...prev.filter((e) => e.note.noteHash !== hash), restored] : prev));
     setToast({ message: format("restore.done", { tittel: entry.note.title }) });
   }
@@ -296,21 +306,25 @@ export default function StartPage() {
   /**
    * Story 4.2: stores the Note's level; on success the list re-sorts, the select keeps focus and
    * `importance.changed` gives the Note's new 1-based place among the shown rows. A failed write changes nothing.
+   * F4: nothing while the row has a write in flight; no announcement when the row is no longer listed.
    */
   async function changeImportance(entry: NoteListEntry, level: ImportanceLevel) {
-    if (ranking.current) return;
-    ranking.current = true;
     const hash = entry.note.noteHash;
+    if (rowBusy.current.has(hash)) return;
+    rowBusy.current.add(hash);
     const result = await setImportanceLevel(hash, level);
-    ranking.current = false;
+    rowBusy.current.delete(hash);
     if (!result.ok) return;
     // A pure functional update, so an archive or 'Angre' that landed during the write is kept; the announced
     // place is read from the latest rendered list with the same change applied.
     const withLevel = (list: NoteListEntry[]) =>
       list.map((e) => (e.note.noteHash === hash ? { ...e, note: { ...e.note, importanceLevel: level } } : e));
     setStored((prev) => (prev ? withLevel(prev) : prev));
-    const order = sortNotesByImportance(notesForMode(withLevel(storedRef.current ?? []).map((e) => e.note), settings.demoMode === true));
+    // Level writes on other rows may resolve before the next render: keep the ref current for the next one.
+    storedRef.current = storedRef.current ? withLevel(storedRef.current) : storedRef.current;
+    const order = sortNotesByImportance(notesForMode((storedRef.current ?? []).map((e) => e.note), settings.demoMode === true));
     const place = order.findIndex((note) => note.noteHash === hash) + 1;
+    if (place === 0) return;
     setImportanceStatus(format("importance.changed", { tittel: entry.note.title, n: String(level), p: String(place) }));
     focusImportance.current = hash;
   }

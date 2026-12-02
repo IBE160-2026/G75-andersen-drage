@@ -223,6 +223,128 @@ describe("parseImport: rejected (import.invalid)", () => {
   });
 });
 
+/** The set's own question `k-begrep-1.qq1`, as the Round copy stores it (Story 3.3). */
+const QQ1_COPY = { id: "k-begrep-1.qq1", ...qq(1) };
+const OLD_KEY = cacheKey(HASH, "1", MODEL);
+
+/** A complete Round of an earlier Study Set (history kept by `saveGeneratedNote`), with its own copy. */
+function oldRound(file: Record<string, any>): Record<string, any> {
+  return {
+    ...file.rounds[0],
+    roundId: "r0",
+    cacheKey: OLD_KEY,
+    number: 1,
+    conceptIds: ["k-gammel"],
+    itemIds: ["k-gammel.fc1", "k-gammel.qq1"],
+    optionOrder: { "k-gammel.qq1": [3, 1, 0, 2] },
+    answers: [],
+    status: "complete",
+    completedAt: T1,
+    quizQuestions: [{ id: "k-gammel.qq1", question: "Gammel", options: ["A", "B", "C", "D"], correctIndex: 0, passageId: "p6", quote: q(6) }],
+  };
+}
+
+describe("parseImport: Rounds checked against the Study Set (retro-4 item 23 F2)", () => {
+  const withCopy = (f: Record<string, any>) => (f.rounds[0].quizQuestions = [structuredClone(QQ1_COPY)]);
+
+  it("accepted: a Round of the set with its quizQuestions copy", () => {
+    expect(parseImportFile(fileText(withCopy)).ok).toBe(true);
+  });
+
+  it("accepted: a complete Round of an earlier Study Set with its own copy survives intact", () => {
+    const text = fileText((f) => f.rounds.unshift(oldRound(f)));
+    const result = parseImportFile(text);
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.records.rounds[0]).toEqual(JSON.parse(text).rounds[0]);
+  });
+
+  it("accepted: a complete Round under the same key with copies and Items of the set it replaced", () => {
+    // A same-key replace (regenerate with the same prompt and model) keeps non-active Rounds as they were.
+    const text = fileText((f) => f.rounds.unshift({ ...oldRound(f), cacheKey: KEY }));
+    const result = parseImportFile(text);
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.records.rounds[0]).toEqual(JSON.parse(text).rounds[0]);
+  });
+
+  it("accepted: an abandoned Round under the same key whose copy differs from the set's question", () => {
+    const text = fileText((f) => {
+      withCopy(f);
+      f.rounds[0].status = "abandoned";
+      f.rounds[0].quizQuestions[0].correctIndex = 3;
+      f.rounds[0].quizQuestions[0].question = "Eldre formulering";
+    });
+    expect(parseImportFile(text).ok).toBe(true);
+  });
+
+  it("rejected: a same-key history copy with a quote not in the Passages", () => {
+    rejected(
+      fileText((f) => {
+        const round: Record<string, any> = { ...oldRound(f), cacheKey: KEY };
+        round.quizQuestions[0].quote = "Dette sitatet finnes ikke i notatet.";
+        f.rounds.unshift(round);
+      }),
+    );
+  });
+
+  it("rejected: an active Round's copied question differs from the set's (correctIndex, option, quote)", () => {
+    rejected(fileText((f) => (withCopy(f), (f.rounds[0].quizQuestions[0].correctIndex = 2))));
+    rejected(fileText((f) => (withCopy(f), (f.rounds[0].quizQuestions[0].options[0] = "Z"))));
+    rejected(fileText((f) => (withCopy(f), (f.rounds[0].quizQuestions[0].quote = q(2)))));
+  });
+
+  it("rejected: the copies are not exactly the Round's quiz Items in Item order", () => {
+    rejected(fileText((f) => (f.rounds[0].quizQuestions = [])));
+    const qq2 = { id: "k-begrep-2.qq1", ...qq(2) };
+    rejected(fileText((f) => (f.rounds[0].quizQuestions = [structuredClone(QQ1_COPY), qq2])));
+    rejected(
+      fileText((f) => {
+        f.rounds[0].itemIds.push("k-begrep-2.qq1");
+        f.rounds[0].optionOrder["k-begrep-2.qq1"] = [0, 1, 2, 3];
+        f.rounds[0].quizQuestions = [qq2, structuredClone(QQ1_COPY)];
+      }),
+    );
+  });
+
+  it("rejected: an Item that is not in the set", () => {
+    rejected(fileText((f) => (f.rounds[0].itemIds[0] = "k-begrep-1.fc2")));
+    rejected(fileText((f) => f.rounds[0].itemIds.push("k-begrep-9.fc1")));
+  });
+
+  it("rejected: optionOrder not a permutation of 0…3, a key not in the Round, a quiz Item without one", () => {
+    rejected(fileText((f) => (f.rounds[0].optionOrder["k-begrep-1.qq1"] = [0, 0, 1, 2])));
+    rejected(fileText((f) => (f.rounds[0].optionOrder["k-begrep-1.qq1"] = [0, 1, 2])));
+    rejected(fileText((f) => (f.rounds[0].optionOrder["k-begrep-1.qq1"] = [0, 1, 2, 4])));
+    rejected(fileText((f) => (f.rounds[0].optionOrder["k-begrep-2.qq1"] = [0, 1, 2, 3])));
+    rejected(fileText((f) => (f.rounds[0].optionOrder = {})));
+  });
+
+  it("rejected: an active Round of an earlier Study Set", () => {
+    rejected(fileText((f) => f.rounds.unshift({ ...oldRound(f), status: "active", completedAt: null })));
+  });
+
+  it("rejected: an earlier set's copy with a quote not in the Passages, three options, an empty option, correctIndex 4", () => {
+    const edit = (change: (qq: Record<string, any>) => void) =>
+      fileText((f) => {
+        const round = oldRound(f);
+        change(round.quizQuestions[0]);
+        f.rounds.unshift(round);
+      });
+    rejected(edit((qq) => (qq.quote = "Dette sitatet finnes ikke i notatet.")));
+    rejected(edit((qq) => (qq.passageId = "p9")));
+    rejected(edit((qq) => qq.options.pop()));
+    rejected(edit((qq) => (qq.options[2] = " ")));
+    rejected(edit((qq) => (qq.correctIndex = 4)));
+  });
+
+  it("rejected: an earlier set's Round with a bad optionOrder", () => {
+    rejected(fileText((f) => f.rounds.unshift({ ...oldRound(f), optionOrder: { "k-gammel.qq1": [1, 1, 2, 3] } })));
+    rejected(fileText((f) => f.rounds.unshift({ ...oldRound(f), optionOrder: {} })));
+    rejected(
+      fileText((f) => f.rounds.unshift({ ...oldRound(f), optionOrder: { "k-gammel.qq1": [0, 1, 2, 3], "k-annet.qq1": [0, 1, 2, 3] } })),
+    );
+  });
+});
+
 describe("exportFileName", () => {
   it("the title plus .json", () => {
     expect(exportFileName("Forelesning 7 – normalformer")).toBe("Forelesning 7 – normalformer.json");

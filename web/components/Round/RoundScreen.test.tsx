@@ -4,6 +4,7 @@
 // Storage and the router are stubbed; db.test.ts covers the transaction itself.
 // Story 3.2: a stored mark also updates the NoteSession's progress row (the top bar's Readiness Score).
 // Story 3.5 (F2b): a failed mark or answer re-reads the Round; not active → replace to Notatoversikt.
+// Epic-4 retro item 23 (F3): a Round no longer stored counts as left too; an unreadable one does not.
 // Story 4.6: a Panic Round shows panic.start for the whole Round, also when resumed; a normal Round does not.
 import { act, StrictMode, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -17,11 +18,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
 
 const recordFlashcardMark = vi.fn();
 const recordQuizAnswer = vi.fn();
-const readRound = vi.fn();
+const readRoundStatus = vi.fn();
 vi.mock("../../storage/db", () => ({
   recordFlashcardMark: (mark: FlashcardMark) => recordFlashcardMark(mark),
   recordQuizAnswer: (input: unknown) => recordQuizAnswer(input),
-  readRound: (roundId: string) => readRound(roundId),
+  readRoundStatus: (roundId: string) => readRoundStatus(roundId),
 }));
 
 // Story 3.6: the Round screen reads the settled status for 'Forklar enklere'; the client is stubbed.
@@ -107,8 +108,8 @@ beforeEach(() => {
   root = createRoot(container);
   recordFlashcardMark.mockReset();
   recordQuizAnswer.mockReset();
-  readRound.mockReset();
-  readRound.mockResolvedValue({ ok: true, value: ROUND });
+  readRoundStatus.mockReset();
+  readRoundStatus.mockResolvedValue({ ok: true, value: "active" });
   push.mockReset();
   replace.mockReset();
   act(() => root.render(<RoundScreen note={NOTE} studySet={SET} round={ROUND} progress={[ROW]} wide />));
@@ -288,10 +289,10 @@ describe("RoundScreen and the NoteSession (Story 3.2)", () => {
 describe("RoundScreen, a Round ended elsewhere (Story 3.5, F2b)", () => {
   it("a failed mark on a Round abandoned in another tab: replace to Notatoversikt, no error text", async () => {
     recordFlashcardMark.mockResolvedValue({ ok: false, code: "err.generation" });
-    readRound.mockResolvedValue({ ok: true, value: { ...ROUND, status: "abandoned" } });
+    readRoundStatus.mockResolvedValue({ ok: true, value: "abandoned" });
     await click(t("card.reveal"));
     await click(t("card.known"));
-    expect(readRound).toHaveBeenCalledWith("r-1");
+    expect(readRoundStatus).toHaveBeenCalledWith("r-1");
     expect(replace).toHaveBeenCalledWith("/notat/h");
     expect(container.querySelector('[role="alert"]')).toBeNull();
     // Stays pending while it leaves: a second press stores nothing.
@@ -300,10 +301,19 @@ describe("RoundScreen, a Round ended elsewhere (Story 3.5, F2b)", () => {
 
   it("completed elsewhere: the same", async () => {
     recordFlashcardMark.mockResolvedValue({ ok: false, code: "err.generation" });
-    readRound.mockResolvedValue({ ok: true, value: { ...ROUND, status: "complete", completedAt: T } });
+    readRoundStatus.mockResolvedValue({ ok: true, value: "complete" });
     await click(t("card.reveal"));
     await click(t("card.unknown"));
     expect(replace).toHaveBeenCalledWith("/notat/h");
+  });
+
+  it("deleted elsewhere ('Slett for godt' or an import in another tab): the Round is gone, replace to Notatoversikt", async () => {
+    recordFlashcardMark.mockResolvedValue({ ok: false, code: "err.generation" });
+    readRoundStatus.mockResolvedValue({ ok: true, value: "missing" });
+    await click(t("card.reveal"));
+    await click(t("card.known"));
+    expect(replace).toHaveBeenCalledWith("/notat/h");
+    expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("a failed mark with the Round still active (or unreadable): err.generation and retry, no navigation", async () => {
@@ -312,9 +322,13 @@ describe("RoundScreen, a Round ended elsewhere (Story 3.5, F2b)", () => {
     await click(t("card.known"));
     expect(replace).not.toHaveBeenCalled();
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(t("err.generation"));
-    readRound.mockResolvedValue({ ok: false, code: "err.generation" });
+    readRoundStatus.mockResolvedValue({ ok: false, code: "err.generation" });
     await click(t("card.known"));
     expect(recordFlashcardMark).toHaveBeenCalledTimes(2);
+    expect(replace).not.toHaveBeenCalled();
+    readRoundStatus.mockRejectedValue(new Error("blocked"));
+    await click(t("card.known"));
+    expect(recordFlashcardMark).toHaveBeenCalledTimes(3);
     expect(replace).not.toHaveBeenCalled();
     expect(container.querySelector('[role="alert"]')).not.toBeNull();
   });
@@ -339,7 +353,7 @@ describe("RoundScreen, a Round ended elsewhere (Story 3.5, F2b)", () => {
     root = createRoot(container);
     act(() => root.render(<RoundScreen note={NOTE} studySet={quizSet} round={quizRound} progress={[ROW]} wide />));
     recordQuizAnswer.mockResolvedValue({ ok: false, code: "err.generation" });
-    readRound.mockResolvedValue({ ok: true, value: { ...quizRound, status: "abandoned" } });
+    readRoundStatus.mockResolvedValue({ ok: true, value: "abandoned" });
     const option = container.querySelector<HTMLButtonElement>("ul button")!;
     await act(async () => option.click());
     expect(recordQuizAnswer).toHaveBeenCalledTimes(1);

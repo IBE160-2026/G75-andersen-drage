@@ -3,6 +3,8 @@
 // working; an unreadable Note is reset with `storage.reset`; `storage.warning` shows once after Consent and
 // stays in Innstillinger › Lagring. Generation is served by the Proxy from its Demo Fixtures (no key).
 // Story 4.5: export and import in Lagring (the "Story 4.5" block at the end; runs with features.exportImport).
+// Epic-4 retro item 23: V2 (non-default level, lastPractisedAt and an active Panic Round survive the round trip)
+// and D-41 (an import over an archived Note lands in 'Dine notater' with the file's level).
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -201,12 +203,25 @@ test.describe("Story 4.5", () => {
     promptVersion: "2",
   };
 
-  /** A live Note practised today, with a Readiness (two concepts known) and a complete Round. */
+  /** V2: the seeded Note's level, away from the default 2 so a dropped field shows. */
+  const LEVEL = 3;
+
+  /**
+   * A live Note practised today (level 3), with a Readiness (two concepts known), a complete Round and an
+   * active Panic Round.
+   */
   async function seedPractisedNote(page: Page) {
     const verified = verifyStudySet(raw, passages);
     if (!verified.ok) throw new Error("the seeded set must verify");
     const now = new Date().toISOString();
-    const seeded: SeedNote = { ...note(hash, TITLE), passages, wordCount: 75, lastPractisedAt: now, currentCacheKey: verified.set.cacheKey };
+    const seeded: SeedNote = {
+      ...note(hash, TITLE),
+      passages,
+      wordCount: 75,
+      lastPractisedAt: now,
+      importanceLevel: LEVEL,
+      currentCacheKey: verified.set.cacheKey,
+    };
     await seedNoteRecords(page, seeded, verified.set, [
       { keyConceptId: "k-begrep-1", state: "known", lastShownAt: now, lastUsedQuizQuestionId: "k-begrep-1.qq1" },
       { keyConceptId: "k-begrep-2", state: "known", lastShownAt: now, lastUsedQuizQuestionId: null },
@@ -229,6 +244,22 @@ test.describe("Story 4.5", () => {
       status: "complete",
       startedAt: now,
       completedAt: now,
+    });
+    await putRaw(page, "rounds", {
+      schemaVersion: 1,
+      roundId: "r-panikk",
+      noteHash: hash,
+      cacheKey: verified.set.cacheKey,
+      number: 2,
+      review: false,
+      conceptIds: ["k-begrep-2"],
+      itemIds: ["k-begrep-2.fc1", "k-begrep-2.qq1"],
+      optionOrder: { "k-begrep-2.qq1": [2, 3, 0, 1] },
+      answers: [{ itemId: "k-begrep-2.fc1", knew: false, answeredAt: now }],
+      status: "active",
+      startedAt: now,
+      completedAt: null,
+      panic: true,
     });
   }
 
@@ -305,7 +336,7 @@ test.describe("Story 4.5", () => {
     expect(file.name).toBe(`${TITLE}.json`);
     const parsed = JSON.parse(file.text);
     expect(parsed).toMatchObject({ format: "torsa-export", exportVersion: 1 });
-    expect(parsed.rounds).toHaveLength(1);
+    expect(parsed.rounds).toHaveLength(2);
 
     await clearStores(page);
     await page.reload();
@@ -316,6 +347,13 @@ test.describe("Story 4.5", () => {
     await expect(lagring(page).getByRole("status")).toHaveText(EXPORT_MSG.done);
     await expect(lagring(page).getByRole("combobox", { name: EXPORT_MSG.name })).toHaveValue(hash);
     expect(await allStores(page)).toEqual(before);
+    // V2: each user field survives, field by field.
+    const [stored] = (await readStore(page, "notes")) as Record<string, unknown>[];
+    const seededNote = (before.notes as Record<string, unknown>[])[0];
+    expect(stored).toMatchObject({ importanceLevel: LEVEL, lastPractisedAt: seededNote.lastPractisedAt, archived: false });
+    expect(seededNote.lastPractisedAt).not.toBeNull();
+    const panic = ((await readStore(page, "rounds")) as Record<string, unknown>[]).find((r) => r.roundId === "r-panikk");
+    expect(panic).toMatchObject({ status: "active", panic: true });
     expect(await axeBlocking(page)).toEqual([]);
     await page.setViewportSize({ width: 320, height: 800 });
     expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -324,6 +362,35 @@ test.describe("Story 4.5", () => {
     await page.goto("/");
     const row = page.locator("main ul").first().getByRole("listitem").filter({ has: page.getByRole("link", { name: TITLE }) });
     await expect(row.locator("p")).toHaveText(/^Sist øvd i dag · Klar for eksamen \d+ %$/);
+  });
+
+  test("D-41: an archived Note is listed and exported; importing over it lands in 'Dine notater' with the file's level", async ({ page }) => {
+    test.skip(!features.exportImport, "exportImport is off");
+    await seedConsent(page, "accepted");
+    await page.goto("/innstillinger");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await seedPractisedNote(page);
+    // Archived since, at another level: the file (level 3) must win and un-archive it.
+    const [seededNote] = (await readStore(page, "notes")) as Record<string, unknown>[];
+    await putRaw(page, "notes", { ...seededNote, archived: true, importanceLevel: 1 });
+    await page.reload();
+
+    const picker = lagring(page).getByRole("combobox", { name: EXPORT_MSG.name });
+    await expect(picker).toHaveValue(hash);
+    await expect(picker.locator("option")).toHaveText([TITLE]);
+    const file = await exportViaUi(page);
+    const parsed = JSON.parse(file.text);
+    expect(parsed.note).toMatchObject({ archived: true, importanceLevel: 1 });
+    parsed.note.importanceLevel = LEVEL;
+
+    await importFile(page, JSON.stringify(parsed));
+    await expect(lagring(page).getByRole("status")).toHaveText(EXPORT_MSG.done);
+    const [stored] = (await readStore(page, "notes")) as Record<string, unknown>[];
+    expect(stored).toMatchObject({ archived: false, importanceLevel: LEVEL });
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: MSG.notes })).toBeVisible();
+    await expect(page.locator(`select[data-row-importance="${hash}"]`)).toHaveValue(String(LEVEL));
   });
 
   test("a tampered file (one quote edited): import.invalid and every store unchanged", async ({ page }) => {

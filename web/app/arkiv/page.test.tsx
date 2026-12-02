@@ -12,7 +12,7 @@ import { t } from "../../i18n/messages";
 import type { NoteList, NoteRecord, StorageResult } from "../../storage/db";
 
 const listNotes = vi.fn<() => Promise<StorageResult<NoteList>>>();
-const setArchived = vi.fn<(noteHash: string, archived: boolean) => Promise<StorageResult<void>>>();
+const setArchived = vi.fn<(noteHash: string, archived: boolean) => Promise<StorageResult<NoteRecord>>>();
 const deleteNote = vi.fn<(noteHash: string) => Promise<StorageResult<void>>>();
 const setDeleteWarning = vi.fn();
 const settings: { demoMode?: boolean; deleteWarning?: boolean } = {};
@@ -72,7 +72,11 @@ beforeEach(() => {
   Object.assign(flags, shipped, { archive: true });
   for (const key of Object.keys(settings)) delete settings[key as keyof typeof settings];
   for (const fn of [listNotes, setArchived, deleteNote, setDeleteWarning, notFound]) fn.mockClear();
-  setArchived.mockReset().mockResolvedValue({ ok: true, value: undefined });
+  // Retro-4 item 23: setArchived returns the written Note.
+  setArchived.mockReset().mockImplementation(async (noteHash, archived) => {
+    const stored = [a, b, c].find((n) => n.noteHash === noteHash) ?? a;
+    return { ok: true, value: { ...stored, archived } };
+  });
   deleteNote.mockReset().mockResolvedValue({ ok: true, value: undefined });
   container = document.createElement("div");
   container.id = "main";

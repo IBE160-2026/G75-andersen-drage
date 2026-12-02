@@ -21,7 +21,7 @@ const recordQuizAnswer = vi.fn();
 vi.mock("../../storage/db", () => ({
   recordFlashcardMark: (mark: unknown) => recordFlashcardMark(mark),
   recordQuizAnswer: (input: unknown) => recordQuizAnswer(input),
-  readRound: vi.fn(async () => ({ ok: false, code: "err.generation" })),
+  readRoundStatus: vi.fn(async () => ({ ok: false, code: "err.generation" })),
 }));
 
 const appSettings: { waitForStatus: () => Promise<null>; settings: Settings } = {

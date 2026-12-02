@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 // Story 4.5: Innstillinger › Lagring with export and import. With features.exportImport off, the section is
-// storage.warning alone (Story 3.7). On: the Note picker (non-archived, non-Demo Notes in 'Dine notater'
-// order), 'Eksporter' (a download named after the title), export.empty without Notes, 'Importer fil', and the
-// polite status (import.done / import.invalid). Storage and the download are stubbed; the file checks are real.
+// storage.warning alone (Story 3.7). On: the Note picker (non-Demo Notes: the non-archived ones, then the
+// archived ones (epic-4 retro item 23, D-41), each group in 'Dine notater' order), 'Eksporter' (a download named
+// after the title), export.empty without Notes, 'Importer fil', and the polite status (import.done /
+// import.invalid). Storage and the download are stubbed; the file checks are real.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,7 +44,13 @@ const OLD = note("a".repeat(64), "Eldre", "2026-11-01T10:00:00.000Z");
 const NEW = note("b".repeat(64), "Nyere", "2026-12-01T10:00:00.000Z");
 const DEMO = note(`demo:${"c".repeat(64)}`, "Demo", "2026-12-02T10:00:00.000Z");
 
-const entries = (notes: NoteRecord[]) => ({ ok: true, value: { entries: notes.map((n) => ({ note: n, concepts: [], progress: [] })), reset: [] } });
+const listed = (notes: NoteRecord[]) => notes.map((n) => ({ note: n, concepts: [], progress: [] }));
+const entries = (notes: NoteRecord[], archived: NoteRecord[] = []) => ({
+  ok: true,
+  value: { entries: listed(notes), archived: listed(archived), reset: [] },
+});
+const ARCHIVED_OLD = { ...note("d".repeat(64), "Arkivert eldre", "2026-10-01T10:00:00.000Z"), archived: true };
+const ARCHIVED_NEW = { ...note("e".repeat(64), "Arkivert nyere", "2026-11-15T10:00:00.000Z"), archived: true };
 const EXPORT: NoteExport = {
   note: NEW,
   studySet: { schemaVersion: 1, noteHash: NEW.noteHash, cacheKey: NEW.currentCacheKey, model: "m", promptVersion: "2", language: "nb", summaryPoints: [], concepts: [] },
@@ -124,6 +131,23 @@ describe("StorageSettings export and import (Story 4.5)", () => {
       expect(controls).toEqual(["select", t("export.button"), t("import.button")]);
       expect(status()?.getAttribute("aria-live")).toBe("polite");
       expect(status()?.textContent).toBe("");
+    });
+
+    it("archived Notes are listed after the others, each group in 'Dine notater' order (D-41)", async () => {
+      const ARCHIVED_DEMO = { ...DEMO, archived: true };
+      listNotes.mockResolvedValue(entries([OLD, DEMO, NEW], [ARCHIVED_OLD, ARCHIVED_DEMO, ARCHIVED_NEW]));
+      await render();
+      expect([...select()!.options].map((o) => o.textContent)).toEqual(["Nyere", "Eldre", "Arkivert nyere", "Arkivert eldre"]);
+    });
+
+    it("only archived Notes: the picker lists them and 'Eksporter' exports the chosen one", async () => {
+      listNotes.mockResolvedValue(entries([], [ARCHIVED_OLD]));
+      exportNote.mockResolvedValue({ ok: true, value: { ...EXPORT, note: ARCHIVED_OLD } });
+      await render();
+      expect([...select()!.options].map((o) => o.textContent)).toEqual(["Arkivert eldre"]);
+      await act(async () => button(t("export.button"))!.click());
+      expect(exportNote).toHaveBeenCalledWith(ARCHIVED_OLD.noteHash);
+      expect(downloadFile.mock.calls[0][0]).toBe("Arkivert eldre.json");
     });
 
     it("no Notes: export.empty in place of the picker and 'Eksporter'; import still offered", async () => {
