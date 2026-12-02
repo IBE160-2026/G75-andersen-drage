@@ -211,8 +211,9 @@ describe("scope", () => {
   it("On a control: Space on 'Snu kortet', 'Kilde: P1' or 1 on an option keep the native behaviour", async () => {
     render();
     expect(await press(button(t("card.reveal")), " ")).toBe(false);
-    const link = container.querySelector<HTMLElement>("section a, section button:not([aria-keyshortcuts])");
-    if (link) expect(await press(link, " ")).toBe(false);
+    const source = [...container.querySelectorAll<HTMLButtonElement>("section button")].find((b) => b.textContent === "Kilde: P1");
+    expect(source).toBeDefined();
+    expect(await press(source!, " ")).toBe(false);
     expect(revealed()).toBe(false);
     act(() => root.unmount());
     root = createRoot(container);
@@ -258,7 +259,7 @@ describe("scope", () => {
     expect(revealed()).toBe(false);
   });
 
-  it.each([{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { repeat: true }])("%o does nothing", async (init) => {
+  it.each([{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { shiftKey: true }, { repeat: true }])("%o does nothing", async (init) => {
     render();
     expect(await press(h2(), " ", init)).toBe(false);
     expect(revealed()).toBe(false);

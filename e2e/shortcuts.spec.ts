@@ -110,9 +110,12 @@ test.describe("flag on", () => {
 
   test("on a control: Space on 'Snu kortet' activates it once, 1 / 2 on the marks and 'Kilde' do nothing", async ({ page }) => {
     await startDemoRound(page);
+    await trackSpace(page);
     await mainButton(page, MSG.reveal).focus();
     await page.keyboard.press("Space");
     await expect(answer(page)).toBeFocused();
+    // Native activation only: the shortcut did not also handle (prevent) the same Space.
+    expect(await lastSpace(page)).toBe(false);
     await expect(itemHeading(page)).toHaveText(/^Kort 1 av/);
 
     await mainButton(page, MSG.unknown).focus();

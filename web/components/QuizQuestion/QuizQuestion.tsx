@@ -123,6 +123,7 @@ export function QuizQuestion({
               <button
                 type="button"
                 className={buttonClass("secondary", classes)}
+                data-variant="secondary"
                 aria-disabled={answered || pending ? true : undefined}
                 aria-describedby={describedBy}
                 aria-keyshortcuts={hints ? String(displayIndex + 1) : undefined}

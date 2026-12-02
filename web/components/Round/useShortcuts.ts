@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { shortcutAction, type ShortcutAction, type ShortcutItem } from "../../core/shortcuts";
 
 /** Marks the current Flashcard / Quiz `section`; focus inside it (or on the Item `h2`) is in scope. */
@@ -17,7 +17,7 @@ const CONTROL =
  * focus on one of `headingIds` (the Round h1 the screen mounts with, and the Item h2) or inside the region.
  */
 export function inShortcutScope(event: KeyboardEvent, headingIds: readonly string[]): boolean {
-  if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return false;
+  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.repeat) return false;
   if (document.querySelector(OVERLAY)) return false;
   const target = event.target;
   if (!(target instanceof Element)) return false;
@@ -48,7 +48,8 @@ export function useShortcuts({
   run: (action: ShortcutAction) => void;
 }) {
   const latest = useRef({ item, run });
-  useEffect(() => {
+  // Layout effect: refreshed before the browser can dispatch another key, so a key never runs the previous Item.
+  useLayoutEffect(() => {
     latest.current = { item, run };
   });
 
