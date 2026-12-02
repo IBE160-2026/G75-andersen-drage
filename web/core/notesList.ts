@@ -46,6 +46,10 @@ function byPractised(a: ListedNote, b: ListedNote): number {
 export const IMPORTANCE_LEVELS = [1, 2, 3] as const;
 export type ImportanceLevel = (typeof IMPORTANCE_LEVELS)[number];
 
+/** Story 4.2: whether `value` is one of the Importance Levels. */
+export const isImportanceLevel = (value: number): value is ImportanceLevel =>
+  (IMPORTANCE_LEVELS as readonly number[]).includes(value);
+
 /**
  * Story 4.2 ('Dine notater' with features.importance on): Importance Level first (1 first), then the
  * `sortNotes` order. The level orders the list only; Arkiv and the export list keep `sortNotes`. Returns a new array.

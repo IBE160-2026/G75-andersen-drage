@@ -5,7 +5,7 @@
 // connection.ts and reset.ts (epic-3 retro item 20).
 import type { z } from "zod";
 import { type ExportRecords, type ImportResult, type ImportValidators, parseImport } from "../core/exportFile";
-import { IMPORTANCE_LEVELS, type ImportanceLevel } from "../core/notesList";
+import { isImportanceLevel, type ImportanceLevel } from "../core/notesList";
 import type { MasteryState, RoundAnswer, RoundComposition } from "../core/round";
 import type { Note, VerifiedStudySet } from "../core/types";
 import { withDb } from "./connection";
@@ -579,7 +579,7 @@ export function setImportanceLevel(noteHash: string, level: ImportanceLevel): Pr
     const done = tx.done;
     const writes: Promise<unknown>[] = [];
     try {
-      if (!(IMPORTANCE_LEVELS as readonly number[]).includes(level)) throw new Error("level");
+      if (!isImportanceLevel(level)) throw new Error("level");
       const store = tx.objectStore("notes");
       const parsed = parseRecord("notes", await store.get(noteHash));
       if (!parsed.success) throw new Error("note");

@@ -748,6 +748,40 @@ describe("importance (Story 4.2)", () => {
     expect(live()?.textContent).toBe("C: viktighet 1, nå nummer 3 i listen.");
   });
 
+  it("moving a Note down (its row node moves): focus stays on its select, the new place is announced", async () => {
+    await render({ ok: true, value: [a, b, c, d] });
+    await choose(d, "3");
+    expect(titles()).toEqual(["B", "A", "D", "C"]);
+    expect(document.activeElement).toBe(select(d));
+    expect(live()?.textContent).toBe("D: viktighet 3, nå nummer 3 i listen.");
+  });
+
+  it("with an archive toast showing, a level change leaves the toast and its 'Angre' alone", async () => {
+    flags.archive = true;
+    setArchived.mockReset().mockResolvedValue({ ok: true, value: undefined });
+    await render({ ok: true, value: [a, b, c, d] });
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Arkiver A"]')!.click());
+    const toast = () => document.querySelector<HTMLElement>("[data-toast]")!;
+    expect(toast().textContent).toContain("A er arkivert.");
+    await choose(c, "1");
+    expect(titles()).toEqual(["D", "B", "C"]);
+    expect(toast().textContent).toContain("A er arkivert.");
+    expect(toast().querySelector("button")?.textContent).toBe(t("archive.undo"));
+  });
+
+  it("an archive that lands while the level write is pending is kept", async () => {
+    flags.archive = true;
+    setArchived.mockReset().mockResolvedValue({ ok: true, value: undefined });
+    let finish: (r: StorageResult<void>) => void = () => {};
+    setImportanceLevel.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await render({ ok: true, value: [a, b, c, d] });
+    await choose(c, "1");
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Arkiver A"]')!.click());
+    await act(async () => finish({ ok: true, value: undefined }));
+    expect(titles()).toEqual(["D", "B", "C"]);
+    expect(live()?.textContent).toBe("C: viktighet 1, nå nummer 3 i listen.");
+  });
+
   it("a failed write: order, level and announcement unchanged", async () => {
     setImportanceLevel.mockResolvedValue({ ok: false, error: "failed" } as never);
     await render({ ok: true, value: [a, b, c, d] });

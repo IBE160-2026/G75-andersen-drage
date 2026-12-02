@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId } from "react";
 import { DEFAULT_IMPORTANCE_LEVEL } from "../../core/noteRecord";
-import { IMPORTANCE_LEVELS, lastPractisedLabel, type ImportanceLevel } from "../../core/notesList";
+import { IMPORTANCE_LEVELS, isImportanceLevel, lastPractisedLabel, type ImportanceLevel } from "../../core/notesList";
 import type { Readiness } from "../../core/readiness";
 import { notePath } from "../../core/routes";
 import type { Note } from "../../core/types";
@@ -44,8 +44,6 @@ function ArchiveIcon() {
   );
 }
 
-const isLevel = (value: number): value is ImportanceLevel => (IMPORTANCE_LEVELS as readonly number[]).includes(value);
-
 /** Story 4.2: the row's importance select (a sibling of the title link, never inside it). */
 function ImportanceSelect({ note, onChange }: { note: RowNote; onChange: (level: ImportanceLevel) => void }) {
   const level = note.importanceLevel ?? DEFAULT_IMPORTANCE_LEVEL;
@@ -57,7 +55,7 @@ function ImportanceSelect({ note, onChange }: { note: RowNote; onChange: (level:
       data-row-importance={note.noteHash}
       onChange={(event) => {
         const next = Number(event.currentTarget.value);
-        if (isLevel(next) && next !== level) onChange(next);
+        if (isImportanceLevel(next) && next !== level) onChange(next);
       }}
     >
       {IMPORTANCE_LEVELS.map((value) => (

@@ -59,7 +59,7 @@ test.describe("flag on", () => {
     await openStart(page);
   });
 
-  test("order by level, Tab order link → select → 'Arkiver', change keeps focus and is announced, reload keeps order", async ({ page }) => {
+  test("order by level, Tab order link → select → 'Arkiver', changes up and down keep focus and are announced, reload keeps order", async ({ page }) => {
     await expect(titles(page)).toHaveText([B.title, A.title, C.title]);
     await expect(select(page, C)).toHaveAccessibleName("Viktighet for Gamma: 3 (1 er viktigst)");
     await expect(select(page, C)).toHaveValue("3");
@@ -83,8 +83,15 @@ test.describe("flag on", () => {
       .poll(async () => (await readStore(page, "notes")).find((n) => n.noteHash === C.noteHash)?.importanceLevel)
       .toBe(1);
 
+    // Moving a Note down makes React move its row node; focus must still end on its select.
+    await select(page, B).focus();
+    await select(page, B).selectOption("3");
+    await expect(titles(page)).toHaveText([C.title, A.title, B.title]);
+    await expect(select(page, B)).toBeFocused();
+    await expect(announcement(page)).toHaveText("Beta: viktighet 3, nå nummer 3 i listen.");
+
     await page.reload();
-    await expect(titles(page)).toHaveText([C.title, B.title, A.title]);
+    await expect(titles(page)).toHaveText([C.title, A.title, B.title]);
   });
 
   for (const scheme of ["light", "dark"] as const) {

@@ -2,7 +2,7 @@
 title: 'Story 4.2: Importance Level on Notes'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'in-review'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'e71326f712b85f7854a28be30460bac1cd6fa2ce'
@@ -52,14 +52,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `web/core/notesList.ts` -- add importance-first ordering (level asc, then the existing comparator); unit tests in `notesList.test.ts` for the matrix rows -- pure, testable order.
-- [ ] `web/storage/db.ts` -- add `setImportanceLevel`; tests in `db.test.ts`: only the field changes, other stores untouched, missing/invalid Note → not ok and nothing written, out-of-range level rejected.
-- [ ] `web/i18n/messages.ts` -- add the five keys.
-- [ ] `web/components/NoteRow/NoteRow.tsx` + `.module.css` -- optional `onImportanceChange?: (level: 1|2|3) => void`; renders the select only when given; tests in `NoteRow.test.tsx` (name, options, Tab order link → select → Arkiver, no select without the prop).
-- [ ] `web/app/page.tsx` -- with the flag on: pass the handler, sort importance-first, persist, update `stored`, refocus the select, announce; on failure keep state. Tests in `page.test.tsx` for re-order, focus, announcement, failure, flag off.
-- [ ] `e2e/importance.spec.ts` -- seed 3 Notes; change a level; check order, focus, announcement; reload keeps order; axe no serious/critical; no horizontal overflow at 320 px; flag-off branch has no select. No `waitForTimeout`.
-- [ ] `.docs/deviations.md` -- D-39: option keys `importance.option.1/2/3`; live region is visually hidden, not the toast.
-- [ ] `web/features.ts` -- turn the flag on (last commit).
+- [x] `web/core/notesList.ts` -- add importance-first ordering (level asc, then the existing comparator); unit tests in `notesList.test.ts` for the matrix rows -- pure, testable order.
+- [x] `web/storage/db.ts` -- add `setImportanceLevel`; tests in `db.test.ts`: only the field changes, other stores untouched, missing/invalid Note → not ok and nothing written, out-of-range level rejected.
+- [x] `web/i18n/messages.ts` -- add the five keys.
+- [x] `web/components/NoteRow/NoteRow.tsx` + `.module.css` -- optional `onImportanceChange?: (level: 1|2|3) => void`; renders the select only when given; tests in `NoteRow.test.tsx` (name, options, Tab order link → select → Arkiver, no select without the prop).
+- [x] `web/app/page.tsx` -- with the flag on: pass the handler, sort importance-first, persist, update `stored`, refocus the select, announce; on failure keep state. Tests in `page.test.tsx` for re-order, focus, announcement, failure, flag off.
+- [x] `e2e/importance.spec.ts` -- seed 3 Notes; change a level; check order, focus, announcement; reload keeps order; axe no serious/critical; no horizontal overflow at 320 px; flag-off branch has no select. No `waitForTimeout`.
+- [x] `.docs/deviations.md` -- D-39: option keys `importance.option.1/2/3`; live region is visually hidden, not the toast.
+- [x] `web/features.ts` -- turn the flag on (last commit).
 
 **Acceptance Criteria:**
 - Given `features.importance` is true, when 'Dine notater' renders, then every row has the select with the stored level selected and accessible name `importance.name`, Tab order title link → select → 'Arkiver'.
@@ -74,9 +74,40 @@ context:
 
 ## Implementation Notes
 
+- Implemented directly from the spec (no subagent). Commits `a32171c` (feature, flag off) and `45497b0` (flag on).
+- `core/notesList.ts`: `sortNotes` now uses a shared `byPractised` comparator; `sortNotesByImportance` puts level first. `IMPORTANCE_LEVELS` / `ImportanceLevel` live there too.
+- `storage/db.ts` `setImportanceLevel`: rejects a level outside 1–3 inside the transaction (aborted, nothing written).
+- `NoteRow`: the select is controlled by the stored level, so a failed write leaves the old value; a Note without `importanceLevel` (Arkiv, old callers) shows the default 2.
+- Rounds and Readiness cannot read the level: `composeRound` and `readiness` take no Note (types), so the AC holds by construction; no extra test.
+- Flag-on side effects in existing tests: Start row Tab-stop counts (`page.test.tsx`), `e2e/archive.spec.ts` and `e2e/notat.spec.ts` Tab order now step over the select; `tokens.test.ts` lists `importance` as on.
+- The flag-off unit test first failed in Docker: two "today" timestamps made a few ms apart. They now share one value.
+- Verification: Docker suite green with the flag on (1032 Vitest, 221 proxy, 223 e2e passed, 5 skipped). With the flag off, all e2e tests pass; only `tokens.test` fails, as expected, since it pins the shipped flags. One run hit the known flaky `shell.spec.ts:61` (`issues.md` 2026-12-02 story-4-3); the rerun was green.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Pass 1 (blind-hunter, edge-case-hunter, verification-gap). Patches applied in one commit.
+
+| # | Source | Finding | Verdict | Evidence | Route |
+|---|--------|---------|---------|----------|-------|
+| 1 | verification-gap | Refocus effect never exercised: both tests move the Note up, so React never moves the focused row | medium | Pre-verified gap; up-moves leave C in place under keyed reconciliation | patch: unit + e2e down-move (D→3, Beta→3) |
+| 2 | blind, edge, verification-gap (other) | `changeImportance` builds `next` from the `stored` it saw before the await; an archive during the write reappears | medium | Old closure in `page.tsx`; the new unit test "an archive that lands while the level write is pending" fails without the fix | patch: pure `setStored(prev => …)`, place from `storedRef` |
+| 3 | blind, edge | `ranking` stays true if `setImportanceLevel` rejects | false | `setImportanceLevel` catches every error in its body and `withDb` catches open failures (`connection.ts:96-111`); the promise never rejects | rejected |
+| 4 | blind, edge | A second arrow-key change during the pending write is dropped | low | Real, but the IndexedDB write takes milliseconds; a fix needs a queue (new state, branches) | rejected (low, fix adds complexity) |
+| 5 | blind | Controlled select snaps back to the old value during the await | low | Lasts the length of one IndexedDB write; not perceivable | rejected (low) |
+| 6 | blind | A failed write gives no feedback | false | Frozen I/O matrix: "nothing announced" on failure | rejected (intent) |
+| 7 | blind | The same announcement twice is not re-read | false | No-op changes are filtered (`next !== level`), so consecutive texts always differ in title or level | rejected |
+| 8 | blind | No test that the archive toast survives a level change | low | D-39 claims it; the test is a direct addition | patch: unit test |
+| 9 | blind | No test that Arkiv and the export list ignore the level | false | `arkiv/page.tsx` and `StorageSettings.tsx` are unchanged and call `sortNotes`, which never reads `importanceLevel` | rejected |
+| 10 | blind | EXPERIENCE.md not updated while D-39 is `done` | false | Legend: `done` = "in the app; planning doc still to update" (Story 5.3 reconciles) | rejected |
+| 11 | blind | Level constants live in `notesList.ts`, apart from the Zod range | low | No caller diverges today; moving them is churn | rejected (low) |
+| 12 | blind | Level check duplicated in `NoteRow` and `db.ts` | low | Two copies of the same predicate | patch: shared `isImportanceLevel` |
+| 13 | blind | `sortNotesByImportance` gives NaN for a missing level | false | The type requires `importanceLevel`; Zod validates every stored Note | rejected |
+| 14 | blind | Select lacks `color-scheme` / focus style; dark axe test may not hit Kveldsmodus | false | `global.css:11-15` sets `color-scheme` per theme and `:focus-visible` globally (l.70); the theme follows `prefers-color-scheme` without a stored choice | rejected |
+| 15 | blind | Archive-off + importance-on combination untested | false | `NoteRow.test.tsx` renders the select without `onArchive` | rejected |
+| 16 | edge | Refocus pulls focus back if the user moved away during the write | low | Window is one IndexedDB write; fix adds a guard | rejected (low) |
+| 17 | edge | Spec claims tests pass with the flag off, but `tokens.test` pins the flag | low | By design since Story 4.3: cutting a feature edits that pin; all e2e pass with the flag off | rejected (low) |
 
 ## Design Notes
 

@@ -115,6 +115,9 @@ export default function StartPage() {
   const [importanceStatus, setImportanceStatus] = useState("");
   const focusImportance = useRef<string | null>(null);
   const ranking = useRef(false);
+  // Story 4.2: the latest rendered list, for the announced place after the level write's await.
+  const storedRef = useRef(stored);
+  storedRef.current = stored;
 
   useEffect(() => {
     let current = true;
@@ -301,12 +304,15 @@ export default function StartPage() {
     const result = await setImportanceLevel(hash, level);
     ranking.current = false;
     if (!result.ok) return;
-    const next = (stored ?? []).map((e) => (e.note.noteHash === hash ? { ...e, note: { ...e.note, importanceLevel: level } } : e));
-    const order = sortNotesByImportance(notesForMode(next.map((e) => e.note), settings.demoMode === true));
+    // A pure functional update, so an archive or 'Angre' that landed during the write is kept; the announced
+    // place is read from the latest rendered list with the same change applied.
+    const withLevel = (list: NoteListEntry[]) =>
+      list.map((e) => (e.note.noteHash === hash ? { ...e, note: { ...e.note, importanceLevel: level } } : e));
+    setStored((prev) => (prev ? withLevel(prev) : prev));
+    const order = sortNotesByImportance(notesForMode(withLevel(storedRef.current ?? []).map((e) => e.note), settings.demoMode === true));
     const place = order.findIndex((note) => note.noteHash === hash) + 1;
-    focusImportance.current = hash;
-    setStored(next);
     setImportanceStatus(format("importance.changed", { tittel: entry.note.title, n: String(level), p: String(place) }));
+    focusImportance.current = hash;
   }
 
   function backToStart() {
