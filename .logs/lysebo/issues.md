@@ -202,5 +202,5 @@
 - [ ] 2026-12-02 [epic-4-retrospektiv](927-2026-12-02-18-12-08-epic-4-retrospektiv.md) — fix-PR for epic 4: F1 (import setter archived:false, eksportlista viser arkiverte notater), F2 (import verifiserer rundekopier og roundId), F3 (slettet runde → Notatoversikt), F4 (samme-rad-race viktighet/arkiv), V2 (tester med andre verdier enn standard); sprint-status epic-4-retro-item-23
 - [ ] 2026-12-02 [epic-4-retrospektiv](927-2026-12-02-18-12-08-epic-4-retrospektiv.md) — F7: sjekk manuelt piltaster på viktighetsvelgeren i Chrome/Edge på Windows (kan miste trinn)
 - [ ] 2026-12-02 [epic-4-retrospektiv](927-2026-12-02-18-12-08-epic-4-retrospektiv.md) — V1: avgjør om Should-flaggene og flagg-av-e2e-testene (alltid hoppet over) skal beholdes eller fjernes (Story 5.3)
-- [ ] 2026-12-02 [epic-4-retrospektiv](927-2026-12-02-18-12-08-epic-4-retrospektiv.md) — sett epic-4 til done i sprint-status.yaml
+- [x] 2026-12-02 [epic-4-retrospektiv](927-2026-12-02-18-12-08-epic-4-retrospektiv.md) — sett epic-4 til done i sprint-status.yaml (løst 2026-12-02, a814c1f)
 - [ ] 2026-12-02 [epic-4-retrospektiv](927-2026-12-02-18-12-08-epic-4-retrospektiv.md) — shell.spec.ts:61 er ustabil fordi Tab trykkes før h1 har fokus (retro V3); fiks: expect(h1).toBeFocused() før Tab
