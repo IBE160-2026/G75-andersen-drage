@@ -16,7 +16,13 @@ import { PasteField } from "../components/PasteField/PasteField";
 import { Screen, ScreenHeading } from "../components/Screen/Screen";
 import { Toast } from "../components/Toast/Toast";
 import { isDemoKey, lookupKey } from "../core/ids";
-import { focusTargetAfterRemoval, notesForMode, sortNotes } from "../core/notesList";
+import {
+  focusTargetAfterRemoval,
+  notesForMode,
+  sortNotes,
+  sortNotesByImportance,
+  type ImportanceLevel,
+} from "../core/notesList";
 import { readiness } from "../core/readiness";
 import { ARCHIVE_PATH, notePath } from "../core/routes";
 import type { ExtractedNote } from "../core/types";
@@ -24,7 +30,7 @@ import { checkFile, extractInWorker } from "../extract/client";
 import { extractPastedText, type ExtractErrorKey, type ExtractResult } from "../extract/text";
 import { features } from "../features";
 import { format, t } from "../i18n/messages";
-import { listNotes, reopenStoredNote, setArchived, type NoteListEntry } from "../storage/db";
+import { listNotes, reopenStoredNote, setArchived, setImportanceLevel, type NoteListEntry } from "../storage/db";
 import styles from "./page.module.css";
 
 const INPUT_ID = "note-file";
@@ -80,6 +86,10 @@ const number = new Intl.NumberFormat("nb-NO");
 // place), focuses its title and replaces the toast with `restore.done`. The 'Arkiv' link sits at the bottom
 // of both branches. The toast (portalled to the body) stays mounted across the two branches, so a change in
 // it is announced.
+// Story 4.2 (behind features.importance): each row has the importance select; the list is ordered by
+// Importance Level (1 first), then last practised. A stored change re-sorts the rows at once, focus stays on
+// that Note's select, and a visually hidden polite status (not the toast) announces `importance.changed`. A
+// failed write changes nothing. Arkiv and the export list keep the last-practised order.
 export default function StartPage() {
   const router = useRouter();
   const { waitForStatus, settings, status: appStatus, markStorageWarningShown } = useAppSettings();
@@ -100,6 +110,14 @@ export default function StartPage() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const focusTitle = useRef<string | null>(null);
   const archiving = useRef(false);
+  // Story 4.2: the visually hidden `importance.changed` announcement, the Note Hash whose select takes focus
+  // after the re-sort, and a guard so one level write runs at a time.
+  const [importanceStatus, setImportanceStatus] = useState("");
+  const focusImportance = useRef<string | null>(null);
+  const ranking = useRef(false);
+  // Story 4.2: the latest rendered list, for the announced place after the level write's await.
+  const storedRef = useRef(stored);
+  storedRef.current = stored;
 
   useEffect(() => {
     let current = true;
@@ -123,6 +141,15 @@ export default function StartPage() {
     if (hash === null) return;
     focusTitle.current = null;
     document.querySelector<HTMLElement>(`[data-row-link="${hash}"]`)?.focus();
+  });
+
+  // Story 4.2: after a level change re-sorted the rows, focus stays on (returns to) the same Note's select.
+  useEffect(() => {
+    const hash = focusImportance.current;
+    if (hash === null) return;
+    focusImportance.current = null;
+    const select = document.querySelector<HTMLElement>(`[data-row-importance="${hash}"]`);
+    if (select && document.activeElement !== select) select.focus();
   });
 
   // Story 3.7: once, on the first Start after the Consent decision: decided before Start opened, or accepted in
@@ -266,6 +293,28 @@ export default function StartPage() {
     setToast({ message: format("restore.done", { tittel: entry.note.title }) });
   }
 
+  /**
+   * Story 4.2: stores the Note's level; on success the list re-sorts, the select keeps focus and
+   * `importance.changed` gives the Note's new 1-based place among the shown rows. A failed write changes nothing.
+   */
+  async function changeImportance(entry: NoteListEntry, level: ImportanceLevel) {
+    if (ranking.current) return;
+    ranking.current = true;
+    const hash = entry.note.noteHash;
+    const result = await setImportanceLevel(hash, level);
+    ranking.current = false;
+    if (!result.ok) return;
+    // A pure functional update, so an archive or 'Angre' that landed during the write is kept; the announced
+    // place is read from the latest rendered list with the same change applied.
+    const withLevel = (list: NoteListEntry[]) =>
+      list.map((e) => (e.note.noteHash === hash ? { ...e, note: { ...e.note, importanceLevel: level } } : e));
+    setStored((prev) => (prev ? withLevel(prev) : prev));
+    const order = sortNotesByImportance(notesForMode(withLevel(storedRef.current ?? []).map((e) => e.note), settings.demoMode === true));
+    const place = order.findIndex((note) => note.noteHash === hash) + 1;
+    setImportanceStatus(format("importance.changed", { tittel: entry.note.title, n: String(level), p: String(place) }));
+    focusImportance.current = hash;
+  }
+
   function backToStart() {
     busyRef.current = false;
     setGenerating(null);
@@ -288,7 +337,9 @@ export default function StartPage() {
 
   if (stored === null) return null;
 
-  const notes = sortNotes(notesForMode(stored.map((e) => e.note), settings.demoMode === true));
+  // Story 4.2: with features.importance on, Importance Level first (1 first), then last practised.
+  const sortList = features.importance ? sortNotesByImportance : sortNotes;
+  const notes = sortList(notesForMode(stored.map((e) => e.note), settings.demoMode === true));
   const entries = new Map(stored.map((e) => [e.note.noteHash, e]));
   const resetCount = resetHashes.filter((hash) => isDemoKey(hash) === (settings.demoMode === true)).length;
   const now = new Date();
@@ -389,10 +440,18 @@ export default function StartPage() {
                 now={now}
                 readiness={score}
                 onArchive={features.archive && entry ? () => void archive(entry, shown) : undefined}
+                onImportanceChange={
+                  features.importance && entry ? (level) => void changeImportance(entry, level) : undefined
+                }
               />
             );
           })}
         </ul>
+        {features.importance ? (
+          <div role="status" className="visually-hidden">
+            {importanceStatus}
+          </div>
+        ) : null}
         <section className={styles.add}>
           <h2 className={styles.h2}>{t("start.add")}</h2>
           {add}

@@ -5,6 +5,7 @@
 // connection.ts and reset.ts (epic-3 retro item 20).
 import type { z } from "zod";
 import { type ExportRecords, type ImportResult, type ImportValidators, parseImport } from "../core/exportFile";
+import { isImportanceLevel, type ImportanceLevel } from "../core/notesList";
 import type { MasteryState, RoundAnswer, RoundComposition } from "../core/round";
 import type { Note, VerifiedStudySet } from "../core/types";
 import { withDb } from "./connection";
@@ -556,6 +557,33 @@ export function setArchived(noteHash: string, archived: boolean): Promise<Storag
       const parsed = parseRecord("notes", await store.get(noteHash));
       if (!parsed.success) throw new Error("note");
       writes.push(store.put({ ...parsed.data, archived }));
+      await Promise.all([...writes, done]);
+      return { ok: true, value: undefined };
+    } catch (error) {
+      await abortQuietly(tx, [...writes, done]);
+      return failure(error, tx);
+    }
+  });
+}
+
+// ---- Story 4.2: Importance Level. ----
+
+/**
+ * Story 4.2 (FR-27): stores the Note's Importance Level in one `notes` `readwrite` transaction. Only
+ * `importanceLevel` changes; no other store is touched (the level orders 'Dine notater' only). A level outside
+ * 1–3, a missing or invalid Note (also one newer than this code), or unreadable storage → not ok, nothing written.
+ */
+export function setImportanceLevel(noteHash: string, level: ImportanceLevel): Promise<StorageResult<void>> {
+  return withDb(async (db) => {
+    const tx = db.transaction(["notes"], "readwrite");
+    const done = tx.done;
+    const writes: Promise<unknown>[] = [];
+    try {
+      if (!isImportanceLevel(level)) throw new Error("level");
+      const store = tx.objectStore("notes");
+      const parsed = parseRecord("notes", await store.get(noteHash));
+      if (!parsed.success) throw new Error("note");
+      writes.push(store.put({ ...parsed.data, importanceLevel: level }));
       await Promise.all([...writes, done]);
       return { ok: true, value: undefined };
     } catch (error) {

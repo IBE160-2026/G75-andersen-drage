@@ -27,16 +27,35 @@ function practisedTime(note: ListedNote): number | null {
  * `noteHash`. Returns a new array.
  */
 export function sortNotes<T extends ListedNote>(notes: readonly T[]): T[] {
-  return [...notes].sort((a, b) => {
-    const ta = practisedTime(a);
-    const tb = practisedTime(b);
-    if (ta !== tb) {
-      if (ta === null) return 1;
-      if (tb === null) return -1;
-      return tb - ta;
-    }
-    return collator.compare(a.title, b.title) || (a.noteHash < b.noteHash ? -1 : a.noteHash > b.noteHash ? 1 : 0);
-  });
+  return [...notes].sort(byPractised);
+}
+
+/** The `sortNotes` order of two Notes. */
+function byPractised(a: ListedNote, b: ListedNote): number {
+  const ta = practisedTime(a);
+  const tb = practisedTime(b);
+  if (ta !== tb) {
+    if (ta === null) return 1;
+    if (tb === null) return -1;
+    return tb - ta;
+  }
+  return collator.compare(a.title, b.title) || (a.noteHash < b.noteHash ? -1 : a.noteHash > b.noteHash ? 1 : 0);
+}
+
+/** Story 4.2 (FR-27): the Importance Levels, 1 = most important. */
+export const IMPORTANCE_LEVELS = [1, 2, 3] as const;
+export type ImportanceLevel = (typeof IMPORTANCE_LEVELS)[number];
+
+/** Story 4.2: whether `value` is one of the Importance Levels. */
+export const isImportanceLevel = (value: number): value is ImportanceLevel =>
+  (IMPORTANCE_LEVELS as readonly number[]).includes(value);
+
+/**
+ * Story 4.2 ('Dine notater' with features.importance on): Importance Level first (1 first), then the
+ * `sortNotes` order. The level orders the list only; Arkiv and the export list keep `sortNotes`. Returns a new array.
+ */
+export function sortNotesByImportance<T extends ListedNote & Pick<Note, "importanceLevel">>(notes: readonly T[]): T[] {
+  return [...notes].sort((a, b) => a.importanceLevel - b.importanceLevel || byPractised(a, b));
 }
 
 /**

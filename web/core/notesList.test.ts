@@ -1,7 +1,7 @@
 // Story 3.1: the 'Dine notater' mode filter, order and `row.lastPractised` label (spec I/O matrix).
 // Times are built from local date parts, so the calendar-day tests hold in any time zone.
 import { describe, expect, it } from "vitest";
-import { focusTargetAfterRemoval, lastPractisedLabel, notesForMode, sortNotes } from "./notesList";
+import { focusTargetAfterRemoval, lastPractisedLabel, notesForMode, sortNotes, sortNotesByImportance } from "./notesList";
 
 const local = (day: number, hour = 12, minute = 0) => new Date(2026, 10, day, hour, minute);
 const iso = (day: number, hour = 12, minute = 0) => local(day, hour, minute).toISOString();
@@ -48,6 +48,31 @@ describe("sortNotes", () => {
     const notes = [note("a", "A", null), note("b", "B", iso(29))];
     sortNotes(notes);
     expect(notes.map((n) => n.title)).toEqual(["A", "B"]);
+  });
+});
+
+describe("sortNotesByImportance (Story 4.2, spec I/O matrix)", () => {
+  const ranked = (noteHash: string, title: string, importanceLevel: number, lastPractisedAt: string | null) => ({
+    ...note(noteHash, title, lastPractisedAt),
+    importanceLevel,
+  });
+
+  it("level first (1 first), then last practised: A(2, today), B(1, 5 days), C(3, never), D(1, today) → D, B, A, C", () => {
+    const notes = [ranked("a", "A", 2, iso(29)), ranked("b", "B", 1, iso(24)), ranked("c", "C", 3, null), ranked("d", "D", 1, iso(29))];
+    expect(sortNotesByImportance(notes).map((n) => n.title)).toEqual(["D", "B", "A", "C"]);
+  });
+
+  it("same level and time: the sortNotes tie-break (title nb, then noteHash)", () => {
+    const at = iso(29);
+    const notes = [ranked("2", "Å", 1, at), ranked("1", "Zebra", 1, at), ranked("4", "Ø", 1, at), ranked("3", "Ø", 1, at)];
+    expect(sortNotesByImportance(notes).map((n) => n.noteHash)).toEqual(["1", "3", "4", "2"]);
+  });
+
+  it("all levels equal: the same order as sortNotes; the input is not changed", () => {
+    const notes = [ranked("c", "C", 2, null), ranked("a", "A", 2, iso(28)), ranked("b", "B", 2, iso(29))];
+    const copy = [...notes];
+    expect(sortNotesByImportance(notes)).toEqual(sortNotes(notes));
+    expect(notes).toEqual(copy);
   });
 });
 

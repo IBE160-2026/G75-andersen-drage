@@ -8,6 +8,6 @@ export const features: Readonly<Record<FeatureName, boolean>> = {
   panicMode: true,
   exportImport: true,
   archive: true,
-  importance: false,
+  importance: true,
   darkMode: true,
 };

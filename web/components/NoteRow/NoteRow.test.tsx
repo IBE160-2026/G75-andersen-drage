@@ -2,6 +2,7 @@
 // Story 4.3: the Note row's controls. Start: without `onArchive` the link is the only control (flag off); with
 // it, 'Arkiver' (name `archive.button`, decorative glyph) follows the link as a sibling. Arkiv variant: the
 // title is plain text (no link), then 'Gjenopprett' and 'Slett for godt', each described by the title.
+// Story 4.2: with `onImportanceChange`, the importance select comes after the link and before 'Arkiver'.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,5 +75,39 @@ describe("NoteRow (Story 4.3)", () => {
     act(() => remove.click());
     expect(onRestore).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledWith(remove);
+  });
+});
+
+describe("NoteRow importance select (Story 4.2)", () => {
+  it("without onImportanceChange: no select", () => {
+    act(() => root.render(<NoteRow note={{ ...NOTE, importanceLevel: 1 }} now={NOW} onArchive={vi.fn()} />));
+    expect(container.querySelector("select")).toBeNull();
+  });
+
+  it("link → select → 'Arkiver'; stored level selected; name importance.name; the three option labels", () => {
+    act(() => root.render(<NoteRow note={{ ...NOTE, importanceLevel: 1 }} now={NOW} onArchive={vi.fn()} onImportanceChange={vi.fn()} />));
+    const controls = [...container.querySelectorAll("a, select, button")];
+    expect(controls.map((el) => el.tagName)).toEqual(["A", "SELECT", "BUTTON"]);
+    const select = container.querySelector("select")!;
+    expect(select.closest("a")).toBeNull();
+    expect(select.value).toBe("1");
+    expect(select.getAttribute("aria-label")).toBe("Viktighet for Forelesning 7: 1 (1 er viktigst)");
+    expect([...select.options].map((o) => [o.value, o.textContent])).toEqual([
+      ["1", t("importance.option.1")],
+      ["2", t("importance.option.2")],
+      ["3", t("importance.option.3")],
+    ]);
+  });
+
+  it("no stored level: shows the default 2; a change calls onImportanceChange with the number", () => {
+    const onImportanceChange = vi.fn();
+    act(() => root.render(<NoteRow note={NOTE} now={NOW} onImportanceChange={onImportanceChange} />));
+    const select = container.querySelector("select")!;
+    expect(select.value).toBe("2");
+    act(() => {
+      select.value = "3";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(onImportanceChange).toHaveBeenCalledWith(3);
   });
 });
