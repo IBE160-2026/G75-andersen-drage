@@ -88,7 +88,7 @@ Searched `deferred-work.md`, open `issues.md` items and open `action_items` for 
 - F4: `ranking` is replaced by `rowBusy` (Set of Note Hashes); level writes on different rows may now run at once (recorded in D-41). After a level write `storedRef` is updated before the announced place is computed.
 - `setArchived` now returns the written `NoteRecord`; 'Angre' uses it whole.
 - Final run: `docker compose --profile test build && docker compose run --rm test` → Vitest 1104, pytest 221, Playwright 228 passed (6 flag-off skipped), rc 0. Earlier v2 runs hit the known flaky `shell.spec.ts:61` (retro V3, not in scope).
-- Manual checks: not yet run; item 23 stays open in `sprint-status.yaml` until they are logged P/F.
+- Manual checks run by Tor 2026-12-02: 1 P, 2 P, 3 P, 4 P. `epic-4-retro-item-23` set to done.
 
 ## Spec Change Log
 
