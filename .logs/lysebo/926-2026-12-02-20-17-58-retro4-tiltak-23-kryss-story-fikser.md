@@ -23,5 +23,5 @@ Ta fix-PR-en fra epic-4-retroen: tiltak 1, `epic-4-retro-item-23`, med F1 (impor
 - Review Triage Log for begge rundene står i specen.
 
 ### Åpne punkter
-- Manuelle sjekker i spec › Verification (4 stk): Lagring ved 1280 px og 320 px, to faner med 'Slett for godt' midt i en Round, og 'Angre' etter nivåendring med tastatur. De må kjøres og logges P/F før `epic-4-retro-item-23` settes til done i `sprint-status.yaml` og fix-PR-linja i `issues.md` lukkes.
-- `shell.spec.ts:61` (V3) feilet i 2 av 3 fulle kjøringer under denne fiksen. Det er lagt til på den eksisterende linja i `issues.md`.
+- Ingen. Manuelle sjekker kjørt av Tor 2026-12-02: 1 P (eksport/import av arkivert notat, 1280 px), 2 P (Lagring 320 px), 3 P (Round slettet i annen fane → Notatoversikt), 4 P ('Angre' etter nivåendring med tastatur). `epic-4-retro-item-23` satt til done i `sprint-status.yaml`; fix-PR-linja og sjekk-linja i `issues.md` lukket.
+- `shell.spec.ts:61` (V3) står fortsatt åpen på den eksisterende linja i `issues.md`.
