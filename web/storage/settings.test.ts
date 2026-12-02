@@ -67,6 +67,16 @@ describe("settings storage", () => {
     expect(s.data.has(SETTINGS_KEY)).toBe(false);
   });
 
+  it("round-trips deleteWarning (Story 4.3; absent = on) and resets on a non-boolean value", () => {
+    const s = fakeStorage();
+    const store = createSettingsStore(() => s);
+    expect(store.read().deleteWarning).toBeUndefined();
+    store.write({ schemaVersion: 1, consent: "accepted", deleteWarning: false });
+    expect(store.read()).toEqual({ schemaVersion: 1, consent: "accepted", deleteWarning: false });
+    s.data.set(SETTINGS_KEY, JSON.stringify({ schemaVersion: 1, deleteWarning: "no" }));
+    expect(store.read()).toEqual(DEFAULT_SETTINGS);
+  });
+
   it.each([
     ["invalid JSON", "{nope"],
     ["wrong consent value", JSON.stringify({ schemaVersion: 1, consent: "maybe" })],

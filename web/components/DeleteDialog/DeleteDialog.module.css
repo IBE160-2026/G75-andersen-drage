@@ -1,0 +1,24 @@
+/* 'Ikke spør igjen' (DESIGN.md › Checkbox, tokens `components.checkbox`): a native 18 × 18 px checkbox,
+   label to the right in body; the row is a 44 px tall target and a label click toggles. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 44px;
+}
+
+.checkbox {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--colors-accent);
+  border: 1px solid var(--colors-line-strong);
+  border-radius: var(--rounded-sm);
+  cursor: pointer;
+}
+
+.label {
+  color: var(--colors-ink);
+  cursor: pointer;
+}

@@ -1,11 +1,45 @@
+"use client";
+
 import Link from "next/link";
+import { useId } from "react";
 import { lastPractisedLabel } from "../../core/notesList";
 import type { Readiness } from "../../core/readiness";
 import { notePath } from "../../core/routes";
 import type { Note } from "../../core/types";
-import { format } from "../../i18n/messages";
+import { format, t } from "../../i18n/messages";
+import { Button } from "../Button/Button";
 import { ReadinessScore } from "../ReadinessScore/ReadinessScore";
 import styles from "./NoteRow.module.css";
+
+type RowNote = Pick<Note, "noteHash" | "title" | "lastPractisedAt">;
+
+type Props = {
+  note: RowNote;
+  now: Date;
+  readiness?: Readiness | null;
+} & (
+  | {
+      variant?: "start";
+      /** Story 4.3: 'Arkiver' after the link; left out (no button) while features.archive is off. */
+      onArchive?: (trigger: HTMLButtonElement) => void;
+    }
+  | {
+      /** Story 4.3: an Arkiv row (title as plain text, 'Gjenopprett' + 'Slett for godt'). */
+      variant: "archive";
+      onRestore: () => void;
+      onDelete: (trigger: HTMLButtonElement) => void;
+    }
+);
+
+/** DESIGN.md › Note row: the 'Arkiver' archive-box glyph. Decorative: the button's name carries it. */
+function ArchiveIcon() {
+  return (
+    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4" />
+    </svg>
+  );
+}
 
 /**
  * Note row (DESIGN.md › Note row, EXPERIENCE.md › Component Patterns › Note row; mockup key-start, frame b).
@@ -13,33 +47,66 @@ import styles from "./NoteRow.module.css";
  * line with an ellipsis and keeping the full title as its text and `title`. The meta line is
  * `row.lastPractised` (Story 3.1) · Readiness Score · gap note (Story 3.2; the gap note only when > 0),
  * joined with " · ". Without a score (no readable Study Set, `readiness` null, or zero eligible concepts)
- * it is the label alone. The row controls come later (Epic 4) as siblings of the link, never inside it.
- * `now` is passed in so a list renders every row against the same moment.
+ * it is the label alone. `now` is passed in so a list renders every row against the same moment.
+ * Story 4.3: with `onArchive`, the 'Arkiver' ghost icon button (name `archive.button`) follows the link as a
+ * sibling and its own Tab stop, above the link's overlay. The `archive` variant (Arkiv) has no link: the title
+ * is plain text, and the row holds 'Gjenopprett' (secondary) and 'Slett for godt' (ghost), each described by
+ * the title. `data-row-*` attributes let the page find a row's first control to focus after a removal.
  */
-export function NoteRow({
-  note,
-  now,
-  readiness = null,
-}: {
-  note: Pick<Note, "noteHash" | "title" | "lastPractisedAt">;
-  now: Date;
-  readiness?: Readiness | null;
-}) {
+export function NoteRow(props: Props) {
+  const { note, now, readiness = null } = props;
+  const titleId = useId();
   const label = lastPractisedLabel(note.lastPractisedAt, now);
+  const archiveRow = props.variant === "archive";
+
   return (
-    <li className={styles.row}>
-      <Link href={notePath(note.noteHash)} className={styles.title} title={note.title}>
-        {note.title}
-      </Link>
-      <p className={styles.meta}>
-        {format(label.key, label.vars)}
-        {readiness && readiness.percent !== null ? (
-          <>
-            {" · "}
-            <ReadinessScore value={readiness} variant="inline" />
-          </>
-        ) : null}
-      </p>
+    <li className={styles.row} data-variant={archiveRow ? "archive" : "start"}>
+      <div className={styles.text}>
+        {archiveRow ? (
+          <p id={titleId} className={styles.title} title={note.title}>
+            {note.title}
+          </p>
+        ) : (
+          <Link
+            href={notePath(note.noteHash)}
+            className={`${styles.title} ${styles.link}`}
+            title={note.title}
+            data-row-link={note.noteHash}
+          >
+            {note.title}
+          </Link>
+        )}
+        <p className={styles.meta}>
+          {format(label.key, label.vars)}
+          {readiness && readiness.percent !== null ? (
+            <>
+              {" · "}
+              <ReadinessScore value={readiness} variant="inline" />
+            </>
+          ) : null}
+        </p>
+      </div>
+      {props.variant === "archive" ? (
+        <div className={styles.controls}>
+          <Button variant="secondary" aria-describedby={titleId} data-row-restore={note.noteHash} onClick={props.onRestore}>
+            {t("archive.restore")}
+          </Button>
+          <Button variant="ghost" aria-describedby={titleId} onClick={(event) => props.onDelete(event.currentTarget)}>
+            {t("archive.delete")}
+          </Button>
+        </div>
+      ) : props.onArchive ? (
+        <div className={styles.controls}>
+          <Button
+            variant="ghost"
+            className={styles.archive}
+            aria-label={format("archive.button", { tittel: note.title })}
+            onClick={(event) => props.onArchive?.(event.currentTarget)}
+          >
+            <ArchiveIcon />
+          </Button>
+        </div>
+      ) : null}
     </li>
   );
 }

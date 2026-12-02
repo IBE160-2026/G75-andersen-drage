@@ -110,12 +110,12 @@ test("indicator links to Innstillinger; the switch turns Demo Mode off and back 
   const toggle = demoSwitch(page);
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("Bruk bare eksempelnotatene, uten kall til OpenRouter.")).toBeVisible();
-  await expect(page.locator("main").getByText("På", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Studier" }).getByText("På", { exact: true })).toBeVisible();
   expect(await axeBlocking(page)).toEqual([]);
 
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await expect(page.locator("main").getByText("Av", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Studier" }).getByText("Av", { exact: true })).toBeVisible();
   await expect(indicator(page)).toHaveCount(0);
   expect(await stored(page)).toEqual({ schemaVersion: 1, consent: "declined", demoMode: false, storageWarningShown: true });
 

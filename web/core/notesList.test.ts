@@ -1,7 +1,7 @@
 // Story 3.1: the 'Dine notater' mode filter, order and `row.lastPractised` label (spec I/O matrix).
 // Times are built from local date parts, so the calendar-day tests hold in any time zone.
 import { describe, expect, it } from "vitest";
-import { lastPractisedLabel, notesForMode, sortNotes } from "./notesList";
+import { focusTargetAfterRemoval, lastPractisedLabel, notesForMode, sortNotes } from "./notesList";
 
 const local = (day: number, hour = 12, minute = 0) => new Date(2026, 10, day, hour, minute);
 const iso = (day: number, hour = 12, minute = 0) => local(day, hour, minute).toISOString();
@@ -84,5 +84,19 @@ describe("lastPractisedLabel", () => {
 
   it("an unparseable timestamp reads today", () => {
     expect(lastPractisedLabel("ikke en dato", now)).toEqual({ key: "row.lastPractised.today", vars: {} });
+  });
+});
+
+describe("focusTargetAfterRemoval (Story 4.3)", () => {
+  it("the next row; the previous one when the last row goes; null when the list is now empty", () => {
+    expect(focusTargetAfterRemoval(["a", "b", "c"], "b")).toBe("c");
+    expect(focusTargetAfterRemoval(["a", "b", "c"], "a")).toBe("b");
+    expect(focusTargetAfterRemoval(["a", "b", "c"], "c")).toBe("b");
+    expect(focusTargetAfterRemoval(["a"], "a")).toBeNull();
+  });
+
+  it("an id not in the list: null (focus the h1)", () => {
+    expect(focusTargetAfterRemoval(["a", "b"], "x")).toBeNull();
+    expect(focusTargetAfterRemoval([], "x")).toBeNull();
   });
 });

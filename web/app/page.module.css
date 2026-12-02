@@ -47,3 +47,13 @@
   max-width: 40rem;
   color: var(--colors-ink-muted);
 }
+
+/* Story 4.3: the 'Arkiv' link at the bottom of 'Dine notater'. */
+.archiveLink {
+  display: flex;
+}
+
+/* While the archive toast shows, the page ends with room for it, so it never covers the last control. */
+.toastRoom {
+  padding-bottom: 8rem;
+}

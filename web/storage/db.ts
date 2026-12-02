@@ -182,8 +182,9 @@ export type NoteListEntry = {
 /**
  * 'Dine notater' (Story 3.1): the entries, and (epic-3 retro item 17) the Note Hashes of the Notes this read
  * reset because a record was unreadable, archived ones left out. Start counts only its own mode's hashes.
+ * Story 4.3: `archived` holds the archived Notes (Arkiv), from the same read and in the same entry shape.
  */
-export type NoteList = { entries: NoteListEntry[]; reset: string[] };
+export type NoteList = { entries: NoteListEntry[]; archived: NoteListEntry[]; reset: string[] };
 
 /**
  * Story 3.1 ('Dine notater'): every valid, non-archived stored Note, live and `demo:` alike, in store order.
@@ -194,6 +195,7 @@ export type NoteList = { entries: NoteListEntry[]; reset: string[] };
  * left out and left alone. `reset` lists the swept Note Hashes whose stored Note row is not `archived: true`
  * (an orphan row with no Note is deleted but not listed). If the delete fails, the Notes are still left out
  * and `reset` is empty; a quota error falls back to memory. Unreadable storage → not ok.
+ * Story 4.3: a valid archived Note goes to `archived` instead of `entries`, under the same rules.
  */
 export function listNotes(): Promise<StorageResult<NoteList>> {
   return withDb(async (db) => {
@@ -232,10 +234,10 @@ export function listNotes(): Promise<StorageResult<NoteList>> {
       }
     }
 
-    const entries = noteRows.flatMap(({ key, value }): NoteListEntry[] => {
+    const listed = noteRows.flatMap(({ key, value }): NoteListEntry[] => {
       if (typeof key !== "string" || bad.has(key) || skipped.has(key)) return [];
       const parsed = parseRecord("notes", value);
-      if (!parsed.success || parsed.data.archived) return [];
+      if (!parsed.success) return [];
       const note = parsed.data;
       const parsedSet = parseRecord("studySets", setsByKey.get(note.currentCacheKey));
       const rows = validRows(progress.filter((row) => (row as { noteHash?: unknown }).noteHash === note.noteHash));
@@ -247,7 +249,9 @@ export function listNotes(): Promise<StorageResult<NoteList>> {
         },
       ];
     });
-    return { ok: true, value: { entries, reset } };
+    const entries = listed.filter((entry) => !entry.note.archived);
+    const archived = listed.filter((entry) => entry.note.archived);
+    return { ok: true, value: { entries, archived, reset } };
   });
 }
 
@@ -513,6 +517,77 @@ export function recordQuizAnswer(input: QuizAnswerInput): Promise<StorageResult<
   });
 }
 
+/**
+ * D-35 (epic-3 retro item 17) inside a write transaction over all four stores: throws when a stored record
+ * of the Note `hash` is newer than this code (`invalidNoteHashes` › skipped), so the caller aborts with
+ * nothing written. Used by `importNote` and `deleteNote`.
+ */
+async function refuseNewer(tx: AllStoresWriteTx, hash: string): Promise<void> {
+  const [stored, sets, progress, rounds] = await Promise.all([
+    tx.objectStore("notes").get(hash),
+    tx.objectStore("studySets").index("noteHash").getAll(hash),
+    tx.objectStore("conceptProgress").index("noteHash").getAll(hash),
+    tx.objectStore("rounds").index("noteHash").getAll(hash),
+  ]);
+  const storedKey = (stored as { currentCacheKey?: unknown } | undefined)?.currentCacheKey;
+  const currentSet = typeof storedKey === "string" ? await tx.objectStore("studySets").get(storedKey) : undefined;
+  const { skipped } = invalidNoteHashes(
+    stored === undefined ? [] : [{ key: hash, value: stored }],
+    { studySets: sets, conceptProgress: progress, rounds },
+    () => currentSet,
+  );
+  if (skipped.has(hash)) throw new Error("newer");
+}
+
+// ---- Story 4.3 (Arkiv): archive, restore and permanent delete. ----
+
+/**
+ * Story 4.3: archives (`true`) or restores (`false`) the Note in one `notes` `readwrite` transaction. Only
+ * `archived` changes; the Note's other fields and every record in the other stores stay. A missing or
+ * invalid Note (also one newer than this code), or unreadable storage → not ok, nothing written.
+ */
+export function setArchived(noteHash: string, archived: boolean): Promise<StorageResult<void>> {
+  return withDb(async (db) => {
+    const tx = db.transaction(["notes"], "readwrite");
+    const done = tx.done;
+    const writes: Promise<unknown>[] = [];
+    try {
+      const store = tx.objectStore("notes");
+      const parsed = parseRecord("notes", await store.get(noteHash));
+      if (!parsed.success) throw new Error("note");
+      writes.push(store.put({ ...parsed.data, archived }));
+      await Promise.all([...writes, done]);
+      return { ok: true, value: undefined };
+    } catch (error) {
+      await abortQuietly(tx, [...writes, done]);
+      return failure(error, tx);
+    }
+  });
+}
+
+/**
+ * Story 4.3: deletes every record of the Note (`notes`, `studySets`, `conceptProgress`, `rounds`) in one
+ * `readwrite` transaction over all four stores (`queueNoteDeletes`, as the reset and the import do). D-35: a
+ * Note with a record newer than this code is not deleted: not ok, nothing written. If any request fails,
+ * the transaction is aborted and every record stays.
+ */
+export function deleteNote(noteHash: string): Promise<StorageResult<void>> {
+  return withDb(async (db) => {
+    const tx: AllStoresWriteTx = db.transaction([...STORES], "readwrite");
+    const done = tx.done;
+    const writes: Promise<unknown>[] = [];
+    try {
+      await refuseNewer(tx, noteHash);
+      await queueNoteDeletes(tx, noteHash, writes);
+      await Promise.all([...writes, done]);
+      return { ok: true, value: undefined };
+    } catch (error) {
+      await abortQuietly(tx, [...writes, done]);
+      return failure(error, tx);
+    }
+  });
+}
+
 // ---- Story 4.5 (FR-22, AD-21, D-37): export and import of one Note's progress. ----
 
 /** One Note's records as the export file carries them (`core/exportFile`). */
@@ -587,20 +662,7 @@ export function importNote(records: NoteExport): Promise<StorageResult<void>> {
     const writes: Promise<unknown>[] = [];
     try {
       // D-35: a stored Note with a record newer than this code is never overwritten; the import aborts.
-      const [stored, sets, progress, rounds] = await Promise.all([
-        tx.objectStore("notes").get(hash),
-        tx.objectStore("studySets").index("noteHash").getAll(hash),
-        tx.objectStore("conceptProgress").index("noteHash").getAll(hash),
-        tx.objectStore("rounds").index("noteHash").getAll(hash),
-      ]);
-      const storedKey = (stored as { currentCacheKey?: unknown } | undefined)?.currentCacheKey;
-      const currentSet = typeof storedKey === "string" ? await tx.objectStore("studySets").get(storedKey) : undefined;
-      const { skipped } = invalidNoteHashes(
-        stored === undefined ? [] : [{ key: hash, value: stored }],
-        { studySets: sets, conceptProgress: progress, rounds },
-        () => currentSet,
-      );
-      if (skipped.has(hash)) throw new Error("newer");
+      await refuseNewer(tx, hash);
       await queueNoteDeletes(tx, hash, writes);
       writes.push(tx.objectStore("notes").put(records.note));
       writes.push(tx.objectStore("studySets").put(records.studySet));
