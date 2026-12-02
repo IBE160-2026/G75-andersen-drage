@@ -60,6 +60,10 @@ test.describe("first load", () => {
 for (const route of ROUTES) {
   test(`skip link is the first Tab stop on ${route.path} and focuses the h1`, async ({ page }) => {
     await open(page, route.path);
+    // Screen focuses the h1 in an effect after commit; a Tab before that lands on the skip link and the
+    // effect then takes focus back (epic-4 retro V3). Wait for the focus before the first Tab.
+    const h1 = page.getByRole("heading", { level: 1, name: route.h1 });
+    await expect(h1).toBeFocused();
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Gå til hovedinnhold" });
     await expect(skip).toBeFocused();
@@ -67,7 +71,7 @@ for (const route of ROUTES) {
     const box = await skip.boundingBox();
     expect(box && box.y >= 0 && box.height > 0).toBe(true);
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { level: 1, name: route.h1 })).toBeFocused();
+    await expect(h1).toBeFocused();
   });
 }
 
