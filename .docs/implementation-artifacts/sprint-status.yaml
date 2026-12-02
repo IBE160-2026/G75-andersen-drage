@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-22-2026 13:13
-last_updated: '12-02-2026 14:51'
+last_updated: '12-02-2026 18:11'
 project: G75-andersen-drage
 project_key: NOKEY
 tracking_system: file-system
@@ -77,7 +77,7 @@ development_status:
   4-4-kveldsmodus-dark-mode: done
   4-5-export-and-import-progress: done
   4-6-panic-mode-eksamen-om-en-time: done
-  epic-4-retrospective: optional
+  epic-4-retrospective: done
 
   epic-5: backlog
   5-1-measure-content-quality-on-the-reference-notes: backlog
@@ -258,3 +258,14 @@ action_items:
     owner: "Tor"
     status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-30.md"
+  - id: "epic-4-retro-item-23-epic-4-cross-story-fix-pr-import-sets-ar"
+    epic: 4
+    action: "Epic-4 cross-story fix PR: import sets archived false and export lists
+      archived Notes (F1); parseImport checks each Round against the set and importNote
+      refuses a foreign roundId (F2); a missing Round in leftElsewhere replaces to
+      Notatoversikt (F3); one in-flight guard per row and Angre restores the stored
+      level (F4); round-trip and archive/restore tests with non-default importance,
+      lastPractisedAt and a panic Round (V2)"
+    owner: "Tor (dev loop)"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-02.md"
