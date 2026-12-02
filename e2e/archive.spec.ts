@@ -194,7 +194,10 @@ test.describe("flag on", () => {
       if (new URL(req.url()).pathname.startsWith("/api/") && req.method() !== "GET") api.push(req.url());
     });
     await archiveButton(page, A).click();
+    await expect(toast(page)).toContainText(`${A.title} er arkivert.`);
     await archiveButton(page, B).click();
+    // Wait for B's toast: focusing 'Vis arkiv' in A's toast loses focus when B's toast replaces it.
+    await expect(toast(page)).toContainText(`${B.title} er arkivert.`);
     await toast(page).getByRole("link", { name: MSG.show }).focus();
     await page.keyboard.press("Enter");
     await expect(h1(page, ARCHIVE_H1)).toBeFocused();
