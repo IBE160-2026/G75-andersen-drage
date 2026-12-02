@@ -5,7 +5,7 @@
 // nothing here calls the Proxy. With the flag off one test checks that no select exists.
 import { expect, test, type Page } from "@playwright/test";
 import { features } from "../web/features";
-import { axeBlocking, overflow, readStore, seedConsent, seedNoteRecords, type SeedNote } from "./seed";
+import { axeBlocking, emptyStudySet, overflow, readStore, seedConsent, seedNoteRecords, type SeedNote } from "./seed";
 
 const BRAND = "Torsas læringsassistent";
 const LIST_H1 = "Dine notater";
@@ -34,10 +34,11 @@ const A = seedNote("a", "Alfa", 2, daysAgo(0));
 const B = seedNote("b", "Beta", 1, daysAgo(3));
 const C = seedNote("c", "Gamma", 3, daysAgo(1));
 
+/** Each Note with its (empty) current Study Set; without one the list read would reset the Note. */
 async function seed(page: Page, notes: SeedNote[]) {
   await page.goto("/innstillinger");
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-  for (const note of notes) await seedNoteRecords(page, note, null);
+  for (const note of notes) await seedNoteRecords(page, note, emptyStudySet(note.currentCacheKey));
 }
 
 async function openStart(page: Page) {

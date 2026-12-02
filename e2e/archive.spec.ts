@@ -144,8 +144,10 @@ test.describe("flag on", () => {
     await expect(rows(page).getByRole("link")).toHaveText([A.title, B.title, C.title]);
     await expect(toast(page)).toHaveText("");
 
-    // Tab from the title link reaches 'Arkiver' (a sibling, ≥ 44 × 44 px).
+    // Tab from the title link reaches 'Arkiver' (a sibling, ≥ 44 × 44 px); Story 4.2: with
+    // features.importance on, the importance select is the Tab stop in between.
     await titleLink(page, B).focus();
+    if (features.importance) await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(archiveButton(page, B)).toBeFocused();
     const box = (await archiveButton(page, B).boundingBox())!;

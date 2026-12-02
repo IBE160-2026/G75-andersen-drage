@@ -152,8 +152,9 @@ describe("Start ('Dine notater', Story 3.1)", () => {
     const link = rows()[0].querySelector("a")!;
     expect(link.getAttribute("href")).toBe(`/notat/${b.noteHash}`);
     expect(link.getAttribute("title")).toBe(b.title);
-    // One link per row, the meta line outside it; Story 4.3: 'Arkiver' is the only other Tab stop (flag on).
-    const controls = flags.archive ? 2 : 1;
+    // One link per row, the meta line outside it; the other Tab stops: the importance select (Story 4.2) and
+    // 'Arkiver' (Story 4.3), each with its flag on.
+    const controls = 1 + Number(flags.archive) + Number(flags.importance);
     expect(rows().every((li) => li.querySelectorAll("a").length === 1)).toBe(true);
     expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === controls)).toBe(true);
 
@@ -168,7 +169,7 @@ describe("Start ('Dine notater', Story 3.1)", () => {
     const live = note(HASH("a"), "Live", null);
     const demo = note(`demo:${HASH("b")}`, "Demo", null);
     await render({ ok: true, value: [live, demo] });
-    expect(rows().map((li) => li.textContent)).toEqual(["LiveIkke øvd ennå"]);
+    expect(rows().map((li) => li.firstElementChild?.textContent)).toEqual(["LiveIkke øvd ennå"]);
     act(() => root.unmount());
     root = createRoot(container);
     settings.demoMode = true;
@@ -220,8 +221,9 @@ describe("Note row Readiness (Story 3.2)", () => {
       "Sist øvd for 4 dager siden",
     ]);
     expect(rows()[0].querySelector("strong")?.textContent).toBe("50 %");
-    // The score is text: no Tab stop beyond the link (and 'Arkiver' with the flag on).
-    expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === (flags.archive ? 2 : 1))).toBe(true);
+    // The score is text: no Tab stop beyond the link (and the select and 'Arkiver' with their flags on).
+    const controls = 1 + Number(flags.archive) + Number(flags.importance);
+    expect(rows().every((li) => li.querySelectorAll("a, button, input, select").length === controls)).toBe(true);
   });
 });
 
@@ -697,11 +699,13 @@ describe("archive (Story 4.3)", () => {
 
 describe("importance (Story 4.2)", () => {
   const withLevel = (n: NoteRecord, importanceLevel: number): NoteRecord => ({ ...n, importanceLevel });
-  // A(2, today), B(1, 5 days), C(3, never), D(1, today) → D, B, A, C (spec I/O matrix).
-  const a = withLevel(note(HASH("a"), "A", daysAgo(0)), 2);
+  // A(2, today), B(1, 5 days), C(3, never), D(1, today) → D, B, A, C (spec I/O matrix). A and D share one
+  // timestamp, so with the flag off they tie by title (A first) instead of by milliseconds.
+  const today = daysAgo(0);
+  const a = withLevel(note(HASH("a"), "A", today), 2);
   const b = withLevel(note(HASH("b"), "B", daysAgo(5)), 1);
   const c = withLevel(note(HASH("c"), "C", null), 3);
-  const d = withLevel(note(HASH("d"), "D", daysAgo(0)), 1);
+  const d = withLevel(note(HASH("d"), "D", today), 1);
   const titles = () => rows().map((li) => li.querySelector("a")?.textContent);
   const select = (n: NoteRecord) => container.querySelector<HTMLSelectElement>(`select[data-row-importance="${n.noteHash}"]`)!;
   const live = () => container.querySelector<HTMLElement>("[role=status].visually-hidden");

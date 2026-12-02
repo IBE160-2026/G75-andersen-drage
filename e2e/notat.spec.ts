@@ -726,7 +726,12 @@ test.describe("'Dine notater' (Story 3.1)", () => {
           return { style: after.outlineStyle, width: after.outlineWidth, rowTallerThanLink: row.height > link.height };
         });
         expect(ring).toEqual({ style: "solid", width: "3px", rowTallerThanLink: true });
-        // Story 4.3: with features.archive on, 'Arkiver' is the row's second Tab stop.
+        // Story 4.2: with features.importance on, the importance select is the next Tab stop.
+        if (features.importance) {
+          await page.keyboard.press("Tab");
+          await expect(rows(page).nth(i).getByRole("combobox", { name: /^Viktighet for / })).toBeFocused();
+        }
+        // Story 4.3: with features.archive on, 'Arkiver' follows.
         if (features.archive) {
           await page.keyboard.press("Tab");
           await expect(rows(page).nth(i).getByRole("button", { name: /^Arkiver / })).toBeFocused();
