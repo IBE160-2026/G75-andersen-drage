@@ -13,7 +13,7 @@ Ta fix-PR-en fra epic-4-retroen: tiltak 1, `epic-4-retro-item-23`, med F1 (impor
 - Review-runde 2 ga 6 rettelser, ingen ny loopback.
 
 ### Resultat
-- Commit `78d8a66` på `fix/retro4-item-23-cross-story-fixes`. Den er lokal og ikke pushet.
+- Commit `78d8a66` på `fix/retro4-item-23-cross-story-fixes`. Pushet og PR #67 opprettet: https://github.com/IBE160-2026/G75-andersen-drage/pull/67
 - F1: `importNote` skriver `archived: false`. Eksportvelgeren viser først ikke-arkiverte notater, deretter arkiverte (D-41, som endrer D-37).
 - F2: `roundsMatch` i `web/core/exportFile.ts` sjekker hver Round etter status. `importNote` avviser en `roundId` som tilhører et annet notat, men overskriver en korrupt rad uten `noteHash`.
 - F3: ny `readRoundStatus`. Er Rounden borte, går `leftElsewhere` til Notatoversikt.
