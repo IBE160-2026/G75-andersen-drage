@@ -70,13 +70,16 @@ export function ScreenHeading({
   children,
   className,
   describedBy,
+  id,
 }: {
   children: ReactNode;
   className?: string;
   describedBy?: string;
+  /** Story 4.1: the Round screen names its h1 so the shortcut scope can find it; focus is unchanged. */
+  id?: string;
 }) {
   return (
-    <h1 tabIndex={-1} aria-describedby={describedBy} className={[styles.heading, className].filter(Boolean).join(" ")}>
+    <h1 id={id} tabIndex={-1} aria-describedby={describedBy} className={[styles.heading, className].filter(Boolean).join(" ")}>
       {children}
     </h1>
   );

@@ -1,6 +1,6 @@
 // Story 4.1: keyboard shortcuts for Flashcards and Quiz (NFR-6, WCAG 2.1.4, AD-17, UX-DR16, UX-DR32). Behind
 // features.shortcuts, Space reveals the card, 1 / 2 mark it and 1–4 pick Quiz options A–D, only with focus on
-// the Item h2 or inside the Item region, never on a control or with a dialog / menu open. 'Hurtigtaster' in
+// the Round h1, the Item h2 or inside the Item region, never on a control or with a dialog / menu open. 'Hurtigtaster' in
 // Innstillinger › Studier turns them off. Buttons with a shortcut show an aria-hidden hint and carry
 // aria-keyshortcuts. Every Round is a Demo Round (the Proxy serves the Fixture; no API key). With the flag off
 // one test checks that no row, hint or aria-keyshortcuts exists.
@@ -44,10 +44,9 @@ async function trackSpace(page: Page) {
 }
 const lastSpace = (page: Page) => page.evaluate(() => (window as unknown as { spaces: boolean[] }).spaces.at(-1));
 
-/** The Round mounts with focus on the h1 (Story 2.1), outside the shortcut scope; the loop starts on the h2. */
-async function focusItem(page: Page) {
-  await itemHeading(page).focus();
-  await expect(itemHeading(page)).toBeFocused();
+/** The Round mounts with focus on its h1 'Runde n' (Story 2.1), which is in shortcut scope: no Tab needed. */
+async function expectMountedFocus(page: Page) {
+  await expect(page.getByRole("heading", { level: 1, name: /^Runde \d+$/ })).toBeFocused();
 }
 
 test.describe("flag on", () => {
@@ -57,10 +56,10 @@ test.describe("flag on", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
-  test("Space → 2 → Space through every card without Tab, then 1–4 pick quiz options; Space never scrolls", async ({ page }) => {
+  test("from the mounted h1: Space → 2 → Space through every card without Tab, then 1–4 pick quiz options; Space never scrolls", async ({ page }) => {
     await startDemoRound(page);
     await trackSpace(page);
-    await focusItem(page);
+    await expectMountedFocus(page);
     const cards = Number((await itemHeading(page).textContent())!.match(/av (\d+)/)![1]);
     await expect(mainButton(page, MSG.reveal)).toHaveAttribute("aria-keyshortcuts", "Space");
     await expect(hints(page)).toHaveText([MSG.space]);
@@ -68,7 +67,8 @@ test.describe("flag on", () => {
 
     for (let x = 1; x <= cards; x++) {
       await expect(itemHeading(page)).toHaveText(`Kort ${x} av ${cards}`);
-      await expect(itemHeading(page)).toBeFocused();
+      // Card 1 starts from the mounted h1; every later card from the h2 the advance focuses.
+      if (x > 1) await expect(itemHeading(page)).toBeFocused();
       await page.keyboard.press("Space");
       await expect(answer(page)).toBeFocused();
       expect(await lastSpace(page)).toBe(true);
@@ -126,7 +126,7 @@ test.describe("flag on", () => {
 
   test("'Mer' menu open: 1 does not mark the card", async ({ page }) => {
     await startDemoRound(page);
-    await focusItem(page);
+    await expectMountedFocus(page);
     await page.keyboard.press("Space");
     await expect(answer(page)).toBeFocused();
     await page.setViewportSize({ width: 600, height: 800 });
@@ -161,7 +161,7 @@ test.describe("flag on", () => {
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await startDemoRound(page);
-    await focusItem(page);
+    await expectMountedFocus(page);
     await page.keyboard.press("Space");
     await expect(answer(page)).toHaveCount(0);
     await expect(page.locator("main [aria-keyshortcuts]")).toHaveCount(0);
@@ -182,7 +182,7 @@ test("flag off: no 'Hurtigtaster' row, no hints, no aria-keyshortcuts, keys do n
   await expect(page.getByRole("switch", { name: "Demomodus" })).toBeVisible();
   await expect(shortcutSwitch(page)).toHaveCount(0);
   await startDemoRound(page);
-  await focusItem(page);
+  await expectMountedFocus(page);
   await page.keyboard.press("Space");
   await expect(answer(page)).toHaveCount(0);
   await expect(page.locator("main [aria-keyshortcuts]")).toHaveCount(0);

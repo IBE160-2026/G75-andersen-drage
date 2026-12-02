@@ -233,9 +233,17 @@ describe("scope", () => {
     expect(revealed()).toBe(false);
   });
 
-  it("focus outside the h2 and the region (the h1, body) does nothing", async () => {
+  it("Round start: Space on the h1 (focused as mounted) reveals the first card and focuses the answer", async () => {
     render();
-    expect(await press(container.querySelector("h1")!, " ")).toBe(false);
+    const h1 = container.querySelector("h1")!;
+    expect(document.activeElement).toBe(h1);
+    expect(await press(h1, " ")).toBe(true);
+    expect(revealed()).toBe(true);
+    expect(document.activeElement?.textContent).toBe("Svar 1");
+  });
+
+  it("focus outside the headings and the region (body) does nothing", async () => {
+    render();
     expect(await press(document.body, " ")).toBe(false);
     expect(revealed()).toBe(false);
   });

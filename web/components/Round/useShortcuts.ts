@@ -12,13 +12,16 @@ const OVERLAY = "[role=dialog], [role=alertdialog], [role=menu]";
 const CONTROL =
   "button, a, input, select, textarea, [role=checkbox], [role=switch], [contenteditable=''], [contenteditable=true], [contenteditable=plaintext-only]";
 
-/** True when the keydown may become a shortcut: the Always conditions of spec 4.1 that need the DOM. */
-export function inShortcutScope(event: KeyboardEvent, headingId: string): boolean {
+/**
+ * True when the keydown may become a shortcut: the Always conditions of spec 4.1 that need the DOM. In scope:
+ * focus on one of `headingIds` (the Round h1 the screen mounts with, and the Item h2) or inside the region.
+ */
+export function inShortcutScope(event: KeyboardEvent, headingIds: readonly string[]): boolean {
   if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return false;
   if (document.querySelector(OVERLAY)) return false;
   const target = event.target;
   if (!(target instanceof Element)) return false;
-  if (target.id !== headingId && !target.closest(`[${SHORTCUT_REGION_ATTR}]`)) return false;
+  if (!headingIds.includes(target.id) && !target.closest(`[${SHORTCUT_REGION_ATTR}]`)) return false;
   if (target.matches(CONTROL)) return false;
   if (target instanceof HTMLElement && target.isContentEditable) return false;
   return true;
@@ -32,12 +35,15 @@ export function inShortcutScope(event: KeyboardEvent, headingId: string): boolea
  */
 export function useShortcuts({
   active,
-  headingId,
+  roundHeadingId,
+  itemHeadingId,
   item,
   run,
 }: {
   active: boolean;
-  headingId: string;
+  /** The Round h1 ('Runde n'), focused on mount: the first card needs no Tab (Tor, 2026-12-02). */
+  roundHeadingId: string;
+  itemHeadingId: string;
   item: ShortcutItem | null;
   run: (action: ShortcutAction) => void;
 }) {
@@ -50,7 +56,7 @@ export function useShortcuts({
     if (!active) return;
     function onKeyDown(event: KeyboardEvent) {
       const { item: current, run: handle } = latest.current;
-      if (!current || !inShortcutScope(event, headingId)) return;
+      if (!current || !inShortcutScope(event, [roundHeadingId, itemHeadingId])) return;
       const action = shortcutAction(event.key, current);
       if (!action) return;
       event.preventDefault();
@@ -58,5 +64,5 @@ export function useShortcuts({
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [active, headingId]);
+  }, [active, roundHeadingId, itemHeadingId]);
 }

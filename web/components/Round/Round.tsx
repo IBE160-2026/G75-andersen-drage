@@ -35,6 +35,8 @@ import styles from "./Round.module.css";
 import { useShortcuts } from "./useShortcuts";
 
 const ITEM_HEADING_ID = "round-item-heading";
+/** Story 4.1: the 'Runde n' h1, in shortcut scope so Space works on the first card as mounted. */
+const ROUND_HEADING_ID = "round-heading";
 
 /**
  * Round screen (Stories 2.1–2.3; UX-DR7, UX-DR8, UX-DR13–UX-DR15): rendered from the stored Round, never
@@ -66,7 +68,8 @@ const ITEM_HEADING_ID = "round-item-heading";
  *
  * Story 4.1 (NFR-6, WCAG 2.1.4): while `features.shortcuts` is on and 'Hurtigtaster' is not off, `useShortcuts`
  * maps Space / 1 / 2 on the Flashcard and 1–4 on an unanswered Quiz Question to the same handlers as the
- * buttons (so the `pending` guards apply), scoped to focus on the Item `h2` or inside the Item's region.
+ * buttons (so the `pending` guards apply), scoped to focus on the Round `h1`, the Item `h2` or inside the
+ * Item's region.
  */
 export function RoundScreen({
   note,
@@ -135,7 +138,8 @@ export function RoundScreen({
 
   useShortcuts({
     active: shortcuts,
-    headingId: ITEM_HEADING_ID,
+    roundHeadingId: ROUND_HEADING_ID,
+    itemHeadingId: ITEM_HEADING_ID,
     item: card
       ? { kind: "card", revealed }
       : question
@@ -300,7 +304,7 @@ export function RoundScreen({
   return (
     <Screen title={{ key: quizPart ? "round.title.quiz" : "round.title", vars: { n } }} note={note.title}>
       <div className={styles.progress}>
-        <ScreenHeading className={styles.h1}>
+        <ScreenHeading id={ROUND_HEADING_ID} className={styles.h1}>
           {format("round.title", { n })}
           {quizPart ? <span className="visually-hidden">{t("round.h1.quiz")}</span> : null}
         </ScreenHeading>
