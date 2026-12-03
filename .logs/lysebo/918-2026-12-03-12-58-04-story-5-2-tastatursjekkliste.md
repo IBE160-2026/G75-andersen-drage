@@ -42,3 +42,21 @@ Kjøre tastatursjekklisten sammen med Claude, rad for rad.
 - Fyll inn Chrome-, Firefox- og NVDA-versjon, kontrasttema for CF, Windows-versjon og skjermoppløsning i headeren på sjekklisten.
 - Push branchen `story/5-2-keyboard-checklist` og lag PR (DR-7).
 
+
+## 2026-12-03 kl. 15:13 — lysebo
+
+### Oppgave
+Fylle inn versjonsfeltene i headeren på tastatursjekklisten (åpent punkt fra økten over).
+
+### Plan
+- Lese Windows-versjon, skjermer, nettleserversjoner og NVDA-installer fra maskinen.
+- Spørre Tor om det som ikke kan leses: hvilken Chromium, hvilken skjerm, kontrasttema og nettleser for NVDA.
+
+### Resultat
+- Headeren i [.docs/qa/keyboard-checklist.md](../../.docs/qa/keyboard-checklist.md) har nå Google Chrome 158.0.8127.89, Firefox 161.0, NVDA 2026.3.2 (i Chrome), Windows 11 Enterprise 25H2 (build 26200.9974), kontrasttema Night sky og skjermoppløsning 2560 × 1440.
+- Versjonene er lest av 2026-12-03, samme dag som kjøringen. NVDA-versjonen er tatt fra installeren `nvda_2026.3.2.exe` og bekreftet av Tor.
+- Endringen i sjekklisten er gjort på `main` og ikke committet.
+- Lukket i issues.md: versjonsfeltene i headeren.
+
+### Åpne punkter
+Ingen.
