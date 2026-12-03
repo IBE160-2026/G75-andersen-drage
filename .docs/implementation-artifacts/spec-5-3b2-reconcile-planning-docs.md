@@ -108,3 +108,5 @@ Pass 1 (2026-12-03): Blind Hunter (BH, 13), Edge Case Hunter (EC, 8), Verificati
 
 **Manual checks:**
 - Tor reads D-18, D-20, D-22, D-23 and the passages rewritten from them -- P or F in the session log.
+
+**Manual check status (2026-12-03):** Tor read D-18, D-20, D-22, D-23 and the rewritten passages (spine AD-21, `epics.md` Stories 2.2 and 2.4): P on all four. Logged in `.logs/lysebo/919-2026-12-03-12-28-33-story-5-3b2-planleggingsdokumenter.md`.
