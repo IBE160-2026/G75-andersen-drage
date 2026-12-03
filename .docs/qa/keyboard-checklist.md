@@ -2,7 +2,7 @@
 
 Story 5.2 (NFR-6, NFR-7, UX-DR35). This is the manual check that NFR-6 asks for next to the automated axe check: one walk through UJ-1 without a mouse, in two browsers, at 320 px, at 200 % zoom and in forced colors, plus a short NVDA pass. A short "Other flows" section covers the screens outside UJ-1 at desktop and 320 px. Expected results come from EXPERIENCE.md › Accessibility Floor and Page structure, checked against the code. When a row disagrees with what you see, record an F. If the checklist turns out to be wrong rather than the app, note that in Findings.
 
-**Run by:** Tor · **Date:** 2026-12-03 · **Build:** commit ab1eec1 · **Chromium:** version _ · **Firefox:** version _ · **NVDA:** version _ (browser _) · **Windows:** version _, contrast theme for CF _, screen resolution _
+**Run by:** Tor · **Date:** 2026-12-03 · **Build:** commit ab1eec1 · **Chromium:** Google Chrome 158.0.8127.89 · **Firefox:** version 161.0 · **NVDA:** version 2026.3.2 (browser Chrome 158.0.8127.89) · **Windows:** Windows 11 Enterprise 25H2 (build 26200.9974), contrast theme for CF Night sky, screen resolution 2560 × 1440
 
 ## Matrix
 
