@@ -8,7 +8,7 @@
 | Date | 2026-12-02 |
 | Study Sets judged | the committed Fixtures `proxy/fixtures/*.json` (recorded fresh 2026-12-02, README steps 1–6) and the 9 reference-note probe runs in `proxy/recordings/measurements/anthropic__claude-haiku-5.5.json` |
 | Rubric | [rubric.md](rubric.md) |
-| Manual judgments (SM-1, SM-2, Simpler jargon) | **drafted by Claude, checked by Tor**. Tor's sign-off: _pending_ (date and corrections go here) |
+| Manual judgments (SM-1, SM-2, Simpler jargon) | **drafted by Claude, checked by Tor**. Tor's sign-off: **2026-12-03, no corrections**: SM-1 and SM-2 approved as drafted; "Kompilator" accepted for "Kompilator og tolk" (two-coordinate-terms rule in the rubric); "Binærsøk" alone rejected for "Algoritmer (binærsøk vs. lineært søk)"; `k-turingmaskin.qq1` confirmed as No |
 
 ## Summary
 
@@ -18,7 +18,7 @@
 | `nb-digital-verden.docx` | 82.1 % | 97.5 % | 9 / 10 = 90 % | 18.9 s |
 | `nb-smidig-scrum.md` | 83.9 % | 90.0 % | 10 / 10 = 100 % | 22.3 s |
 
-Every metric passes on every note. 15 generation calls (3 recording, 12 probe), none failed, none rejected by `rules.py`, slowest 22.3 s. The narrowest margins: SM-2 on `nb-digital-verden.docx` is exactly 90 %, and its SM-1 mean (82.1 %) rests on one judgment flagged below.
+Every metric passes on every note. 15 generation calls (3 recording, 12 probe), none failed, none rejected by `rules.py`, slowest 22.3 s. The narrowest margins: SM-2 on `nb-digital-verden.docx` is exactly 90 %, and its SM-1 mean (82.1 %) rests on one judgment Tor accepted (see below).
 
 ## SM-1: concept coverage
 
@@ -55,7 +55,7 @@ A match needs a kept concept with at least one shown Item whose name is the same
 | 3 | Heksadesimalsystemet | ✓ Heksadesimale tall (Hex) | ✓ Heksadesimale tall | ✓ Heksadesimale tall | ✓ Heksadesimale tall |
 | 4 | Von Neumann-arkitekturen | ✓ | ✓ | ✓ | ✓ |
 | 5 | Turingmaskin | ✓ | ✓ | ✗ | ✓ |
-| 6 | Kompilator og tolk | ✓ Kompilator (one of the two terms; **flagged**) | ✓ | ✓ | ✓ Kompilator; Tolk |
+| 6 | Kompilator og tolk | ✓ Kompilator (one of the two terms; accepted by Tor 2026-12-03) | ✓ | ✓ | ✓ Kompilator; Tolk |
 | 7 | Algoritmer (binærsøk vs. lineært søk) | ✓ Algoritmer og binærsøk | ✗ (only "Binærsøk", narrower) | ✗ (only "Binærsøk") | ✗ |
 | 8 | Operativsystem | ✗ | ✓ Operativsystem og sletting av filer | ✓ | ✓ |
 | 9 | Pakkesvitsjing | ✓ Packet switching | ✓ Pakkebasert kommunikasjon (the Note's heading: "Pakkebasert kommunikasjon (Packet Switching)") | ✓ Pakkebasert kommunikasjon | ✓ Pakkebasert kommunikasjon |
@@ -66,7 +66,7 @@ A match needs a kept concept with at least one shown Item whose name is the same
 | 14 | A/D-omformer | ✓ | ✓ | ✗ | ✓ |
 | | **SM-1** | 12/14 = 85.7 % | 12/14 = 85.7 % | 10/14 = 71.4 % | 12/14 = 85.7 % |
 
-**Mean 82.1 %.** If Tor does not accept "Kompilator" alone for "Kompilator og tolk", the Fixture drops to 11/14 = 78.6 % and the mean to 80.4 %, still ≥ 80 %. R2 spent three of its 15 concepts on cryptography and hashing and left out Turingmaskin and A/D-omformer.
+**Mean 82.1 %.** Tor accepted "Kompilator" alone for "Kompilator og tolk" (2026-12-03); without it the Fixture would be 11/14 = 78.6 % and the mean 80.4 %, still ≥ 80 %. R2 spent three of its 15 concepts on cryptography and hashing and left out Turingmaskin and A/D-omformer.
 
 ### `nb-smidig-scrum.md` (14 expected)
 
