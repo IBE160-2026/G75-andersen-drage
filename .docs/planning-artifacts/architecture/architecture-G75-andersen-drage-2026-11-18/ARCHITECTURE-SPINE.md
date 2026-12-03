@@ -7,7 +7,7 @@ paradigm: 'Functional core, imperative shell (browser) + thin gateway with no st
 scope: 'Whole system for v1: Next.js browser app + local FastAPI Proxy, started together by Docker Compose'
 status: final
 created: '2026-11-18'
-updated: '2026-11-21'
+updated: '2026-12-03'
 binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9, DR-1, DR-2, DR-3]
 sources:
   - ../../prds/prd-G75-andersen-drage-2026-11-05/prd.md
@@ -65,7 +65,7 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
 
 - **Binds:** FR-1–FR-10, FR-17–FR-19, FR-21
 - **Prevents:** two Normalization implementations that silently disagree and drop Items; text logic leaking into Python.
-- **Rule:** The browser owns extraction, Normalization, Passage splitting, Note Hash, all IDs, Quote Check, quiz-option uniqueness, all floors that apply after the Quote Check, Mastery, Round composition, scoring, Readiness and all persistence. The Proxy owns prompt templates and `PROMPT_VERSION`, the model call, Pydantic schema validation, the text-independent count rules (5–15 concepts, four options and an in-range correct index, the 40-word Summary Point limit, ≥5 Summary Points before the Quote Check, trimming to limits), the single retry, the Fixtures, and the key, origin, rate-limit and logging guards.
+- **Rule:** The browser owns extraction, Normalization, Passage splitting, Note Hash, all IDs, Quote Check, quiz-option uniqueness, all floors that apply after the Quote Check, Mastery, Round composition, scoring, Readiness and all persistence. The Proxy owns prompt templates and `PROMPT_VERSION`, the model call, Pydantic schema validation, the text-independent count rules (at least 5 concepts, a draft with more than 15 trimmed to the 15 with the best Centrality Rank and re-ranked 1..n (D-43); four options and an in-range correct index; at most 2 Quiz Questions per concept, extras trimmed (D-6); the 40-word Summary Point limit, ≥5 Summary Points before the Quote Check, trimming to limits), the single retry, the Fixtures, and the key, origin, rate-limit and logging guards.
 
 ### AD-4: Pydantic is the single source of the contract [ADOPTED]
 
@@ -94,14 +94,16 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
   | Endpoint | Request | Response |
   | --- | --- | --- |
   | `GET /api/status` | — | `{keyConfigured, model, provider, promptVersion}` |
-  | `POST /api/study-set` | `{mode: "live" \| "demo", noteHash, passages: [{id, text}]}` | `StudySet` |
-  | `POST /api/simpler` | `{mode, noteHash, itemId, passage: {id, text}, item}` | `SimplerExplanation` |
+  | `POST /api/study-set` | `{mode: "live" \| "demo", noteHash, passages: [{id, text}]}`; `passages` is empty for `demo` and has at least one Passage for `live` (D-21) | `StudySet` |
+  | `POST /api/simpler` | `{mode, noteHash, itemId, passage: {id, text}, item: {question, answer, quote}}`; `passage` and `item` are `null` for `demo` (D-33) | `SimplerExplanation` `{text, passageId, quote, language, model, promptVersion}` (D-33) |
 
+  - Simpler `item`: for a Flashcard, question = front and answer = back; for a Quiz Question, question = stem and answer = the correct option. The Proxy checks `passageId` against the sent Passage in live mode only; the browser always checks it (same Passage as the Item, Quote Check against the stored Passage) (D-33).
+  - Request caps, sanity bounds the PRD does not name: every request body is capped at 8 MiB (`MAX_BODY_BYTES`), and a larger one gets 413 before the route runs (D-8); `/api/study-set` rejects more than 15 000 Passages, more than 1 000 000 characters of Passage text or duplicate Passage IDs with 400 (D-6).
   - `StudySet` nests Flashcards and Quiz Questions under their concept. Concepts carry names, never IDs. `StudySet` and `SimplerExplanation` carry `model`, `promptVersion` and `language`.
   - The browser calls `/api/status` at startup, retrying 3 times 1 s apart. Until it answers, live submit is disabled, the Consent text uses the fallback provider name from `messages.ts`, and Demo Mode and stored Notes stay usable.
   - Every error is an HTTP status plus `{code}`, where `code` is a Microcopy key:
-    - `/api/study-set`: `err.noKey` (503), `err.demoOnly` (404), `err.generation` (502, 504, and 429 from the limiter). 400 and 403 are internal and shown as `err.generation`.
-    - `/api/simpler`: every failure is shown as `simpler.fail` with the Item's own Quote.
+    - `/api/study-set`: `err.noKey` (503), `err.demoOnly` (404), `err.generation` (502, 504, and 429 from the limiter). 400, 403 and 413 are internal and shown as `err.generation` (D-8).
+    - `/api/simpler`: every failure is `{code: "simpler.fail"}`: 400, 404 (Demo: no Fixture or no entry), 502, 503 (no key), 504, and the guards' 403, 413 and 429 and an unhandled 500 (D-33). It is shown with the Item's own Quote.
   - The `api/` client maps a network error, an abort, a non-JSON body or an unknown code to `err.generation` (or `simpler.fail` for Simpler). A test asserts that every Proxy code is a key in `messages.ts`.
 
 ### AD-7: Validation, retry and time budget
@@ -135,7 +137,8 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
   - **Key Concept ID:** `k-` + slug of the normalized name (lowercase, NFKC, Unicode letters and digits kept, every other run becomes `-`). If two concepts collide, the later one and its Items are dropped.
   - **Item ID:** `{keyConceptId}.fc{n}` or `{keyConceptId}.qq{n}`, and `sp{n}` for Summary Points. `n` is the 1-based order as returned by the Proxy, assigned before the Quote Check so IDs never shift when Items are dropped. Item IDs are valid only with their cache key.
   - **Cache key:** `{noteHash}:{promptVersion}:{model}`. It is written from the response (or Fixture) metadata, and on re-supply it is looked up with the values from `/api/status`. A mismatch regenerates.
-  - **Demo Notes** are separate records keyed `demo:{noteHash}`, so Demo practice never touches live progress.
+  - **Lookup (D-30):** a supplied Note is looked up in IndexedDB after extraction and before the send gate (AD-20), so a hit sends nothing and needs no Consent or key. A live lookup waits for `/api/status` only when Consent is accepted; without Consent it uses the status only if it has already answered and never waits, so `consent.declined` still shows at once. A `null` or unanswered status is never a hit. A hit only sets `archived: false`. 'Prøv igjen' never looks up.
+  - **Demo Notes** are separate records keyed `demo:{noteHash}`, so Demo practice never touches live progress. A valid Demo Note with a valid current Study Set is a hit whatever its cache key, because the key came from the Fixture (D-30).
 
 ### AD-10: Storage: one module, two stores
 
@@ -147,8 +150,9 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
 
   Rules for both stores:
   - Every record is validated with Zod on read and on import.
-  - Both stores carry a `schemaVersion`. Adding an optional field with a default never bumps it, and readers ignore unknown fields. A bump requires a tested migration in `storage/`.
-  - Unreadable data is reset per Note (or the settings object alone) with `storage.reset`. If storage fails, the module falls back to memory for the session and reports `storage.unavailable`; Consent is then asked once per session.
+  - Both stores carry a `schemaVersion`. Adding an optional field with a default never bumps it, and readers ignore unknown fields. A bump requires a tested migration in `storage/`. Every read runs `storage/migrate.ts` › `migrateRecord` before Zod; the registry is empty while v1 is the only version, and the runner is tested with an injected step (D-32).
+  - **Skip and reset (D-35), one rule in `storage/reset.ts`:** a Note with any record whose `schemaVersion` is above the current one is skipped: not listed, not reset, not overwritten (a save fails with `err.generation`), and its URL shows `note.missing`. Otherwise a Note with any unreadable record, or without its current Study Set, is deleted with all its records in one transaction and `storage.reset` is shown. 'Dine notater' sweeps every Note on load; Notatoversikt resets its own Note. Unreadable settings reset the settings object alone. The skip covers `listNotes`, Notatoversikt and `saveGeneratedNote` only: `startRound`, `recordAnswer` and `reopenStoredNote` still act on a skipped Note's v1 rows, so the story that first bumps `schemaVersion` must make them refuse it (D-35; `deferred-work.md` › spec-retro3-item-17).
+  - **Memory fallback (D-32):** if IndexedDB cannot be opened, or a transaction fails with `QuotaExceededError`, `storage/` switches to an in-memory database for the rest of the page's life and retries the failed call once. On a quota switch every stored record is copied into memory first, so stored Notes stay usable. It reports `storage.unavailable`; Consent is then asked once per session.
   - Last write wins across tabs.
   - If the browser clears storage, the Consent gate appears again.
 
@@ -164,12 +168,13 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
 - **Prevents:** a Demo Mode that passes while the live path is broken, and Fixtures drifting from the browser pipeline.
 - **Rule:**
   - **Same endpoints:** Demo uses the same endpoints with `mode: "demo"`. The Proxy loads `proxy/fixtures/{noteHash}.json` and runs it through the same validation function as a live response.
-    - An unknown hash returns `err.demoOnly`.
-    - A missing Simpler entry fails like any Simpler request (`simpler.fail`).
+    - The browser sends `passages: []`, and the Proxy finds the Fixture by `noteHash` alone (D-21). An unknown hash returns `err.demoOnly`.
+    - Simpler sends `passage` and `item` as `null` and is served `fixture.simpler[itemId]`; a missing Fixture or entry returns 404 `simpler.fail` (D-33).
   - **Fixture file:** `{studySet, simpler: {<itemId>: <raw>}, model, promptVersion}`, holding the raw model responses.
   - **Recording takes two steps:**
     1. `web/scripts/export-passages.ts` runs the real `extract/` + `core/` code on `reference-notes/` and writes `{noteHash, passages}`.
-    2. `proxy/scripts/record_fixtures.py` reads that output and calls the live model through `llm.py`. No Python code splits or normalizes Note text.
+    2. `proxy/scripts/record_fixtures.py` reads that output and calls the live model through `llm.py`. No Python code splits or normalizes Note text. Candidate recordings go to `proxy/recordings/<model, / as __>/{noteHash}.json`; only the chosen model's recordings are promoted to `proxy/fixtures/`, so the image ships only the winner (D-15).
+    3. Simpler entries (D-33): `npm run export-simpler-items` runs the browser's `verifyStudySet` on each Fixture and writes `proxy/recordings/simpler-items.json`; `record_fixtures.py --simpler` makes one call per Item and writes the raw outputs into the Fixture's `simpler`. A later `--promote` resets `simpler` to `{}`, so `--simpler` must run again after it.
   - **Sample notes:** the reference notes are copied into `web/public/samples/` at build time, with a manifest. Picking a sample runs the normal pipeline.
   - **Schema changes:** a pytest validates every Fixture against the current schema. A schema change re-records the Fixtures.
   - **Shared use:** the same files serve the automated tests and the exam-day fallback.
@@ -179,9 +184,9 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
 - **Binds:** FR-5, FR-6–FR-8, FR-16, NFR-2, NFR-4, NFR-5, PRD Open Question 1
 - **Prevents:** Note content reaching a provider that keeps or trains on it, routing to an endpoint that cannot return structured output, a model change silently reusing stale Study Sets, and Note text acting as instructions.
 - **Rule:**
-  - **Routing:** every live request goes to OpenRouter with provider routing `{zdr: true, data_collection: "deny", require_parameters: true}` and JSON-schema output (pydantic-ai `NativeOutput`). No `temperature` or `top_p` is sent.
-  - **Model:** set by `OPENROUTER_MODEL`. The provisional start is `anthropic/claude-haiku-5.5`. The final pick, against `openai/gpt-6-luna` and `google/gemini-3.5-flash-lite`, is made by `web/scripts/evaluate.ts` on recorded responses for the reference notes, before prompt tuning. The comparison also measures NFR-4 timings.
-  - **Prompts:** `PROMPT_VERSION` is bumped on every prompt change. Note text reaches the model only as JSON data inside the user message under a fixed delimiter, never in the system prompt. An injection test note sits in `reference-notes/edge-cases/`.
+  - **Routing:** every live request goes to OpenRouter with provider routing `{zdr: true, data_collection: "deny", require_parameters: true}` and JSON-schema output (pydantic-ai `NativeOutput`). No `temperature` or `top_p` is sent. Reasoning is turned off for the generation and the Simpler call (`openrouter_reasoning: {enabled: false}`, on the wire `reasoning: {enabled: false}`), and the output cap is `MAX_OUTPUT_TOKENS` 8 000 (D-42); Simpler has its own cap, `SIMPLER_MAX_OUTPUT_TOKENS` 1 000 (D-33).
+  - **Model:** set by `OPENROUTER_MODEL`. `anthropic/claude-haiku-5.5` was chosen on 2026-11-24 against `openai/gpt-6-luna` and `google/gemini-3.5-flash-lite` by `npm run evaluate` (`web/scripts/evaluate.ts`) on recorded responses for the reference notes. Choice rule, in order: highest mean Quote Check pass rate among models with no reference note below the `err.tooFewItems` floor, then most surviving Items, then fastest generation (D-15).
+  - **Prompts:** `PROMPT_VERSION` is bumped on every prompt change (it is `"4"` after the Story 5.1 tuning, D-42, D-43). Explain Simpler has its own prompts (`simpler-system.md`, `simpler-user.md`) and its own `SIMPLER_PROMPT_VERSION` (`"1"`), so a Simpler prompt change leaves the study-set cache keys alone (D-33). Note text reaches the model only as JSON data inside the user message under a fixed delimiter, never in the system prompt. An injection test note sits in `reference-notes/edge-cases/`.
   - **Consent:** `/api/status.provider` is "OpenRouter", and the Consent text names OpenRouter and the model.
   - **Cost:** the expected cost is at most 2 calls per generation, about USD 0.002–0.006 per Note at November 2026 prices (≤ 0.012 with a retry). Explain Simpler costs about a tenth of that per call.
   - **Spend cap:** the key is created with an OpenRouter credit limit.
@@ -193,7 +198,7 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
 - **Rule:**
   - **Key:** exists only in the Proxy's environment. `.env` is git-ignored, and `.env.example` lists every variable without values. The OpenRouter provider is built lazily, so the Proxy starts and serves `/api/status` and Demo Mode with no key.
   - **Files:** the Proxy writes no files at runtime.
-  - **Logging:** only method, path, status code, duration and error code, from the guard's own log line. Uvicorn's access log is off, the `httpx`, `openai` and `pydantic_ai` loggers are at `WARNING`, and no Logfire or OpenTelemetry is installed.
+  - **Logging:** only method, path, status code, duration and error code, from the guard's own log line. Uvicorn's access log is off, the `httpx`, `openai` and `pydantic_ai` loggers are at `WARNING`, and no Logfire or OpenTelemetry SDK, exporter or instrumentation is installed. The `logfire-api` and `opentelemetry-api` no-op shims that `pydantic-ai-slim` requires stay installed; `proxy/tests/test_retention.py` asserts the rest is absent (D-7).
   - **Error handlers:** `RequestValidationError` and the generic exception handler are overridden to return `{code}` without echoing input.
   - **Test:** an automated test sends a marker string in a valid request, a malformed request and a provider error, and asserts that the marker appears in no log output and no file.
 
@@ -211,7 +216,7 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
 
 - **Binds:** NFR-9, NFR-6, FR-7, FR-16
 - **Prevents:** UI strings scattered in components; screen readers reading an English Note with a Norwegian voice.
-- **Rule:** `<html lang="nb">`. Every UI string comes from `web/i18n/messages.ts`, keyed by the EXPERIENCE.md Microcopy keys, and tests assert keys. `StudySet.language` (BCP-47, as reported by the model) is checked in `core/` against an allow-list with fallback `und`, and is set as `lang` on the element that wraps Note text and generated content. Simpler Explanations use the Study Set's language.
+- **Rule:** `<html lang="nb">`. Every UI string comes from `web/i18n/messages.ts`, keyed by the EXPERIENCE.md Microcopy keys, and tests assert keys. `StudySet.language` (BCP-47, as reported by the model) is checked in `core/checkLanguage` against the allow-list `nb nn no da sv fi is en de fr es it nl pl`, using the lowercased primary subtag (`NB-no` → `nb`, `en_US` → `en`), with fallback `und` (D-9), and is set as `lang` on the element that wraps Note text and generated content. Simpler Explanations use the Study Set's language.
 
 ### AD-17: Should features behind flags
 
@@ -252,7 +257,7 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
   3. `!status.keyConfigured` → `err.noKey`.
   4. Otherwise → ok.
 
-  The `api/` client calls it with fresh settings from `storage/` before every `POST`. No screen calls `fetch` or decides the gate itself.
+  The `api/` client calls it with fresh settings from `storage/` before every `POST`. No screen calls `fetch` or decides the gate itself. For a study set the mode comes from the Demo Mode setting; Explain Simpler takes its mode from the Note key instead: a `demo:` Note sends `demo`, any other Note `live` (`api/simpler.ts`, `isDemoKey`; epic-3 retro item 18). A closed gate on the Simpler path shows `simpler.fail`, not `consent.declined` or `err.noKey`.
 
 ### AD-21: Stored records
 
@@ -262,21 +267,28 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
 
   | Store | Key | Holds |
   | --- | --- | --- |
-  | `notes` | `noteHash` (or `demo:{noteHash}`) | `title` (file name without extension, or the first line of a paste, ≤ 80 chars; set at creation and never changed), `sourceType`, `wordCount`, `passages`, `normalizationVersion`, `currentCacheKey`, `archived`, `importanceLevel`, `lastPractisedAt` |
+  | `notes` | `noteHash` (or `demo:{noteHash}`) | `title` (file name without extension, or for a paste the first line of the first Passage with whitespace collapsed, ≤ 80 code points (D-31); set at creation and kept on replace), `sourceType` (`"paste"` for pasted text, D-31), `wordCount`, `passages`, `normalizationVersion`, `currentCacheKey`, `archived`, `importanceLevel`, `lastPractisedAt` |
   | `studySets` | `cacheKey` | one `VerifiedStudySet` |
   | `conceptProgress` | `[noteHash, keyConceptId]` | `state`, `lastShownAt`, `lastUsedQuizQuestionId` (a missing row means *new*) |
-  | `rounds` | `roundId` | `noteHash`, `cacheKey`, `itemIds`, `optionOrder`, `answers` (original option index), `status: active \| complete \| abandoned` |
+  | `rounds` | `roundId` | `noteHash`, `cacheKey`, `number` (the Note's Round count + 1), `review`, `conceptIds` (shaky → new → known) (D-18), `itemIds`, `optionOrder`, `answers` (a Flashcard mark `{itemId, knew, answeredAt}` or a Quiz answer `{itemId, choice, answeredAt}`, `choice` = the original option index; D-20, D-22), `status: active \| complete \| abandoned`, `startedAt`, `completedAt`, optional `quizQuestions` (the Round's copy of its Quiz Questions, D-30), optional `panic` (`true` on a Panic Round, D-34) |
 
   Transaction rules:
-  - **Replacing a Study Set:** a Note has one current Study Set. Replacing it deletes the old set and prunes `conceptProgress` rows for vanished concept IDs, in one transaction.
-  - **Starting a Round:** the Round is written when it starts, and the last-shown times are updated in the same transaction.
-  - **Answering:** each mark or answer is one transaction with the resulting Mastery State.
-  - **Interrupted Rounds:** an `active` Round is shown as incomplete on load and resumed, never recomposed. "Ny runde" sets it to `abandoned` and keeps its answers.
+  - **Replacing a Study Set (D-19, D-30):** a Note has one current Study Set. Replacing it (re-upload, Demovelger or 'Prøv igjen') keeps the Note's `title`, `sourceType`, `importanceLevel` and `lastPractisedAt`, sets `archived: false`, and takes the rest from the new file. In one transaction it deletes every other `studySets` record of the Note, prunes `conceptProgress` rows for vanished concept IDs, and sets every `active` Round of the Note to `abandoned` with its answers kept.
+  - **Starting a Round:** the Round is written when it starts, and the last-shown times are updated in the same transaction. Any other `active` Round of the Note becomes `abandoned`, so a Note has one active Round (D-18). The start re-reads the Note, and the transaction checks that its `currentCacheKey` equals the Round's `cacheKey`; otherwise nothing is written and the start fails with `err.generation` (D-29).
+  - **Answering:** each mark or answer is one transaction with the resulting Mastery State, and sets the Note's `lastPractisedAt` to `answeredAt` (D-36). The answer to the Round's last Item also sets `status: "complete"` and `completedAt` (D-20, D-22). If the write fails and the re-read Round is no longer `active`, the Round screen replaces to Notatoversikt (D-29).
+  - **Showing a Round:** only an `active` Round is shown; an abandoned or complete Round's URL shows `note.missing` (D-18), except that a complete Round with Quiz Questions replaces to its Resultat (D-23).
+  - **Interrupted Rounds (D-29):** an interrupted Round is the Note's `active` Round with at least one answer, composed from the shown Study Set's `cacheKey` and with every Item in it; with several, the newest `startedAt` wins. It is offered on Notatoversikt and resumed, never recomposed; reloading its URL also resumes it at the first unanswered Item (D-26). "Ny runde" takes the normal start path, so the old Round becomes `abandoned` with its answers kept. An `active` Round with 0 answers is not offered, and 'Start runde' abandons it.
   - **Delete and archive:** both act on every record with that Note Hash, in one transaction.
 
   Readiness is never stored; it is computed by `core/` from these records. Opening a Note from 'Dine notater' or Arkiv uses its current Study Set and makes no Proxy call. Simpler Explanations are not persisted in v1.
 
-  Export (FR-22) is `{format: "torsa-export", exportVersion: 1, note, studySet, conceptProgress}`. Import re-hashes the Passages, re-runs `verifyStudySet`, rejects any mismatch with `import.invalid`, and replaces that Note's records in one transaction.
+  Export (FR-22) is `{format: "torsa-export", exportVersion: 1, note, studySet, conceptProgress, rounds}`; `rounds` makes the round trip export → delete → import restore Mastery and Rounds (D-37). Import (`core/exportFile.ts` › `parseImport`) checks everything before any write (D-37, D-41):
+  - JSON, `format` and `exportVersion`; each record against its stored Zod schema; no `demo:` key;
+  - `noteHash(note.passages)`; `studySet.cacheKey` = `note.currentCacheKey` = `cacheKey(noteHash, promptVersion, model)`; every child record's `noteHash`;
+  - a re-verify: the set mapped back to a raw set passes `verifyStudySet` with the same concepts, texts and Quotes;
+  - every Round by status: an `active` Round must belong to the file's Study Set (its `cacheKey`, Items, `quizQuestions` copy and `optionOrder`); any other Round is history, and its copied questions must pass the Quote Check against the Note's Passages, with one option permutation per quiz Item.
+
+  Any failure gives `import.invalid` and writes nothing. A valid file replaces that Note's records in all four stores in one transaction, with no confirmation and no merge. The Note is written with `archived: false`, and `importanceLevel` and `lastPractisedAt` come from the file (D-41). `importNote` writes nothing if a file `roundId` is already stored under another Note Hash (D-41).
 
 ## Consistency Conventions
 
@@ -314,7 +326,7 @@ Arrows are the only allowed dependency directions. `core/` imports nothing outsi
 | pydantic-ai-slim[openrouter] | 2.71 |
 | Uvicorn | 0.54 |
 | pytest / httpx | 9.2 / 0.28 |
-| Model (provisional) | `anthropic/claude-haiku-5.5` via OpenRouter |
+| Model | `anthropic/claude-haiku-5.5` via OpenRouter (chosen 2026-11-24, D-15) |
 
 ## Structural Seed
 
@@ -397,7 +409,7 @@ erDiagram
 
 | Item | Why it can wait |
 | --- | --- |
-| Final model and timeout values | Set by the model comparison (AD-13); only `.env` changes, within the AD-7 budgets. |
+| Timeout values | The model is chosen (AD-13, D-15). Timeouts are set in `.env`, within the AD-7 budgets; the delivered defaults are `GENERATION_TIMEOUT_S=40` and `SIMPLER_TIMEOUT_S=15` (`proxy/app/config.py`). |
 | Prompt wording | Owned by `proxy/app/prompts/`; versioned by `PROMPT_VERSION`. |
 | Exact Normalization and Passage-limit rules | One implementation in `core/`, fixed by its tests and the Fixture-hash test (AD-8). |
 | Mastery, Round and Readiness formulas | Specified in the PRD (FR-17–FR-19); one implementation in `core/`. |

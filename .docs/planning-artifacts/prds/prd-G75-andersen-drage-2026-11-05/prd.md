@@ -2,7 +2,7 @@
 title: PRD — AI-Based Learning Assistant for Students
 status: final
 created: 2026-11-05
-updated: 2026-11-21
+updated: 2026-12-03
 ---
 
 # PRD: AI-Based Learning Assistant for Students
@@ -161,6 +161,7 @@ When the same content is supplied again in the same browser, the app reconnects 
 - The cache key for a stored Study Set combines the Note Hash, the prompt version and the model ID. A change of prompt or model leads to a new generation, after which Key Concept IDs may change. Mastery States are kept for Key Concepts whose IDs still match, and progress for Key Concepts whose IDs disappear is dropped.
 - When a reconnection hits the cache, no AI call is made.
 - If the Note is archived (FR-26), supplying it again restores it from Arkiv into 'Dine notater' with its history: Study Set, Mastery States and Round progress.
+- *Note (2026-12-03, D-30):* the stored Note is looked up after extraction and before the Consent and key check, so a reconnection needs neither Consent nor a key, because nothing is sent. A hit writes nothing but `archived: false`, which also restores an archived Note. In Demo Mode a stored Demo Note is a hit whatever its cache key, since the key comes from the Fixture.
 - Only a Study Set that passed schema validation (FR-8) and meets the minimum number of surviving Items (FR-10) is stored. A failed or below-minimum generation is never cached, so a later upload of the same Note generates again.
 
 ### 4.2 Consent and Privacy
@@ -190,6 +191,7 @@ The app identifies the Key Concepts of a Note, each with a stable ID and a Centr
 
 **Consequences (testable):**
 - A Note has 5–15 Key Concepts. The prompt asks for more concepts in longer Notes; this is guidance to the model, and only the range is tested.
+- *Note (2026-12-03, D-43):* the Proxy enforces the upper bound by trimming, not by rejecting: a response with more than 15 Key Concepts keeps the 15 with the best Centrality Rank, while fewer than 5 is still a failed generation. The range itself is unchanged.
 - Key Concepts and their IDs are stored with the Note and do not change between Rounds or sessions for the same cache key.
 
 #### FR-7: Generate summary, Flashcards and Quiz Questions
@@ -197,7 +199,7 @@ The app identifies the Key Concepts of a Note, each with a stable ID and a Centr
 The app generates a short summary of the Note and, for each Key Concept, Items focused on the central content.
 
 **Consequences (testable):**
-- Each Key Concept gets 1–2 Flashcards and at least one Quiz Question.
+- Each Key Concept gets 1–2 Flashcards and at least one Quiz Question. *Note (2026-12-03, D-6):* the Proxy keeps at most 2 Quiz Questions per Key Concept and trims extras, like the Flashcards.
 - The summary has 5–10 Summary Points, each at most 40 words. A Summary Point over 40 words is dropped in the same way as an Item that fails the Quote Check. A response with more than 10 Summary Points keeps the first 10. If fewer than 5 Summary Points remain after drops, the generation counts as failed under FR-8 and the student sees 'Prøv igjen'. *Note (2026-11-19, architecture AD-7, AD-19):* when this shortfall is only found in the browser after the Quote Check, the automatic FR-8 retry does not apply; the student sees `err.generation` with 'Prøv igjen' at once, and nothing is cached. The retry applies only to failures the Proxy can detect before the Quote Check.
 - Each Quiz Question has exactly four unique options and exactly one correct option, and the index of the correct option is in range. A Quiz Question that breaks this is dropped in the same way as an Item that fails the Quote Check.
 - All counts in this FR and FR-6 (concepts, Summary Points, Flashcards per concept, options per question) are checked in the app's own validation, because provider JSON schemas do not reliably enforce counts. A Key Concept with too many Items keeps only the first Items, up to the limit. A Study Set with fewer than 5 or more than 15 Key Concepts counts as a failed generation under FR-8.
@@ -357,6 +359,7 @@ The student can choose "Exam in one hour". The Round's concepts are then the 10 
 - A Note with fewer than 10 eligible Key Concepts uses all of them.
 - Items per concept follow FR-18: all surviving Flashcards and, if the concept has one, one rotating Quiz Question.
 - EXPERIENCE.md › Microcopy has no Panic Mode string yet; its message key is defined in the stories.
+- *Note (2026-12-03, D-2, D-34):* the keys are `panic.button`, `panic.start` and `panic.startOne` (one concept), now in EXPERIENCE.md › Microcopy. The selection is the 10 covered Key Concepts with the best Centrality Rank, and a Panic Round is marked on its Round record.
 
 ### 4.9 Local Persistence
 
@@ -384,6 +387,7 @@ The student can export a Note's progress and Study Set as a JSON file and import
 **Consequences (testable):**
 - Importing an exported file in another browser restores the same Key Concepts, Items and Mastery States.
 - An invalid or incompatible file is rejected with `import.invalid`, and existing progress is left untouched.
+- *Note (2026-12-03, D-37, D-41):* the file also holds the Note's Rounds, so an import restores Round history too. An imported Note is never archived, and the export list includes archived Notes.
 
 ### 4.10 Demo Mode
 
@@ -470,7 +474,7 @@ These requirements exist because the app is graded under the IBE160 Part 1 guide
   - links to the planning documents (brief, PRD, UX, architecture, epics), the AI session logs (`.logs/`), the QA evidence, and the tests;
   - **team status:** G75 is delivered solo by Tor Lysebo Andersen. The other registered member, Lasse S. Drage, dropped out before the product brief was written (September 2026) and has not contributed. This lets the examiner read the commit history correctly. The "Medlemmer" section of the current template README is updated to match.
 - **DR-2: Automated tests (QA, 15%).** One documented command runs the automated tests without an API key, using Fixtures. At a minimum, the tests cover Normalization and the Quote Check (FR-9), schema validation (FR-8), the Mastery table (FR-17), Round composition (FR-18), scoring (FR-14), the Readiness Score (FR-19) and the input rejections (FR-3).
-  The tests run automatically in CI (GitHub Actions) on every pull request and on `main`. A failing run blocks merge.
+  The tests run automatically in CI (GitHub Actions) on every pull request and on `main`. A failing run blocks merge. *Note (2026-12-03, D-10):* `main` has no branch protection, so GitHub does not block the merge itself; a pull request is merged only when CI is green, by convention (README › CI).
 - **DR-3: Content verification on reference notes (QA, 15%).** The repo keeps 2–3 reference notes that may be shared publicly (at least one in Norwegian), with their expected Key Concepts. A documented test run against them measures SM-1 to SM-3, including a manual spot check that the answers follow from the cited Passages.
 - **DR-4: Traceability (Process, 30%).** Stories reference FR-IDs, and commits and pull requests reference stories. Deviations from this PRD are recorded in the PRD (as an update) or in the sprint documents, with a reason.
 - **DR-5: Saved AI sessions (Process, 30%).** Prompts and AI sessions that drove decisions or code are kept in the repo (`.logs/` and the memlogs). They include examples where an AI suggestion was rejected or corrected.
@@ -541,7 +545,7 @@ If the core loop works well, the next step is depth rather than breadth:
 Measured on the reference notes (DR-3) unless stated otherwise.
 
 **Primary**
-- **SM-1: Concept coverage.** At least 80% of the expected Key Concepts of each reference note are matched by a generated Key Concept with at least one surviving Flashcard or Quiz Question. Matching is judged with a documented manual rubric (same term, or a clear synonym). Validates FR-6, FR-7 and FR-10.
+- **SM-1: Concept coverage.** At least 80% of the expected Key Concepts of each reference note are matched by a generated Key Concept with at least one surviving Flashcard or Quiz Question. Matching is judged with a documented manual rubric (same term, or a clear synonym). Validates FR-6, FR-7 and FR-10. *Note (2026-12-03, D-43):* SM-1 is judged on 4 Study Sets per reference note (the Fixture recording and 3 probe runs), and the mean must be at least 80%. Result in Story 5.1: 87.5%, 82.1% and 83.9% (`.docs/quality/report.md`).
 - **SM-2: Grounding.** 100% of the Items shown have passed the Quote Check (an automated test). In the manual spot check, at least 90% of the sampled Items have an answer that follows from the cited Passage. Validates FR-9, FR-12 and FR-16.
 - **SM-3: Pass rate.** At least 80% of the generated Items pass the Quote Check on each reference note. Validates FR-9 and the prompt quality.
   **If SM-3 is missed:** first tune the prompt; then try another model (Open Question 1). Lowering the 80% threshold, or loosening Normalization or the minimum Quote length, requires a PRD update with a recorded reason (DR-4, SM-C2).
@@ -557,7 +561,7 @@ Measured on the reference notes (DR-3) unless stated otherwise.
 
 ## 10. Open Questions
 
-1. Which AI provider and model? This is decided in the architecture, based on a quality comparison on the reference notes (candidates: Haiku 5.5, gpt-6-luna, Gemini Flash-Lite). The Consent notice (FR-5) names the chosen provider. The chosen tier must not use submitted Notes for training. This rules out the Gemini free tier for real Notes (R8). **Must be resolved before epics** (§8.1).
+1. Which AI provider and model? This is decided in the architecture, based on a quality comparison on the reference notes (candidates: Haiku 5.5, gpt-6-luna, Gemini Flash-Lite). The Consent notice (FR-5) names the chosen provider. The chosen tier must not use submitted Notes for training. This rules out the Gemini free tier for real Notes (R8). **Must be resolved before epics** (§8.1). *Resolved 2026-11-24 (D-15):* `anthropic/claude-haiku-5.5` via OpenRouter, with Zero Data Retention and data collection denied, chosen on the reference notes by Quote Check pass rate, surviving Items and generation time.
 2. *Resolved 2026-11-12:* the product name is Torsas læringsassistent (§11).
 3. Which reference notes, and which expected Key Concepts for each? Owner: Tor. They must be in the repo before generation prompts are tuned (DR-3). **Must be resolved before epics** (§8.1).
 
@@ -621,3 +625,5 @@ Decision and review-fix IDs resolve in `.memlog.md` (in this folder). **Decision
 **2026-11-19: Notes from the architecture (DR-4).** Two readings made in the architecture spine (`../../architecture/architecture-G75-andersen-drage-2026-11-18/ARCHITECTURE-SPINE.md`) and accepted by Tor, recorded as notes in place: FR-7, a Summary Point shortfall found only after the Quote Check is not retried automatically (AD-7, AD-19); NFR-3, the rate limit counts only live requests, not `/api/status` or Demo Mode (AD-5). No requirement values changed.
 
 **2026-11-21: Should cutoff moved by Tor.** §8.2 cutoff moved from 2026-12-01 to 2026-12-06, since implementation had not started on 2026-11-21. Tiers, cut order and the 2026-12-15 deadline are unchanged.
+
+**2026-12-03: Notes for the delivered app (DR-9, Story 5.3b-2).** Dated notes in place record what the app does where it departs from the text, each citing its row in `.docs/deviations.md`: FR-4 cache lookup before the send gate (D-30); FR-6 more than 15 Key Concepts trimmed (D-43); FR-7 at most 2 Quiz Questions per concept (D-6); FR-20 message keys and selection (D-2, D-34); FR-22 Rounds in the file, import un-archives (D-37, D-41); DR-2 merge on green CI by convention (D-10); SM-1 judged as a mean over 4 Study Sets (D-43); Open Question 1 resolved (D-15). No requirement values or thresholds changed.
