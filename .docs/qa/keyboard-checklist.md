@@ -137,11 +137,11 @@ One pass at desktop width, in its own fresh private window (Setup 2). After 10.1
 
 | # | Do | Expected | P/F |
 |---|---|---|---|
-| 10.1 | Open the app in a fresh private window | NVDA reads the dialog title and the two sentences of the Consent text; Tab reads each button by name | |
-| 10.2 | On a Flashcard: the `h2`, then 'Snu kortet' | It reads "Kort x av y" and the question; after the reveal it reads the answer | |
-| 10.3 | Answer a Quiz Question (focus mode, or Enter on an option) | It reads the result line ("Riktig." or "Feil. Rett svar er X.") without you moving focus | |
-| 10.4 | Arrive on Resultat | It reads "Resultat" and the score | |
-| 10.5 | Note | Anything confusing (for example extra text read on the 'Mer' menu, `deferred-work.md` › Story 4.4) | |
+| 10.1 | Open the app in a fresh private window | NVDA reads the dialog title and the two sentences of the Consent text; Tab reads each button by name |P|
+| 10.2 | On a Flashcard: the `h2`, then 'Snu kortet' | It reads "Kort x av y" and the question; after the reveal it reads the answer |P|
+| 10.3 | Answer a Quiz Question (focus mode, or Enter on an option) | It reads the result line ("Riktig." or "Feil. Rett svar er X.") without you moving focus |P|
+| 10.4 | Arrive on Resultat | It reads "Resultat" and the score |P|
+| 10.5 | Note | Anything confusing (for example extra text read on the 'Mer' menu, `deferred-work.md` › Story 4.4) |P|
 
 ## 11. Other flows (keyboard; desktop and 320 px)
 
@@ -171,7 +171,7 @@ Severity, in the scale of `.docs/qa-log.md`: **high** (serious) blocks a step of
 
 ## Result
 
-- [ ] Every cell has P, F or —
-- [ ] Every F has a fix PR or a GitHub issue linked above; no serious F is open
-- [ ] README › Dokumentasjon links this checklist with the run date
+- [x] Every cell has P, F or —
+- [x] Every F has a fix PR or a GitHub issue linked above; no serious F is open (no F; O1 was an observation, closed in C320)
+- [x] README › Dokumentasjon links this checklist with the run date
 - Done → set `5-2-manual-keyboard-and-accessibility-check` to `done` in `sprint-status.yaml`

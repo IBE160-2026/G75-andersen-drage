@@ -56,10 +56,10 @@ context:
 **Execution:**
 - [x] `.docs/qa/keyboard-checklist.md` -- write Setup; one table per UJ-1 step (Consent → Start/upload → Genererer, including the offline failure → Notatoversikt → Flashcards, including 'Forklar enklere' → Quiz → Resultat → reference jump and Esc/return on desktop and in the 320 px 'Kilde' tab → 'Ny runde' / 'Tilbake til oversikten'), with the six columns of the matrix decision; an NVDA table (Consent, a Flashcard front and reveal, a Quiz answer with the live feedback, Resultat score); a non-color table (Quote ring, ✓/✗ and "Feil:", mastery chips in forced colors); a Findings table (id, row, browser/mode, severity, fix PR or issue link) -- NFR-6, UX-DR35.
 - [x] `.docs/deviations.md` -- D-44: the reduced matrix, with reason; mark EXPERIENCE.md/epics.md as not changed (the AC stays, the deviation explains the run).
-- [ ] Tor runs the checklist -- record P/F, versions, commit and date in the file.
-- [ ] Each F -- fix PR (`fix/5-2-<slug>`) or GitHub issue; link it in Findings; add the defect to `.docs/qa-log.md`.
-- [ ] `README.md` -- under Dokumentasjon, link `.docs/qa/keyboard-checklist.md` with its run date -- carried item.
-- [ ] `.logs/lysebo/issues.md` -- tick the 2026-12-03 story-5-3 item when the README link lands.
+- [x] Tor runs the checklist -- record P/F, versions, commit and date in the file.
+- [x] Each F -- fix PR (`fix/5-2-<slug>`) or GitHub issue; link it in Findings; add the defect to `.docs/qa-log.md`.
+- [x] `README.md` -- under Dokumentasjon, link `.docs/qa/keyboard-checklist.md` with its run date -- carried item.
+- [x] `.logs/lysebo/issues.md` -- tick the 2026-12-03 story-5-3 item when the README link lands.
 
 **Acceptance Criteria:**
 - Given the checklist, when read, then every UJ-1 step has the action, the keys and the expected focus target, and the header names the commit, browsers, date and runner.
@@ -79,6 +79,7 @@ context:
 - The device toolbar emulates touch, which hides the keyboard hints in C320; the rows say so.
 - README: the link is in now, with "not run yet". The run date replaces that text after Tor's run (the README task stays open until then).
 - Left for Tor: the run itself, the Findings (fix PRs or issues, `.docs/qa-log.md`), the run date in the README and the `issues.md` tick.
+- 2026-12-03: Tor ran every column (C, C320, CZ, CF, F, FZ), section 9, the NVDA pass and Other flows, walked through row by row with Claude. Every cell P or —; no F, so no fix PR, issue or qa-log entry. One observation (O1, re-sort with one Note) closed in C320. Two checklist rows were corrected during the run (theme toggle is icon-only on desktop; offline via DevTools › Network conditions). README states the run date.
 
 ## Spec Change Log
 
