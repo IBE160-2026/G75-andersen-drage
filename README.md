@@ -50,13 +50,13 @@ Stopp med Ctrl+C og `docker compose down`. Testene kjøres med `docker compose r
 
 `docker compose run --rm test` kjører Vitest (`web/`), pytest (`proxy/`) og Playwright (`e2e/`) mot egne testtjenester, `web-test` og `proxy-test`, og avslutter med feilkode hvis en suite feiler. Testtjenestene står på et internt nettverk uten vei ut, `proxy-test` får aldri nøkkel (`.env` leses ikke), og grensen er hevet til 1000 per minutt så e2e aldri treffer den. Bygg på nytt etter kodeendringer: `docker compose --profile test build` eller `docker compose run --rm --build test`.
 
-**Skjermbildet** i denne README-en lages av et Playwright-skript (`e2e/screenshots/readme.shot.ts`) mot testtjenestene uten nøkkel: demomodus, eksempelnotatet «Smidig utvikling og Scrum» og et hopp til kilden, i 1280 × 800 og lyst tema. Skriptet er ingen test; `docker compose run --rm test` kjører det ikke. Det skriver `.docs/screenshots/notatoversikt.png`:
+**Skjermbildet** i denne README-en lages av et Playwright-skript (`e2e/screenshots/readme.shot.ts`) mot testtjenestene uten nøkkel: demomodus, eksempelnotatet «Smidig utvikling og Scrum» og et hopp til kilden, i 1280 × 800 og lyst tema. Skriptet er ingen test; `docker compose run --rm test` kjører det ikke. Tjenesten `screenshot` i `compose.yaml` bygger test-imaget, kjører skriptet og skriver `.docs/screenshots/notatoversikt.png`:
 
 ```sh
-docker compose --profile test build && docker compose run --rm -v "$PWD/.docs/screenshots:/repo/e2e/out" test bash -c "cd e2e && npx playwright test -c screenshot.config.ts"
+docker compose run --rm --build screenshot
 ```
 
-Kommandoen virker som den står i PowerShell 7 eller nyere, på macOS og på Linux. I Windows PowerShell 5.1 virker ikke `&&`; kjør da de to kommandoene etter hverandre. I Git Bash på Windows setter du `MSYS_NO_PATHCONV=1` foran `docker compose run`; ellers gjør Git Bash om stien i `-v`, og bildet havner ikke i repoet.
+Monteringen står i `compose.yaml`, ikke på kommandolinja, så kommandoen virker likt i alle skall (Git Bash, PowerShell, cmd, macOS og Linux).
 
 ## Konfigurasjon
 
@@ -155,12 +155,10 @@ Nettleseren kaller bare relative `/api/*`-stier. Next.js videresender dem til Pr
 
 ## Kontrakt
 
-Pydantic-modellene i `proxy/app/schemas.py` er eneste kilde for API-kontrakten. `web/api/schema.d.ts` genereres og committes. Kommandoen kjører i test-imaget, så den trenger bare Docker (Git Bash eller annet POSIX-skall):
+Pydantic-modellene i `proxy/app/schemas.py` er eneste kilde for API-kontrakten. `web/api/schema.d.ts` genereres og committes. Tjenesten `contract` i `compose.yaml` kjører i test-imaget uten nettverk, så den trenger bare Docker og virker i alle skall:
 
 ```sh
-docker compose --profile test build test
-docker compose run --rm --no-deps -v "$PWD/web/api:/repo/web/api" test bash -c \
-  "cd proxy && uv run --frozen python scripts/dump_openapi.py > openapi.json && cd ../web && npm run gen:api"
+docker compose run --rm --build contract
 ```
 
 CI genererer filen på nytt og feiler hvis den avviker fra det som er committet.
