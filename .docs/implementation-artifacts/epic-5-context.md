@@ -8,9 +8,9 @@ Make the delivery verifiable by the examiner without guesswork. Epic 5 adds no n
 
 ## Stories
 
-- Story 5.1: Measure content quality on the reference notes
+- Story 5.1: Measure content quality on the reference notes (done)
 - Story 5.2: Manual keyboard and accessibility check
-- Story 5.3: Complete README and planning documents that match the app
+- Story 5.3: Complete README and planning documents that match the app (done)
 - Story 5.4: Fresh-clone run before delivery
 
 ## Requirements & Constraints
@@ -81,5 +81,5 @@ The focus rules to verify are:
 ## Cross-Story Dependencies
 
 - 5.1 relies on the reference notes and expected concepts (Story 1.5), and on the Fixture and model-comparison tooling (Story 1.13). Any prompt or model change in 5.1 re-records Fixtures, so it can affect Demo Mode and the test suite.
-- 5.3 links to the outputs of 5.1 and 5.2. Its deviations list depends on the final state of the Epic 3 and Epic 4 cuts.
+- 5.3 (done) links to the outputs of 5.1 and 5.2; the README must point at the completed keyboard checklist with its run date once 5.2 runs it. The planning docs (PRD, EXPERIENCE.md, DESIGN.md, architecture spine, epics) were reconciled with the delivered app in 5.3b, and `.docs/deviations.md` (D-ids) records every change; a 5.2 fix that changes behavior adds a deviation and updates EXPERIENCE.md. The key-screen mockups are kept as design history and predate the app; check against the app and EXPERIENCE.md, not the mockups.
 - 5.4 depends on 5.3's README. A rehearsal is due at M2 (2026-12-04), and its README and CI findings must be fixed before the feature freeze. Any fix found in the final run means re-running the affected steps.

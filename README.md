@@ -216,7 +216,7 @@ GitHub Actions (`.github/workflows/ci.yml`) kjører testkommandoen og kontraktsj
 - **Avvik fra planen:** [.docs/deviations.md](.docs/deviations.md), med begrunnelse for hvert avvik.
 - **Specs per story og fiks:** [.docs/implementation-artifacts/](.docs/implementation-artifacts/), med review-funn i hver specs «Review Triage Log».
 - **Sesjonslogger:** [.logs/](.logs/), og åpne punkter i [.logs/lysebo/issues.md](.logs/lysebo/issues.md).
-- **Manuelle testpass:** [.docs/qa/](.docs/qa/).
+- **Manuelle testpass:** [.docs/qa/](.docs/qa/). [Tastatursjekklisten](.docs/qa/keyboard-checklist.md) går gjennom hele UJ-1 uten mus (Story 5.2): i Chromium ved full bredde, 320 px, 200 % zoom og i tvungne farger (forced colors), i Firefox ved full bredde og 200 % zoom ([D-44](.docs/deviations.md)), og med et kort NVDA-pass over samtykke, et kort, et quizsvar og resultatet. Kjørt 2026-12-03 av Tor, uten feil.
 - **Innholdskvalitet:** [rubrikken](.docs/quality/rubric.md) og [kvalitetsrapporten](.docs/quality/report.md).
 - **Tester:** Vitest ved siden av koden i [web/](web/) (`web/**/*.test.ts` og `*.test.tsx`), pytest i [proxy/tests/](proxy/tests/) og Playwright i [e2e/](e2e/). Alle kjøres med `docker compose run --rm test`.
 - **QA-logg:** [.docs/qa-log.md](.docs/qa-log.md), feil i KI-generert kode som review, manuelle testpass og fiks-PR-er fant. Feil med alvorlighet high og medium er beskrevet hver for seg (hva som var galt, hvordan den ble funnet og hvordan den ble rettet); low er talt opp per spec.
