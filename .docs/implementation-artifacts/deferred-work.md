@@ -39,3 +39,11 @@
 - source_spec: `.docs/implementation-artifacts/spec-5-1-measure-content-quality-on-the-reference-notes.md`
   summary: `web/scripts/export-simpler-items.ts` runs `verifyStudySet` on the Fixture's raw draft without the D-43 concept trim, so Fixtures carry Simpler entries (and `--simpler` makes model calls) for concepts the Proxy drops.
   evidence: Review of Story 5.1 (verification-gap layer). The committed `nb-smidig-scrum.md` Fixture has 21 raw concepts and 36 `simpler` entries, 10 of them for trimmed concepts; `export-simpler-items.test.ts:59-78` pins the untrimmed behaviour. Harmless today (Demo never asks for them); fix by trimming by `centralityRank` in `simplerItems` as `rules.py` does and testing against the trimmed set.
+
+- source_spec: `.docs/implementation-artifacts/spec-5-3-complete-readme.md`
+  summary: Story 5.3b: update the PRD, EXPERIENCE.md, DESIGN.md, the architecture spine and `epics.md` for every `done` row in `.docs/deviations.md` (D-1 to D-43) and set them `reconciled`; fill "Should-feature cuts" (none cut, all six flags `true`, flag-off e2e tests skipped in CI per epic-4 retro V1, flags kept by Tor's decision 2026-12-03); reconcile the D-37 export-list order; add the README line that the planning documents match the app.
+  evidence: Split from Story 5.3 by Tor (2026-12-03): 41 of 43 deviations still `done`, about 43 000 words of planning documents; independent of the README. Carries `issues.md` items for D-2/D-34, D-23 read-through, D-36, D-37, D-38, D-39 and epic-4 retro V1.
+
+- source_spec: `.docs/implementation-artifacts/spec-5-3-complete-readme.md`
+  summary: Create `.docs/qa-log.md` (DR-8): one row per defect in AI-generated code (review findings with verdict `patch`) taken from each spec's Review Triage Log, with what was wrong, how it was found (review layer) and how it was fixed, linked to spec and PR; then add the QA-log link to the README's documentation list.
+  evidence: Split from Story 5.3 by Tor (2026-12-03): DR-8 requires the file and the README must link to it, but it was never created; the findings exist only in the specs' triage logs.
