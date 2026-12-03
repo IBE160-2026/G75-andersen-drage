@@ -65,7 +65,7 @@ Tier per PRD §8.1: **Core** / **Then** / **Should** (Should cutoff 2026-12-06).
 **Delivery requirements (IBE160, PRD §6)** — apply to every epic:
 
 - DR-1: One-command start + README (prerequisites, commands, config, screenshot, Demo as default path, folder overview, links to planning docs/logs/QA/tests, team status: solo by Tor; Lasse S. Drage dropped out before the brief).
-- DR-2: One documented test command without API key, using Fixtures; covers Normalization/Quote Check, schema validation, Mastery table, Round composition, scoring, Readiness, input rejections; runs in GitHub Actions on every PR and `main`; failing run blocks merge.
+- DR-2 (merge on green CI by convention, D-10): One documented test command without API key, using Fixtures; covers Normalization/Quote Check, schema validation, Mastery table, Round composition, scoring, Readiness, input rejections; runs in GitHub Actions on every PR and `main`; failing run blocks merge.
 - DR-3: 2–3 shareable reference notes (≥ 1 Norwegian) with expected Key Concepts; documented run measuring SM-1–SM-3 incl. manual spot check.
 - DR-4: Traceability — stories reference FR-IDs; commits and PRs reference stories; deviations recorded.
 - DR-5: Saved AI sessions in `.logs/` and memlogs, naming story/FR and resulting commit/PR, incl. rejected/corrected AI suggestions.
@@ -80,25 +80,25 @@ From the architecture spine (AD-1–AD-21). **No starter template is named**; Ep
 
 - AD-1: Stack — Next.js 16.4 / React 19.3 / TypeScript 6.0 frontend; FastAPI 0.165 + pydantic-ai-slim[openrouter] Proxy; no database, cache server, auth, hosting.
 - AD-2: `docker compose up` starts `web` (`next start`) and `proxy`; only `web` published on `127.0.0.1:3000`; `env_file` optional for `proxy` only; every variable except `OPENROUTER_API_KEY` defaulted; proxy healthcheck gates web; profiles `dev` and `test`.
-- AD-3: Logic split — browser owns extraction, Normalization, Passages, Note Hash, IDs, Quote Check, option uniqueness, post-check floors, Mastery, Round, scoring, Readiness, persistence; Proxy owns prompts + `PROMPT_VERSION`, model call, Pydantic validation, text-independent count rules, the single retry, Fixtures and guards.
+- AD-3: Logic split — browser owns extraction, Normalization, Passages, Note Hash, IDs, Quote Check, option uniqueness, post-check floors, Mastery, Round, scoring, Readiness, persistence; Proxy owns prompts + `PROMPT_VERSION`, model call, Pydantic validation, text-independent count rules (more than 15 concepts trimmed to the best 15 (D-43), at most 2 Quiz Questions per concept (D-6)), the single retry, Fixtures and guards.
 - AD-4: Pydantic models in `proxy/app/schemas.py` (camelCase aliases) are the only contract; `web/api/schema.d.ts` generated with `openapi-typescript` and committed; CI fails on diff.
 - AD-5: Browser calls only relative `/api/*`; Next.js rewrite to `http://proxy:8000` with `proxyTimeout` 100 000 ms; origin guard (POST needs allowed Origin, GET without Origin ok, other Origin → 403); rate limit counts only live POSTs (`RATE_LIMIT_PER_MIN`, default 10).
 - AD-6: Three endpoints only — `GET /api/status`, `POST /api/study-set`, `POST /api/simpler`; errors are HTTP status + `{code}` with a Microcopy key; status fetched at startup with 3 retries; client maps unknown failures to `err.generation` / `simpler.fail`; test that every Proxy code is a key in `messages.ts`.
 - AD-7: Only the Proxy retries, only study-set, once; 90 s browser abort, 85 s Proxy deadline, `GENERATION_TIMEOUT_S=40` per attempt; Simpler one attempt, `SIMPLER_TIMEOUT_S=15`; browser never auto-retries.
 - AD-8: One extraction pipeline in a Web Worker (terminated after 15 s → `err.unreadable`): lines → paragraphs (table rows/list items separate) → Normalization → sentence split → Passages `p1…pn`, persisted and reused everywhere; per-format rules for `.md/.txt`, `.docx` (mammoth + htmlparser2), PDF (unpdf, repeated header/footer removal); `normalizationVersion`; Fixture-hash test.
 - AD-9: Identity defined once in `core/` — SHA-256 Note Hash, Passage IDs, `k-`+slug concept IDs (collisions dropped), Item IDs (`.fc{n}`, `.qq{n}`, `sp{n}`) assigned before the Quote Check, cache key `{noteHash}:{promptVersion}:{model}`, Demo records keyed `demo:{noteHash}`.
-- AD-10: `web/storage/` is the only storage code — IndexedDB (idb) for records, localStorage for settings (Consent, theme, demoMode, shortcuts, warnings); Zod validation on read/import; `schemaVersion` with tested migrations; reset per Note with `storage.reset`; memory fallback with `storage.unavailable`.
+- AD-10: `web/storage/` is the only storage code — IndexedDB (idb) for records, localStorage for settings (Consent, theme, demoMode, shortcuts, warnings); Zod validation on read/import; `schemaVersion` with tested migrations; a Note with a newer `schemaVersion` is skipped, an unreadable Note is reset with `storage.reset` (D-35); memory fallback with `storage.unavailable`, copying stored records on a quota failure (D-32).
 - AD-11: State mutation path — UI event → `core/` pure function → persist via `storage/` → render; one `NoteSession` React context; single-flight `api/` per Note Hash / Item ID; every request has an `AbortSignal`; late responses for a closed Note discarded.
 - AD-12: Demo uses the same endpoints with `mode: "demo"`; Fixture files `proxy/fixtures/{noteHash}.json` run through the same validation; two-step recording (`export-passages.ts` → `record_fixtures.py`); samples copied into `web/public/samples/` with a manifest; pytest validates every Fixture.
-- AD-13: OpenRouter with `{zdr: true, data_collection: "deny", require_parameters: true}`, JSON-schema output, no temperature/top_p; `OPENROUTER_MODEL` (provisional `anthropic/claude-haiku-5.5`); final pick via `web/scripts/evaluate.ts` on the reference notes incl. NFR-4 timings; Note text only as delimited JSON data; `PROMPT_VERSION` bumped per prompt change; injection test note in `reference-notes/edge-cases/`; Consent names OpenRouter and the model; key with credit limit.
-- AD-14: Proxy keeps nothing — lazy provider (starts and serves status/Demo with no key), no runtime files, guard-only log line, uvicorn access log off, noisy loggers at WARNING, error handlers return `{code}` without echoing input, marker test.
+- AD-13: OpenRouter with `{zdr: true, data_collection: "deny", require_parameters: true}`, JSON-schema output, no temperature/top_p; `OPENROUTER_MODEL` (`anthropic/claude-haiku-5.5`, chosen 2026-11-24 via `web/scripts/evaluate.ts` on the reference notes (D-15)); reasoning off, output cap 8 000 tokens (D-42); Note text only as delimited JSON data; `PROMPT_VERSION` bumped per prompt change; injection test note in `reference-notes/edge-cases/`; Consent names OpenRouter and the model; key with credit limit.
+- AD-14: Proxy keeps nothing — lazy provider (starts and serves status/Demo with no key), no runtime files, guard-only log line, uvicorn access log off, noisy loggers at WARNING, no telemetry SDK (the `logfire-api` / `opentelemetry-api` shims stay, D-7), error handlers return `{code}` without echoing input, marker test.
 - AD-15: Styling — `web/styles/tokens.css` with all DESIGN.md tokens (`:root` Lesesal, `[data-theme="dark"]` Kveldsmodus); CSS Modules per component; Radix Primitives for Dialog, DropdownMenu, Tabs, Switch; no Tailwind; client-side rendering with a pre-paint inline script setting `data-theme`/`data-consent`; theme always light while the dark-mode flag is off.
-- AD-16: `<html lang="nb">`; every UI string from `web/i18n/messages.ts` keyed by Microcopy keys; `StudySet.language` checked against an allow-list (fallback `und`) and set as `lang` on generated content.
+- AD-16: `<html lang="nb">`; every UI string from `web/i18n/messages.ts` keyed by Microcopy keys; `StudySet.language` checked against the allow-list `nb nn no da sv fi is en de fr es it nl pl` (fallback `und`, D-9) and set as `lang` on generated content.
 - AD-17: `web/features.ts` exports one boolean per Should feature (FR-20, FR-22, FR-26, FR-27, dark mode); entry points render only when the flag is true; the completing story turns it on; schema fields exist from the start.
 - AD-18: `docker compose run --rm test` runs Vitest (core, extract, reference notes, edge cases), pytest (Proxy with stubbed model: 90 s budget, no-key boot, origin/rate limit, Fixture validation) and Playwright + axe (full Demo loop, double submit, double 'Prøv igjen', reload mid-generation); same command in GitHub Actions plus the contract-diff check.
 - AD-19: `core/verifyStudySet(raw, passages)` — assign IDs, drop duplicate concepts, Quote Check + option uniqueness, floors (`err.generation` / `err.tooFewItems`), returns `VerifiedStudySet` (concepts with `covered`, surviving Items, `model`, `promptVersion`, `language`, `cacheKey`); only this type is stored, rendered and exported; Fixtures and imports use the same function.
-- AD-20: `core/gate.ts` `canSend(settings, status, mode)` — demo → ok; no Consent → `consent.declined`; no key → `err.noKey`; else ok; called by `api/` before every POST.
-- AD-21: IndexedDB stores `notes`, `studySets`, `conceptProgress`, `rounds` with fixed fields and transaction rules (replace Study Set + prune progress; start Round + last-shown; one transaction per answer; active Round resumed never recomposed; delete/archive over all records); Readiness never stored; Simpler not persisted; export format `{format: "torsa-export", exportVersion: 1, …}` with re-hash and re-verify on import.
+- AD-20: `core/gate.ts` `canSend(settings, status, mode)` — demo → ok; no Consent → `consent.declined`; no key → `err.noKey`; else ok; called by `api/` before every POST; Explain Simpler takes its mode from the Note key (`isDemoKey`), not the Demo Mode setting (epic-3 retro item 18).
+- AD-21: IndexedDB stores `notes`, `studySets`, `conceptProgress`, `rounds` with fixed fields and transaction rules (replace Study Set + prune progress; start Round + last-shown; one transaction per answer; active Round resumed never recomposed; delete/archive over all records); Readiness never stored; Simpler not persisted; export format `{format: "torsa-export", exportVersion: 1, note, studySet, conceptProgress, rounds}` with re-hash, re-verify and Round checks on import, and an imported Note un-archived (D-37, D-41).
 - Consistency conventions: PRD glossary terms in identifiers; ISO 8601 UTC timestamps; `{code}` errors end-to-end, no throw to React; no Note content in browser console; README obligations (`docker compose up`, Demo default, test command, OMML limitation, last write wins, storage-deletion warning, OpenRouter credit limit).
 
 ### UX Design Requirements
@@ -123,7 +123,7 @@ From DESIGN.md (visual identity, tokens) and EXPERIENCE.md (structure, behavior)
 - UX-DR16: Keyboard shortcuts — Space / 1 / 2 on Flashcards, 1–4 in Quiz; fire only when 'Hurtigtaster' is on, no dialog/menu open, focus inside the region and not on a control; handled Space never scrolls; keyboard hints (mono; 'Mellomrom' via `kbd.space`) `aria-hidden` with `aria-keyshortcuts`, hidden when off or touch-only.
 - UX-DR17: Resultat row — `h2` "Spørsmål {x}", question (serif), `result.yours` with ✓/✗ (`aria-hidden`), `result.correct` only on misses, Quote block + reference with 'Tilbake til resultatet'.
 - UX-DR18: Mastery chip ('ny' / 'usikker' / 'kan') and Concept chip — pills with text labels, never color only.
-- UX-DR19: Notatoversikt — Readiness (larger `headline`), Summary Points (`h2` 'Sammendrag') with compact Quote blocks, Key Concept list (`h2` 'Nøkkelbegreper') ordered by Centrality Rank with mastery chips, not-covered shown as "ingen verifiserte elementer"; 'Start runde' + hint (`overview.start`).
+- UX-DR19: Notatoversikt — Readiness (larger `headline`), then 'Start runde' + hint (`overview.start`) leading the study panel, before the Summary Points (D-25); Summary Points (`h2` 'Sammendrag') with compact Quote blocks, Key Concept list (`h2` 'Nøkkelbegreper') ordered by Centrality Rank with mastery chips, not-covered shown as "ingen verifiserte elementer".
 - UX-DR20: Interrupted-round banner — `banner.interrupted` with 'Fortsett' (primary) / 'Ny runde' (secondary); 'Start runde' hidden while it shows.
 - UX-DR21: Buttons — primary/secondary/ghost per tokens, one primary per view, min 44 px touch height; pending = `aria-disabled`, ignores activation, keeps focus.
 - UX-DR22: Focus ring — `:focus-visible` 3 px `focus` with 2 px offset on every interactive element, inset inside scroll containers; never removed.
@@ -263,7 +263,7 @@ So that I can run the project on a clean machine without knowing it.
 
 **Given** a pull request or a push to `main`
 **When** GitHub Actions runs
-**Then** it runs the same test command plus a contract-diff check that fails if regenerated `schema.d.ts` differs, and a failing run blocks merge
+**Then** it runs the same test command plus a contract-diff check that fails if regenerated `schema.d.ts` differs; a pull request is merged only when the run is green, by convention, since `main` has no branch protection (D-10)
 
 **Given** the README
 **When** a reader follows it
@@ -781,7 +781,7 @@ So that the app learns what I know and I can check the answer against my Note.
 **Given** a revealed Flashcard
 **When** I press 'Kunne det' or 'Kunne det ikke'
 **Then** `updateMastery` runs and, in one transaction, the concept's Mastery State and the answer on the Round are stored; the Mastery chip updates; the next Flashcard shows with focus on its heading
-**And** after the last Flashcard the Round moves to its Quiz part (or to Resultat if the Round has no Quiz Questions)
+**And** after the last Flashcard the Round moves to its Quiz part; a Round with no Quiz Questions is complete after its last Flashcard and returns to Notatoversikt, since it has no Resultat (D-23)
 
 **Given** the source reference on a Flashcard
 **When** I activate it
@@ -842,7 +842,7 @@ So that I know where I stand and can check what I got wrong in my own Note.
 
 **Given** a finished Quiz
 **When** Resultat opens
-**Then** the `h1` shows `result.score` ("{n} av {m} riktige"), and each Quiz Question has a row with `h2` "Spørsmål {x}", the question in serif, `result.yours` with ✓/✗ (`aria-hidden`, plus text), `result.correct` only on missed questions, and the Quote block with its source reference
+**Then** the `h1` reads "Resultat" and `result.score` ("{n} av {m} riktige") follows as a paragraph (D-23), and each Quiz Question has a row with `h2` "Spørsmål {x}", the question in serif, `result.yours` with ✓/✗ (`aria-hidden`, plus text), `result.correct` only on missed questions, and the Quote block with its source reference
 
 **Given** a source reference on a Resultat row
 **When** I activate it
@@ -850,7 +850,7 @@ So that I know where I stand and can check what I got wrong in my own Note.
 
 **Given** Resultat
 **When** I press 'Tilbake til oversikten'
-**Then** Notatoversikt shows each concept's updated Mastery chip ('ny' / 'usikker' / 'kan'), and the Round is stored as completed with `completedAt`
+**Then** Notatoversikt shows each concept's updated Mastery chip ('ny' / 'usikker' / 'kan'); the Round was already stored as `complete` with `completedAt` in the transaction of its last answer (D-20, D-22)
 
 **Given** Resultat at desktop and 320 px
 **When** checked
@@ -880,7 +880,7 @@ So that repeated practice moves me forward instead of repeating the same thing.
 
 **Given** a closed and reopened browser tab (same session data)
 **When** I open the Note again
-**Then** Mastery States and last-shown times are unchanged (resuming an interrupted Round is Epic 3)
+**Then** Mastery States and last-shown times are unchanged, and reopening a Round's URL shows the stored Round at its first unanswered Item, never recomposed (D-26); the Notatoversikt banner for an interrupted Round is Story 3.5
 
 **Given** Playwright in Demo Mode with no key
 **When** the full UJ-1 loop runs on the Norwegian sample (Notatoversikt → Flashcards → Quiz → Resultat → reference jump → next Round)
@@ -919,9 +919,9 @@ So that I can pick up where I left off without uploading again.
 **When** 'Dine notater' renders
 **Then** the empty state `start.empty` is the `h1`, with the next-step line and the upload / demo actions, and the 'Legg til et notat' heading is not shown
 
-**Given** a Round is completed (Resultat reached)
+**Given** a Flashcard mark or Quiz answer
 **When** it is stored
-**Then** the Note's `lastPractisedAt` is set in the same transaction, and the list order updates
+**Then** the Note's `lastPractisedAt` is set to `answeredAt` in the same transaction, on every stored answer and not only the one that completes the Round (D-36), and the list order updates
 
 **Given** Vitest and Playwright
 **When** the suites run
@@ -968,9 +968,9 @@ So that I save time and cost and never lose what I have learned.
 
 **Acceptance Criteria:**
 
-**Given** a Note whose Note Hash is stored and whose `currentCacheKey` equals `{noteHash}:{promptVersion}:{model}` from `/api/status`
+**Given** a Note whose Note Hash is stored and whose `currentCacheKey` equals `{noteHash}:{promptVersion}:{model}` from `/api/status` (in Demo Mode: any valid stored Demo Note, whatever its cache key, D-30)
 **When** I upload it again (any file name)
-**Then** its stored Notatoversikt opens with its Mastery States and no request reaches the Proxy
+**Then** its stored Notatoversikt opens with its Mastery States and no request reaches the Proxy; the lookup runs before the send gate, so no Consent or key is needed, and a hit only sets `archived: false` (D-30)
 
 **Given** a stored Note whose cache key differs (prompt version or model changed)
 **When** I re-supply it
@@ -1004,7 +1004,7 @@ So that I can use notes from anywhere, such as a web page or a chat.
 
 **Given** the start area
 **When** it renders
-**Then** a text area with a visible label 'Lim inn tekst' and the button `start.paste.submit` ("Lag kort og quiz") is shown beside the drop zone
+**Then** a text area with a visible label 'Lim inn tekst' and the button `start.paste.submit` ("Lag kort og quiz") is shown under the drop zone, so Tab goes file input → text area → button at every width (D-31)
 
 **Given** pasted text
 **When** I submit it
@@ -1039,11 +1039,13 @@ So that closing the tab by accident never costs me my answers.
 
 **Given** the banner
 **When** I press 'Ny runde'
-**Then** the old Round is marked incomplete, its answered questions stay scored in Mastery, and a new Round is composed
+**Then** the old Round is set to `abandoned`, its answered questions stay scored in Mastery, and a new Round is composed through the 'Start runde' path (D-29)
 
 **Given** Playwright
 **When** the page is reloaded mid-Flashcards and mid-Quiz
 **Then** every given answer is kept, the banner shows the right counts, and both 'Fortsett' and 'Ny runde' work
+
+**Note (D-26):** reloading or reopening a Round's own URL already resumes it at the first unanswered Item since Epic 2 (Stories 2.2 and 2.3); this story adds the banner on Notatoversikt.
 
 ### Story 3.6: Explain Simpler
 
@@ -1090,7 +1092,7 @@ So that I never get stuck and know when my progress is at risk.
 
 **Given** stored records with an older `schemaVersion`
 **When** they are read
-**Then** they are migrated by tested migration functions; data that fails Zod validation or has an unknown version is reset for that Note only, with `storage.reset`
+**Then** they are migrated by tested migration functions; a Note with any record whose `schemaVersion` is newer than the app's is skipped (not listed, not reset, not overwritten; its URL shows `note.missing`), and a Note with data that fails Zod validation or without its current Study Set is reset for that Note only, with `storage.reset` (D-35)
 
 **Given** IndexedDB is unavailable or a write fails with a quota error
 **When** I use the app
@@ -1255,7 +1257,7 @@ So that I do not lose my progress when browser data is deleted.
 
 **Given** `features.exportImport` is `true`
 **When** I open Innstillinger › Lagring
-**Then** I can pick a Note and export it, and I can choose a file to import
+**Then** I can pick a Note and export it (the list holds non-archived Notes first, then archived ones, D-41), and I can choose a file to import
 
 **Given** an export
 **When** it is written
@@ -1263,7 +1265,7 @@ So that I do not lose my progress when browser data is deleted.
 
 **Given** an import file
 **When** it is read
-**Then** it is Zod-validated, the Note Hash is recomputed from its Passages and must match, and the Study Set is re-run through `verifyStudySet`; only then are the records written in one transaction (replacing any existing records for that Note Hash)
+**Then** it is Zod-validated, the Note Hash is recomputed from its Passages and must match, and the Study Set is re-run through `verifyStudySet`; every Round is checked by status (an `active` Round must belong to the file's Study Set; other Rounds must pass the Quote Check) and no `roundId` may be stored under another Note Hash (D-41); only then are the records written in one transaction (replacing any existing records for that Note Hash), with the Note `archived: false` (D-41)
 
 **Given** an invalid, incompatible or tampered file
 **When** I import it
@@ -1285,12 +1287,12 @@ So that I spend my last hour on what matters most.
 
 **Given** `core/composePanicRound(input)`
 **When** it runs
-**Then** it returns the 10 eligible concepts with the best Centrality Rank (all, if fewer than 10), ordered shaky → new → known, each contributing items as in FR-18, with unit tests for ≥ 10, < 10 and mixed states
+**Then** it returns the 10 covered concepts with the best Centrality Rank (D-34) (all, if fewer than 10), ordered shaky → new → known, each contributing items as in FR-18, with unit tests for ≥ 10, < 10 and mixed states
 
 **Given** `features.panicMode` is `true` and Notatoversikt with no interrupted Round
 **When** I press 'Eksamen om en time' (secondary button beside 'Start runde')
 **Then** a Round composed by `composePanicRound` starts through the same Round transaction as Story 2.1, and its start shows the new key `panic.start` ("Eksamen om en time: de {n} viktigste begrepene.")
-**And** `panic.start` is added to `messages.ts` and recorded as a deviation to update EXPERIENCE.md (DR-9)
+**And** `panic.start` is added to `messages.ts` with `panic.button` and the one-concept form `panic.startOne`, and the Round record gets the optional field `panic: true`, so the start line also shows after a reload or 'Fortsett' (D-2, D-34)
 
 **Given** a Panic Round
 **When** it runs
