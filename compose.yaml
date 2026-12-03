@@ -76,7 +76,7 @@ services:
 
   test:
     profiles: [test]
-    build:
+    build: &test-build
       context: .
       dockerfile: e2e/Dockerfile
     environment:
@@ -86,6 +86,32 @@ services:
         condition: service_healthy
     networks: [test]
     ipc: host
+
+  # Tools on the test image. The bind mounts live here, not on the command line, so no shell
+  # (Git Bash path conversion, PowerShell 5.1) can rewrite them.
+  # README screenshot (Story 5.3): `docker compose run --rm --build screenshot`.
+  screenshot:
+    profiles: [test]
+    build: *test-build
+    environment:
+      BASE_URL: http://web-test:3000
+    depends_on:
+      web-test:
+        condition: service_healthy
+    networks: [test]
+    ipc: host
+    volumes:
+      - ./.docs/screenshots:/repo/e2e/out
+    command: ["bash", "-c", "cd e2e && npx playwright test -c screenshot.config.ts"]
+
+  # Contract types from the Pydantic schemas: `docker compose run --rm --build contract`.
+  contract:
+    profiles: [test]
+    build: *test-build
+    network_mode: none
+    volumes:
+      - ./web/api:/repo/web/api
+    command: ["bash", "-c", "cd proxy && uv run --frozen python scripts/dump_openapi.py > openapi.json && cd ../web && npm run gen:api"]
 
   proxy-dev:
     profiles: [dev]

@@ -4,6 +4,16 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder gruppens applikasjon (Torsas læringsassistent) og dokumentasjon av utvikling, testing og kvalitetssikring med KI.
 
+## Hva appen gjør, og for hvem
+
+Torsas læringsassistent er for studenter som har egne notater og lite tid før eksamen. Du laster opp et notat (`.txt`, `.md`, `.docx` eller PDF med tekst) eller limer inn tekst. Appen finner nøkkelbegrepene og lager et kort sammendrag, flashcards og en quiz med poengsum. Neste runde starter med det du ikke kunne. Hvert sammendragspunkt, kort og quizspørsmål viser sitatet fra ditt eget notat det bygger på, og koden sjekker at sitatet faktisk står i avsnittet det viser til. Du trenger ingen konto: alt lagres i nettleseren. Appen dekker med vilje bare det mest sentrale i notatet, og den er et supplement til lesingen, ikke en erstatning.
+
+Appen er ikke laget for den som vil dekke hele pensum, for lærere som lager innhold til en klasse, eller for repetisjon med intervaller over lang tid.
+
+![Notatoversikt i demomodus for eksempelnotatet «Smidig utvikling og Scrum»: kildepanelet til venstre med det markerte sitatet i P5, studiepanelet til høyre med «Klar for eksamen 0 %», «Start runde», «Eksamen om en time» og sammendraget med kilder.](.docs/screenshots/notatoversikt.png)
+
+*Notatoversikt i demomodus, etter et hopp til kilden P5.* Skjermbildet lages på nytt med kommandoen under «Kommandoer».
+
 ## Medlemmer
 
 - Tor Lysebo Andersen
@@ -40,6 +50,14 @@ Stopp med Ctrl+C og `docker compose down`. Testene kjøres med `docker compose r
 
 `docker compose run --rm test` kjører Vitest (`web/`), pytest (`proxy/`) og Playwright (`e2e/`) mot egne testtjenester, `web-test` og `proxy-test`, og avslutter med feilkode hvis en suite feiler. Testtjenestene står på et internt nettverk uten vei ut, `proxy-test` får aldri nøkkel (`.env` leses ikke), og grensen er hevet til 1000 per minutt så e2e aldri treffer den. Bygg på nytt etter kodeendringer: `docker compose --profile test build` eller `docker compose run --rm --build test`.
 
+**Skjermbildet** i denne README-en lages av et Playwright-skript (`e2e/screenshots/readme.shot.ts`) mot testtjenestene uten nøkkel: demomodus, eksempelnotatet «Smidig utvikling og Scrum» og et hopp til kilden, i 1280 × 800 og lyst tema. Skriptet er ingen test; `docker compose run --rm test` kjører det ikke. Tjenesten `screenshot` i `compose.yaml` bygger test-imaget, kjører skriptet og skriver `.docs/screenshots/notatoversikt.png`:
+
+```sh
+docker compose run --rm --build screenshot
+```
+
+Monteringen står i `compose.yaml`, ikke på kommandolinja, så kommandoen virker likt i alle skall (Git Bash, PowerShell, cmd, macOS og Linux).
+
 ## Konfigurasjon
 
 Kopier `.env.example` til `.env` (filen er git-ignorert) og fyll inn det du trenger. Bare Proxy-tjenesten leser `.env`; nettleseren får ingen hemmeligheter.
@@ -66,10 +84,15 @@ compose.yaml        web, proxy; profilene dev og test
 .env.example        alle Proxy-variabler uten verdier
 web/                Next.js-appen (app/, components/, core/, extract/, storage/, api/, i18n/, styles/)
 proxy/              FastAPI-Proxy (app/, fixtures/, recordings/, scripts/, tests/)
-e2e/                Playwright-tester og test-imaget
+e2e/                Playwright-tester og test-imaget (screenshots/: skriptet for skjermbildet, ikke en test)
 scripts/test.sh     kjører alle testsuitene i test-tjenesten
 reference-notes/    referansenotater (DR-3)
 .docs/              planleggingsdokumenter (PRD, arkitektur, UX, stories)
+.docs/quality/      rubrikk og rapport for innholdskvaliteten (Story 5.1)
+.docs/qa/           manuelle testpass og prøvekjøring fra ren klon
+.docs/screenshots/  skjermbildet i denne README-en
+.logs/              sesjonslogger fra utviklingen med KI, og åpne punkter (issues.md)
+.github/            CI (workflows/ci.yml)
 ```
 
 ## App-skallet
@@ -88,7 +111,18 @@ reference-notes/    referansenotater (DR-3)
 - **Forklar enklere:** på baksiden av et kort (etter «Kunne det ikke» og «Kunne det») og på et besvart quizspørsmål (foran «Neste spørsmål») står knappen «Forklar enklere». Ett trykk sender én `POST /api/simpler` (`web/api/simpler.ts`, avbrytes etter 20 s, ingen nye forsøk av seg selv); trykker du igjen mens den venter, sendes ingenting, og under knappen står «Lager en enklere forklaring …». Forklaringen vises bare hvis den viser til det samme avsnittet som kortet og sitatet består sitatkontrollen mot det lagrede avsnittet (`web/core/simpler.ts`); da kommer teksten, sitatet og «Kilde: Pn» under knappen. Ellers, og ved enhver feil, står «Fant ingen enklere forklaring med verifisert kilde. Her er sitatet fra notatet ditt.» med kortets eget sitat. Forklaringen lagres aldri: den forsvinner ved neste kort eller spørsmål og ved ny innlasting, men blir stående når du bytter til fanen «Kilde» og tilbake. Uten samtykke eller nøkkel sendes ingenting, og feilmeldingen vises. I demomodus kommer forklaringen fra Fixturen, og ingen notattekst sendes (D-33).
 - **Lagring:** alt lagres bare i denne nettleseren (`web/storage/`). Noen nettlesere sletter lagrede data etter en tid, eller når et privat vindu lukkes; første gang du kommer til *Dine notater* etter samtykket, står en advarsel om dette under overskriften, og den står alltid under *Innstillinger › Lagring*. Har du appen åpen i flere faner, vinner den siste skrivingen; fanene låser ikke for hverandre. Hver post har en `schemaVersion`, og eldre versjoner gjøres om av testede migreringer (`web/storage/migrate.ts`, ingen ennå fordi versjon 1 er den eneste). Kan en post ikke leses (feil form eller ukjent versjon), slettes bare det notatet med all fremdrift, og *Dine notater* viser «Lagrede data kunne ikke leses og er tilbakestilt.» (åpnes notatet via lenke, står meldingen der i stedet for «Fant ikke notatet»). Mangler IndexedDB (blokkert lagring, noen private vinduer), eller er disken full, bruker appen en database i minnet resten av økta: alt virker, men en stripe under topplinjen sier «Fremgangen din lagres ikke.», og det som er gjort etterpå, forsvinner ved ny innlasting. Er disken full, kopieres alt som er lagret, til minnet først.
 - **Demomodus:** se egen seksjon under.
-- **Funksjonsflagg:** `web/features.ts` har ett flagg per Should-funksjon (hurtigtaster, «Eksamen om en time», eksport/import, arkiv, viktighet, mørk modus). Alle er `false`; et inngangspunkt vises bare når flagget er `true`.
+- **Funksjonsflagg:** `web/features.ts` har ett flagg per Should-funksjon (hurtigtaster, «Eksamen om en time», eksport/import, arkiv, viktighet, mørk modus). Alle seks er `true`, så ingen Should-funksjon er kuttet (se «Funksjoner i v1»). Settes et flagg til `false`, skjules funksjonens inngangspunkt.
+
+## Funksjoner i v1
+
+Ut over kjerneløkka over har v1 disse seks Should-funksjonene (Epic 4). Hver av dem står bak sitt flagg i `web/features.ts`.
+
+- **Hurtigtaster** (Story 4.1): i en runde snur Mellomrom kortet, 1 er «Kunne det ikke» og 2 er «Kunne det», og 1–4 velger svar A–D i quizen. Tastene virker når fokus står på overskriften eller inne i kortet eller spørsmålet, ikke på en knapp eller lenke, og aldri mens en dialog eller «Mer»-menyen er åpen. Knappene viser tasten sin. Bryteren «Hurtigtaster» under *Innstillinger › Studier* slår dem av (de er på fra start).
+- **Viktighet** (Story 4.2): hver rad i «Dine notater» har en nedtrekksliste med «1 – viktigst», «2 – middels» (standard) og «3 – minst». Listen sorteres på viktighet, deretter på sist øvd. Viktigheten påvirker ikke runder eller «Klar for eksamen».
+- **Arkiv** (Story 4.3): «Arkiver» på hver rad i «Dine notater» flytter notatet til arkivet uten å spørre, og meldingen som vises, har «Angre» og «Vis arkiv». Lenken «Arkiv» på Start åpner `/arkiv`, med «Gjenopprett» og «Slett for godt» per notat. Sletting fjerner notatet, studiesettet, fremgangen og rundene i én IndexedDB-transaksjon, etter en bekreftelse som «Ikke spør igjen» eller *Innstillinger › Sletting* slår av.
+- **Kveldsmodus** (Story 4.4): knappen med sol- eller måneikon i topplinjen (under 768 px i «Mer») bytter mellom lyst og mørkt tema, og valget lagres i nettleseren. Før du har valgt, følger appen systemets innstilling.
+- **Eksport og import** (Story 4.5): under *Innstillinger › Lagring* velger du et notat og trykker «Eksporter». Da lastes en JSON-fil ned med notatet, studiesettet, fremgangen og rundene. «Importer fil» sjekker filen i nettleseren (format, Note Hash, cache-nøkkel og sitatkontroll) og erstatter notatets poster i én transaksjon. En ugyldig fil endrer ingenting («Filen kunne ikke importeres. Fremgangen din er ikke endret.»). Eksempelnotatene kan ikke eksporteres eller importeres.
+- **Eksamen om en time** (Story 4.6): knappen ved siden av «Start runde» på notatoversikten starter en runde med de inntil ti mest sentrale begrepene, med usikre først, så nye, så de du kan. Usikre begreper utenfor de ti mest sentrale tas ikke med. Runden viser «Eksamen om en time: de n viktigste begrepene.», og «Ny runde» på Resultat starter deretter en vanlig runde. Knappen vises ikke mens du har en uferdig runde.
 
 ## Demomodus
 
@@ -115,18 +149,16 @@ Demomodus lar deg prøve hele løkka uten API-nøkkel og uten at noe sendes til 
   
   `Origin` er ingen autentisering, siden `curl` kan sette den. Vernet stopper andre nettsider i nettleseren (også DNS rebinding) fra å bruke nøkkelen; portene er bare bundet til `127.0.0.1`.
 - **Logg:** én linje per forespørsel med metode, sti, status, varighet og eventuell feilkode. Aldri notattekst, modellsvar eller feiltekst. Proxy-en skriver ingen filer og har ingen telemetri (ingen Logfire- eller OpenTelemetry-SDK, ingen instrumentering; se D-7). `proxy/tests/test_retention.py` sjekker dette.
-- **`PROMPT_VERSION`** (`proxy/app/config.py`, nå `2`) økes ved hver endring i studiesett-promptene (`system.md`, `user.md`). Forklar enklere har sin egen, `SIMPLER_PROMPT_VERSION` (nå `1`), som økes ved endring i `simpler-*.md`; den inngår ikke i cache-nøkkelen.
+- **`PROMPT_VERSION`** (`proxy/app/config.py`, nå `4`) økes ved hver endring i studiesett-promptene (`system.md`, `user.md`). Forklar enklere har sin egen, `SIMPLER_PROMPT_VERSION` (nå `1`), som økes ved endring i `simpler-*.md`; den inngår ikke i cache-nøkkelen.
 
 Nettleseren kaller bare relative `/api/*`-stier. Next.js videresender dem til Proxy-en (`http://proxy:8000`) på Compose-nettverket. Bare `web` er publisert, på `127.0.0.1:3000`.
 
 ## Kontrakt
 
-Pydantic-modellene i `proxy/app/schemas.py` er eneste kilde for API-kontrakten. `web/api/schema.d.ts` genereres og committes. Kommandoen kjører i test-imaget, så den trenger bare Docker (Git Bash eller annet POSIX-skall):
+Pydantic-modellene i `proxy/app/schemas.py` er eneste kilde for API-kontrakten. `web/api/schema.d.ts` genereres og committes. Tjenesten `contract` i `compose.yaml` kjører i test-imaget uten nettverk, så den trenger bare Docker og virker i alle skall:
 
 ```sh
-docker compose --profile test build test
-docker compose run --rm --no-deps -v "$PWD/web/api:/repo/web/api" test bash -c \
-  "cd proxy && uv run --frozen python scripts/dump_openapi.py > openapi.json && cd ../web && npm run gen:api"
+docker compose run --rm --build contract
 ```
 
 CI genererer filen på nytt og feiler hvis den avviker fra det som er committet.
@@ -161,3 +193,29 @@ Tid, tokens og injeksjonssjekken måles med `cd proxy && uv run --frozen python 
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`) kjører testkommandoen og kontraktsjekken på hver PR og hver push til `main`. `main` har ingen branch-beskyttelse (avklart med faglærer, se D-10 i `.docs/deviations.md`). En PR merges derfor bare når CI er grønn, og det er en arbeidsregel. GitHub håndhever den ikke.
+
+## Begrensninger
+
+- **Formler i Word-filer** (OMML) blir borte når teksten trekkes ut.
+- **Topptekst og bunntekst i Word-filer** tas ikke med.
+- **Fotnoter og sluttnoter** i Word-filer kommer med, men som de siste avsnittene i notatet, ikke ved [n]-merket i teksten.
+- **Skannede PDF-er** avvises; det finnes ingen OCR.
+- **Med vilje bare kjernen:** et studiesett har høyst 15 nøkkelbegreper, hvert med 1–2 kort og 1–2 quizspørsmål (`proxy/app/rules.py`). Appen dekker altså ikke hele notatet.
+- **Live-modus sender notatet ut:** med samtykke og nøkkel sendes notatteksten til OpenRouter, og kallene koster penger på nøkkelen (opprett den med en kredittgrense). Demomodus sender ingen notattekst.
+- **Flere faner:** har du appen åpen i flere faner, vinner den siste skrivingen. Fanene låser ikke for hverandre.
+- **Sletter du nettleserens lagrede data** for appen, slettes også notatene og fremgangen din. Noen nettlesere gjør det selv etter en tid, eller når et privat vindu lukkes. Eksporter et notat (se «Funksjoner i v1») hvis du vil ha en kopi.
+- **Ingen synkronisering:** fremgangen ligger bare i nettleseren du bruker. Den følger ikke med til en annen nettleser eller maskin, med mindre du eksporterer og importerer den.
+
+## Videre arbeid
+
+- **Velge antall flashcards:** i Tors selvtest av tidsbesparelsen (ett notat forberedt med appen og ett for hånd, [sesjonslogg](.logs/lysebo/923-2026-12-03-08-48-14-sm-6-selvtest.md)) føltes 8 kort for få mot de 20 han laget for hånd. Antallet er begrenset med vilje, for å holde seg til det mest sentrale (`MAX_CONCEPTS` 15 og `MAX_ITEMS_PER_KIND` 2 i `proxy/app/rules.py`). En ny prompt ville også gjort de målte resultatene for innholdskvaliteten ugyldige ([kvalitetsrapporten](.docs/quality/report.md)). At brukeren selv velger antall kort, er derfor ført opp som videre arbeid og ikke bygget i v1.
+
+## Dokumentasjon
+
+- **Planlegging:** [produktbrief](.docs/planning-artifacts/briefs/brief-G75-andersen-drage-2026-09-24/brief.md), [PRD](.docs/planning-artifacts/prds/prd-G75-andersen-drage-2026-11-05/prd.md), [EXPERIENCE.md](.docs/planning-artifacts/ux-designs/ux-G75-andersen-drage-2026-11-10/EXPERIENCE.md) (opplevelse og Microcopy), [DESIGN.md](.docs/planning-artifacts/ux-designs/ux-G75-andersen-drage-2026-11-10/DESIGN.md) (designtokens og komponenter), [arkitekturen](.docs/planning-artifacts/architecture/architecture-G75-andersen-drage-2026-11-18/ARCHITECTURE-SPINE.md) og [epics og stories](.docs/planning-artifacts/epics.md). Der et planleggingsdokument avviker fra appen, gjelder [.docs/deviations.md](.docs/deviations.md).
+- **Avvik fra planen:** [.docs/deviations.md](.docs/deviations.md), med begrunnelse for hvert avvik.
+- **Specs per story og fiks:** [.docs/implementation-artifacts/](.docs/implementation-artifacts/), med review-funn i hver specs «Review Triage Log».
+- **Sesjonslogger:** [.logs/](.logs/), og åpne punkter i [.logs/lysebo/issues.md](.logs/lysebo/issues.md).
+- **Manuelle testpass:** [.docs/qa/](.docs/qa/).
+- **Innholdskvalitet:** [rubrikken](.docs/quality/rubric.md) og [kvalitetsrapporten](.docs/quality/report.md).
+- **Tester:** Vitest ved siden av koden i [web/](web/) (`web/**/*.test.ts` og `*.test.tsx`), pytest i [proxy/tests/](proxy/tests/) og Playwright i [e2e/](e2e/). Alle kjøres med `docker compose run --rm test`.
