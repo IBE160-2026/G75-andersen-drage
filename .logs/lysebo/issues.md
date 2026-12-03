@@ -216,4 +216,4 @@
 - [ ] 2026-12-03 [story-5-3-readme](922-2026-12-03-09-34-09-story-5-3-readme.md) — Story 5.3b: oppdater PRD, EXPERIENCE.md, DESIGN.md, spine og epics etter D-1 til D-43 og fyll «Should-feature cuts» (deferred-work.md)
 - [ ] 2026-12-03 [story-5-3-readme](922-2026-12-03-09-34-09-story-5-3-readme.md) — lag .docs/qa-log.md (DR-8) fra triageloggene i specene, og lenk den i README › Dokumentasjon
 - [ ] 2026-12-03 [story-5-3-readme](922-2026-12-03-09-34-09-story-5-3-readme.md) — Story 5.2: legg lenken til tastatursjekklisten (med kjøredato) inn i README › Dokumentasjon
-- [ ] 2026-12-03 [story-5-3-readme](922-2026-12-03-09-34-09-story-5-3-readme.md) — kontraktkommandoen i README (-v "$PWD/web/api:...") trenger trolig MSYS_NO_PATHCONV=1 i Git Bash, som skjermbildekommandoen; sjekk før prøvekjøringen fra ren klon
+- [x] 2026-12-03 [story-5-3-readme](922-2026-12-03-09-34-09-story-5-3-readme.md) — kontraktkommandoen i README (-v "$PWD/web/api:...") trenger trolig MSYS_NO_PATHCONV=1 i Git Bash, som skjermbildekommandoen; sjekk før prøvekjøringen fra ren klon (løst 2026-12-03: tjenestene screenshot og contract i compose.yaml, virker i alle skall, commit 3396598)
