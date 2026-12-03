@@ -46,9 +46,19 @@ def get_provider():
     return OpenRouterProvider(api_key=settings.openrouter_api_key)
 
 
+# Reasoning off (AD-13, D-42): Haiku 5.5 reasons by default, which spent 55-70 % of the output
+# tokens and about half the time of a 40 s attempt (Story 5.1 measurement).
+REASONING = {"enabled": False}
+
+
 def model_settings(max_tokens: int = MAX_OUTPUT_TOKENS) -> dict[str, Any]:
     """No temperature/top_p and no reasoning (AD-13); no SDK retries, the Proxy retries itself (AD-7)."""
-    return {"openrouter_provider": dict(ROUTING), "max_tokens": max_tokens, "max_retries": 0}
+    return {
+        "openrouter_provider": dict(ROUTING),
+        "openrouter_reasoning": dict(REASONING),
+        "max_tokens": max_tokens,
+        "max_retries": 0,
+    }
 
 
 def build_agent(model: "Model") -> "Agent":

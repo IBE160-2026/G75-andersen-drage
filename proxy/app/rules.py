@@ -31,6 +31,10 @@ def _parse(raw: object) -> StudySetDraft | None:
 def validate_study_set(raw: object, *, model: str, prompt_version: str) -> StudySet | None:
     """Apply the drop and trim rules, then the count rules. `None` means the output is unusable.
 
+    Concept trim (D-43): after the stable sort by `centralityRank`, only the first MAX_CONCEPTS
+    concepts are kept (a draft with more is trimmed, not rejected), then ranked 1..n again.
+    Fewer than MIN_CONCEPTS is still rejected.
+
     `raw` is a `StudySetDraft`, its JSON text, or the parsed JSON (dict).
     """
     draft = _parse(raw)
@@ -54,6 +58,7 @@ def validate_study_set(raw: object, *, model: str, prompt_version: str) -> Study
         )
     # Stable: concepts with the same rank keep the model's order.
     concepts.sort(key=lambda c: c["centrality_rank"])
+    concepts = concepts[:MAX_CONCEPTS]  # D-43: keep the best-ranked, drop the rest
     for rank, concept in enumerate(concepts, start=1):
         concept["centrality_rank"] = rank
 
@@ -61,7 +66,7 @@ def validate_study_set(raw: object, *, model: str, prompt_version: str) -> Study
         p.model_dump() for p in draft.summary_points if len(p.text.split()) <= MAX_SUMMARY_WORDS
     ][:MAX_SUMMARY_POINTS]
 
-    if not MIN_CONCEPTS <= len(concepts) <= MAX_CONCEPTS:
+    if len(concepts) < MIN_CONCEPTS:
         return None
     if len(summary_points) < MIN_SUMMARY_POINTS:
         return None

@@ -2,92 +2,66 @@
   "studySet": {
     "concepts": [
       {
-        "name": "Smidig utvikling",
-        "centralityRank": 1,
+        "name": "Fossefallsmodellen",
+        "centralityRank": 6,
         "flashcards": [
           {
-            "front": "Hva er smidig utvikling?",
-            "back": "Å levere i korte runder, vise fram en fungerende del av produktet, få tilbakemelding og justere planen.",
-            "passageId": "p5",
-            "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
+            "front": "Hva kjennetegner fossefallsmodellen?",
+            "back": "Faste faser etter hverandre: krav, design, implementering, testing og drift, der hver fase må være ferdig før neste starter.",
+            "passageId": "p4",
+            "quote": "krav, design, implementering, testing og drift kommer etter hverandre i faste faser"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvordan leverer smidig utvikling?",
+            "question": "Hvilket problem med fossefallsmodellen nevnes i Noten?",
             "options": [
-              "I faste faser etter hverandre",
-              "I korte runder med tilbakemelding",
-              "Først i et stort sluttprosjekt",
-              "Etter at hele planen er godkjent"
+              "Den er for dyr å bruke i små team",
+              "Feil i kravene oppdages sent, når de er dyre å rette",
+              "Den krever for mange sprinter",
+              "Den har ingen testfase"
             ],
             "correctIndex": 1,
-            "passageId": "p5",
-            "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
+            "passageId": "p4",
+            "quote": "feil i kravene først oppdages sent, når de er dyre å rette"
           }
         ]
       },
       {
-        "name": "Scrum",
-        "centralityRank": 2,
-        "flashcards": [
-          {
-            "front": "Hva beskriver Scrum?",
-            "back": "Roller, hendelser og artefakter, men ikke hvordan teamet programmerer og tester.",
-            "passageId": "p15",
-            "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste."
-          }
-        ],
-        "quizQuestions": [
-          {
-            "question": "Hva beskriver ikke Scrum?",
-            "options": [
-              "Roller",
-              "Hendelser",
-              "Hvordan teamet skal programmere",
-              "Artefakter"
-            ],
-            "correctIndex": 2,
-            "passageId": "p15",
-            "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste."
-          }
-        ]
-      },
-      {
-        "name": "Sprint",
+        "name": "Smidig utvikling",
         "centralityRank": 3,
         "flashcards": [
           {
-            "front": "Hvor lang er en sprint?",
-            "back": "En fast periode på én måned eller kortere, ofte to uker.",
-            "passageId": "p26",
-            "quote": "en fast periode på én måned eller kortere, ofte to uker"
+            "front": "Hvordan svarer smidig utvikling på fossefallets problemer?",
+            "back": "Ved å levere i korte runder, få tilbakemelding og justere planen; endring ses på som normalt.",
+            "passageId": "p5",
+            "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva endres ikke under sprinten?",
+            "question": "Hvordan ser smidig utvikling på endring?",
             "options": [
-              "Produktkøen",
-              "Antall utviklere",
-              "Sprintmålet",
-              "Sprintens varighet"
+              "Som et avvik fra planen",
+              "Som noe som må unngås",
+              "Som normalt",
+              "Som en feil i prosessen"
             ],
             "correctIndex": 2,
-            "passageId": "p26",
-            "quote": "Under sprinten endres ikke sprintmålet."
+            "passageId": "p5",
+            "quote": "Endring blir sett på som normalt, ikke som et avvik."
           }
         ]
       },
       {
         "name": "Det smidige manifestet",
-        "centralityRank": 4,
+        "centralityRank": 5,
         "flashcards": [
           {
-            "front": "Hvor mange verdier har det smidige manifestet?",
-            "back": "Fire verdier.",
-            "passageId": "p7",
-            "quote": "Det består av fire verdier."
+            "front": "Hvor mange verdier og prinsipper har det smidige manifestet?",
+            "back": "Fire verdier og tolv prinsipper.",
+            "passageId": "p51",
+            "quote": "Manifestet: fire verdier, tolv prinsipper."
           }
         ],
         "quizQuestions": [
@@ -95,34 +69,112 @@
             "question": "Når ble det smidige manifestet skrevet?",
             "options": [
               "1995",
+              "2001",
               "2010",
-              "2015",
-              "2001"
+              "2016"
             ],
-            "correctIndex": 3,
+            "correctIndex": 1,
             "passageId": "p7",
             "quote": "I 2001 skrev sytten utviklere det smidige manifestet."
           }
         ]
       },
       {
-        "name": "Produkteier",
-        "centralityRank": 5,
+        "name": "Scrum",
+        "centralityRank": 1,
         "flashcards": [
           {
-            "front": "Hvem prioriterer produktkøen i Scrum?",
-            "back": "Produkteieren (Product Owner).",
-            "passageId": "p21",
-            "quote": "Produkteieren eier og prioriterer produktkøen og bestemmer hva som er viktigst å lage først."
+            "front": "Hva er Scrum?",
+            "back": "Det mest brukte smidige rammeverket, som beskriver roller, hendelser og artefakter.",
+            "passageId": "p15",
+            "quote": "Scrum er det mest brukte smidige rammeverket. Det er bevisst lite"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvor mange produkteiere er det i et Scrum-team?",
+            "question": "Hva beskriver Scrum ifølge Noten?",
+            "options": [
+              "Hvordan man programmerer og tester",
+              "Roller, hendelser og artefakter",
+              "Kun dokumentasjonskrav",
+              "Detaljerte kodestandarder"
+            ],
+            "correctIndex": 1,
+            "passageId": "p15",
+            "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste."
+          }
+        ]
+      },
+      {
+        "name": "Empirisk prosesskontroll",
+        "centralityRank": 8,
+        "flashcards": [
+          {
+            "front": "Hva bygger Scrum på?",
+            "back": "Empirisk prosesskontroll: beslutninger tas ut fra det man faktisk observerer.",
+            "passageId": "p15",
+            "quote": "Scrum bygger på **empirisk prosesskontroll**, altså at beslutninger tas ut fra det man faktisk observerer."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva betyr empirisk prosesskontroll?",
+            "options": [
+              "Beslutninger tas ut fra det man faktisk observerer",
+              "Planen følges uansett",
+              "Ledelsen bestemmer alt på forhånd",
+              "Kun eksterne konsulenter styrer"
+            ],
+            "correctIndex": 0,
+            "passageId": "p15",
+            "quote": "beslutninger tas ut fra det man faktisk observerer"
+          }
+        ]
+      },
+      {
+        "name": "Scrum-søylene",
+        "centralityRank": 4,
+        "flashcards": [
+          {
+            "front": "Hvilke tre søyler holder Scrum oppe?",
+            "back": "Åpenhet, inspeksjon og tilpasning.",
+            "passageId": "p52",
+            "quote": "Scrum: tre søyler (åpenhet, inspeksjon, tilpasning), tre roller, fem hendelser, tre artefakter."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvilken av disse er en av Scrums tre søyler?",
+            "options": [
+              "Tilpasning",
+              "Hastighet",
+              "Gjennomløpstid",
+              "Kontraktsforhandling"
+            ],
+            "correctIndex": 0,
+            "passageId": "p18",
+            "quote": "Tilpasning – når noe avviker, justerer teamet prosessen eller produktet så raskt som mulig."
+          }
+        ]
+      },
+      {
+        "name": "Produkteier",
+        "centralityRank": 9,
+        "flashcards": [
+          {
+            "front": "Hva er produkteierens ansvar?",
+            "back": "Å maksimere verdien av produktet ved å eie og prioritere produktkøen.",
+            "passageId": "p21",
+            "quote": "Produkteier (Product Owner) har ansvar for å maksimere verdien av produktet."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvor mange personer er produkteier?",
             "options": [
               "Én person",
               "To personer",
-              "En komité",
+              "Et helt utvalg",
               "Hele teamet"
             ],
             "correctIndex": 0,
@@ -132,212 +184,451 @@
         ]
       },
       {
-        "name": "Fossefallsmodellen",
-        "centralityRank": 6,
+        "name": "Scrum Master",
+        "centralityRank": 10,
         "flashcards": [
           {
-            "front": "Hva kjennetegner fossefallsmodellen?",
-            "back": "Faste faser etter hverandre, der hver fase må være ferdig før neste starter.",
-            "passageId": "p4",
-            "quote": "Hver fase skal være ferdig før neste starter."
+            "front": "Hva er Scrum Masters rolle?",
+            "back": "Å hjelpe teamet å bruke Scrum, fjerne hindringer og sørge for at hendelser gjennomføres innen tidsrammen.",
+            "passageId": "p22",
+            "quote": "hjelper teamet å forstå og bruke Scrum, fjerner hindringer"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva er et problem med fossefallsmodellen?",
+            "question": "Hvordan beskrives Scrum Master i Noten?",
             "options": [
-              "Feil i kravene oppdages sent",
-              "Den har for mange korte runder",
-              "Den bruker ingen faste faser",
-              "Kunden får aldri vite framdriften"
+              "Som en prosjektleder som fordeler oppgaver",
+              "Som en tjenende leder",
+              "Som kunden",
+              "Som kodeeksperten"
             ],
-            "correctIndex": 0,
-            "passageId": "p4",
-            "quote": "Problemet er at kundens behov endrer seg underveis, og at feil i kravene først oppdages sent, når de er dyre å rette."
+            "correctIndex": 1,
+            "passageId": "p22",
+            "quote": "Scrum Master er en tjenende leder, ikke en prosjektleder som fordeler oppgaver."
           }
         ]
       },
       {
-        "name": "Definisjonen av ferdig",
-        "centralityRank": 7,
+        "name": "Utviklere",
+        "centralityRank": 11,
         "flashcards": [
           {
-            "front": "Når regnes et element som en del av inkrementet?",
-            "back": "Når det oppfyller definisjonen av ferdig.",
-            "passageId": "p34",
-            "quote": "Et element regnes bare som en del av inkrementet når det oppfyller"
+            "front": "Hva kjennetegner utviklerne i Scrum?",
+            "back": "De lager inkrementet, planlegger eget arbeid i sprinten og er selvorganiserende.",
+            "passageId": "p23",
+            "quote": "De planlegger sitt eget arbeid i sprinten og er selvorganiserende"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva må et element oppfylle for å være en del av inkrementet?",
+            "question": "Hva betyr at utviklerne er selvorganiserende?",
             "options": [
-              "Å være estimert i timer",
-              "Definisjonen av ferdig",
-              "Å være skrevet som brukerhistorie",
-              "Å være godkjent av Scrum Master"
+              "Ingen utenfra forteller dem hvordan kravene gjøres om til programvare",
+              "De har ingen ansvar",
+              "De jobber alene",
+              "Sjefen gir alle oppgavene"
+            ],
+            "correctIndex": 0,
+            "passageId": "p23",
+            "quote": "ingen utenfra forteller dem hvordan kravene skal gjøres om til fungerende programvare"
+          }
+        ]
+      },
+      {
+        "name": "Sprint",
+        "centralityRank": 2,
+        "flashcards": [
+          {
+            "front": "Hva er en sprint?",
+            "back": "En fast periode på én måned eller kortere, ofte to uker; sprintmålet endres ikke underveis.",
+            "passageId": "p26",
+            "quote": "En fast periode på én måned eller kortere, ofte to uker."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva skjer med sprintmålet under sprinten?",
+            "options": [
+              "Det endres ukentlig",
+              "Det endres ikke",
+              "Det bestemmes av kunden hver dag",
+              "Det fjernes"
             ],
             "correctIndex": 1,
+            "passageId": "p26",
+            "quote": "Under sprinten endres ikke sprintmålet."
+          }
+        ]
+      },
+      {
+        "name": "Sprintplanlegging",
+        "centralityRank": 12,
+        "flashcards": [
+          {
+            "front": "Hvilke tre spørsmål besvarer teamet i sprintplanlegging?",
+            "back": "Hvorfor sprinten er verdifull (sprintmålet), hva som kan bli ferdig, og hvordan arbeidet skal gjøres.",
+            "passageId": "p27",
+            "quote": "hvorfor er denne sprinten verdifull (sprintmålet), hva kan bli ferdig, og hvordan skal arbeidet gjøres."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvilken hendelse starter sprinten?",
+            "options": [
+              "Daglig Scrum",
+              "Sprintgjennomgang",
+              "Sprintplanlegging",
+              "Retrospektiv"
+            ],
+            "correctIndex": 2,
+            "passageId": "p27",
+            "quote": "Sprintplanlegging: starter sprinten."
+          }
+        ]
+      },
+      {
+        "name": "Daglig Scrum",
+        "centralityRank": 13,
+        "flashcards": [
+          {
+            "front": "Hva er daglig Scrum og hvor lenge varer det?",
+            "back": "Et møte på høyst 15 minutter hver dag der utviklerne sjekker framdriften mot sprintmålet.",
+            "passageId": "p28",
+            "quote": "et møte på høyst 15 minutter hver dag"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvor lenge kan daglig Scrum vare høyst?",
+            "options": [
+              "5 minutter",
+              "15 minutter",
+              "30 minutter",
+              "60 minutter"
+            ],
+            "correctIndex": 1,
+            "passageId": "p28",
+            "quote": "et møte på høyst 15 minutter hver dag"
+          }
+        ]
+      },
+      {
+        "name": "Sprintgjennomgang",
+        "centralityRank": 14,
+        "flashcards": [
+          {
+            "front": "Hva skjer i sprintgjennomgangen?",
+            "back": "Teamet viser fram det som er laget til interessentene og får tilbakemelding.",
+            "passageId": "p29",
+            "quote": "teamet viser fram det som er laget til interessentene og får tilbakemelding"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva kan endres som følge av sprintgjennomgangen?",
+            "options": [
+              "Teamets størrelse",
+              "Produktkøen",
+              "Sprintlengden",
+              "Definisjonen av ferdig"
+            ],
+            "correctIndex": 1,
+            "passageId": "p29",
+            "quote": "Produktkøen kan endres som følge av dette."
+          }
+        ]
+      },
+      {
+        "name": "Retrospektiv",
+        "centralityRank": 7,
+        "flashcards": [
+          {
+            "front": "Hva handler retrospektivet om?",
+            "back": "Prosessen: samarbeid, verktøy og arbeidsmåte, med valg av forbedringer til neste sprint.",
+            "passageId": "p30",
+            "quote": "Gjennomgangen handler om *produktet*, retrospektivet om *prosessen*."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva er retrospektivets fokus?",
+            "options": [
+              "Produktet",
+              "Prosessen",
+              "Kundens budsjett",
+              "Kodedekning"
+            ],
+            "correctIndex": 1,
+            "passageId": "p30",
+            "quote": "retrospektivet om *prosessen*"
+          }
+        ]
+      },
+      {
+        "name": "Produktkø",
+        "centralityRank": 15,
+        "flashcards": [
+          {
+            "front": "Hva er produktkøen?",
+            "back": "En ordnet liste over alt som kan trengs i produktet; den er aldri ferdig og endres hele tiden.",
+            "passageId": "p32",
+            "quote": "Den er aldri ferdig og endres hele tiden."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvor står de best beskrevne elementene i produktkøen?",
+            "options": [
+              "Nederst",
+              "Helt oppe",
+              "Midt i listen",
+              "Fjernet"
+            ],
+            "correctIndex": 1,
+            "passageId": "p32",
+            "quote": "Elementene høyest oppe er de best beskrevne."
+          }
+        ]
+      },
+      {
+        "name": "Inkrement og definisjonen av ferdig",
+        "centralityRank": 6,
+        "flashcards": [
+          {
+            "front": "Når regnes et element som del av inkrementet?",
+            "back": "Når det oppfyller definisjonen av ferdig, for eksempel at koden er testet, gjennomgått og dokumentert.",
             "passageId": "p34",
-            "quote": "Et element regnes bare som en del av inkrementet når det oppfyller"
+            "quote": "Et element regnes bare som en del av inkrementet når det oppfyller **definisjonen av ferdig**"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva er et eksempel på innholdet i definisjonen av ferdig?",
+            "options": [
+              "Koden er testet, gjennomgått og dokumentert",
+              "Kunden har signert kontrakten",
+              "Sprinten har vart i tre måneder",
+              "Teamet har fire medlemmer"
+            ],
+            "correctIndex": 0,
+            "passageId": "p34",
+            "quote": "for eksempel at koden er testet, gjennomgått og dokumentert"
+          }
+        ]
+      },
+      {
+        "name": "Brukerhistorier",
+        "centralityRank": 8,
+        "flashcards": [
+          {
+            "front": "Hva sier INVEST-huskeregelen om en god brukerhistorie?",
+            "back": "At den er uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar.",
+            "passageId": "p38",
+            "quote": "en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva inneholder en god brukerhistorie ifølge Noten?",
+            "options": [
+              "Akseptansekriterier",
+              "Ferdig kode",
+              "En fast pris",
+              "Ingen testing"
+            ],
+            "correctIndex": 0,
+            "passageId": "p38",
+            "quote": "En god brukerhistorie har **akseptansekriterier** som sier konkret når den er oppfylt."
+          }
+        ]
+      },
+      {
+        "name": "Historiepoeng og planning poker",
+        "centralityRank": 9,
+        "flashcards": [
+          {
+            "front": "Hva måler historiepoeng?",
+            "back": "Relativ størrelse og usikkerhet, ikke tid.",
+            "passageId": "p39",
+            "quote": "Poengene måler relativ størrelse og usikkerhet, ikke tid."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva lar planning poker alle utviklerne gjøre?",
+            "options": [
+              "Vise sitt estimat samtidig",
+              "Vente på produkteieren",
+              "Estimere i timer",
+              "Velge sprintmålet"
+            ],
+            "correctIndex": 0,
+            "passageId": "p39",
+            "quote": "lar alle utviklerne vise sitt estimat samtidig"
+          }
+        ]
+      },
+      {
+        "name": "Hastighet",
+        "centralityRank": 12,
+        "flashcards": [
+          {
+            "front": "Hva er hastighet (velocity)?",
+            "back": "Hvor mange historiepoeng teamet i snitt fullfører per sprint; brukes til planlegging, ikke sammenligning.",
+            "passageId": "p39",
+            "quote": "hvor mange poeng det i snitt fullfører per sprint"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva brukes hastigheten til ifølge Noten?",
+            "options": [
+              "Til å sammenligne team",
+              "Til å planlegge",
+              "Til å straffe utviklere",
+              "Til å måle kvalitet"
+            ],
+            "correctIndex": 1,
+            "passageId": "p39",
+            "quote": "Hastigheten brukes til å planlegge, ikke til å sammenligne team."
           }
         ]
       },
       {
         "name": "Kanban",
-        "centralityRank": 8,
+        "centralityRank": 10,
         "flashcards": [
           {
-            "front": "Hva er den viktigste regelen i Kanban?",
-            "back": "Å begrense pågående arbeid med WIP-grenser.",
+            "front": "Hva kjennetegner Kanban?",
+            "back": "Kontinuerlig flyt av arbeid over en tavle med kolonner, uten sprinter.",
+            "passageId": "p41",
+            "quote": "I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvor kommer Kanban fra?",
+            "options": [
+              "Scrum-rammeverket",
+              "Toyotas produksjonssystem",
+              "Manifestet fra 2001",
+              "Fossefallsmodellen"
+            ],
+            "correctIndex": 1,
+            "passageId": "p41",
+            "quote": "**Kanban** kommer fra Toyotas produksjonssystem."
+          }
+        ]
+      },
+      {
+        "name": "WIP-grense",
+        "centralityRank": 11,
+        "flashcards": [
+          {
+            "front": "Hva er WIP-grense?",
+            "back": "En begrensning på hvor mange kort en kolonne kan ha samtidig, som tvinger teamet til å fullføre før de starter nytt.",
             "passageId": "p41",
             "quote": "en kolonne kan bare ha et visst antall kort samtidig"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvilken rytme har Kanban?",
+            "question": "Hva er den viktigste regelen i Kanban?",
             "options": [
-              "Faste sprinter",
-              "Daglige møter",
-              "To ukers sykluser",
-              "Kontinuerlig flyt"
+              "Å begrense pågående arbeid",
+              "Å ha flest mulig sprinter",
+              "Å unngå tavlen",
+              "Å estimere med timer"
             ],
-            "correctIndex": 3,
+            "correctIndex": 0,
             "passageId": "p41",
-            "quote": "I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner"
-          }
-        ]
-      },
-      {
-        "name": "Brukerhistorier",
-        "centralityRank": 9,
-        "flashcards": [
-          {
-            "front": "Hva sier INVEST-huskeregelen om en god brukerhistorie?",
-            "back": "Den bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar.",
-            "passageId": "p38",
-            "quote": "Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
-          }
-        ],
-        "quizQuestions": [
-          {
-            "question": "Hvilken egenskap er med i INVEST?",
-            "options": [
-              "Lang",
-              "Testbar",
-              "Detaljert i timer",
-              "Kostnadsfri"
-            ],
-            "correctIndex": 1,
-            "passageId": "p38",
-            "quote": "Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
+            "quote": "Den viktigste regelen er å **begrense pågående arbeid** (*WIP-grense*)"
           }
         ]
       }
     ],
     "summaryPoints": [
       {
-        "text": "Smidig utvikling leverer i korte runder, viser fram en fungerende del av produktet og justerer planen etter tilbakemelding.",
+        "text": "Smidig utvikling leverer i korte runder med tilbakemelding, i motsetning til fossefallsmodellens faste faser.",
         "passageId": "p5",
-        "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
+        "quote": "Smidig utvikling (engelsk: *agile*) svarer på dette ved å levere i korte runder."
       },
       {
-        "text": "Fossefallsmodellen har faste faser etter hverandre, og feil i kravene oppdages ofte sent.",
-        "passageId": "p4",
-        "quote": "Problemet er at kundens behov endrer seg underveis, og at feil i kravene først oppdages sent, når de er dyre å rette."
-      },
-      {
-        "text": "Det smidige manifestet har fire verdier og tolv prinsipper.",
-        "passageId": "p12",
-        "quote": "Bak verdiene ligger tolv prinsipper."
-      },
-      {
-        "text": "Manifestet sier ikke at dokumentasjon er unødvendig, men at fungerende programvare er det viktigste målet på framdrift.",
+        "text": "Det smidige manifestet fra 2001 har fire verdier og tolv prinsipper, med fungerende programvare som hovedmål for framdrift.",
         "passageId": "p13",
-        "quote": "Det sier bare at fungerende programvare er det viktigste målet på framdrift."
+        "quote": "fungerende programvare er det viktigste målet på framdrift."
       },
       {
-        "text": "Scrum beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste.",
+        "text": "Scrum er et bevisst lite rammeverk bygget på empirisk prosesskontroll og tre søyler: åpenhet, inspeksjon og tilpasning.",
         "passageId": "p15",
-        "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste."
+        "quote": "Scrum bygger på **empirisk prosesskontroll**"
       },
       {
-        "text": "En sprint har fast lengde, og sprintmålet endres ikke underveis.",
-        "passageId": "p26",
-        "quote": "Under sprinten endres ikke sprintmålet."
+        "text": "Scrum-teamet har produkteier, Scrum Master og utviklere, med tydelige ansvarsområder.",
+        "passageId": "p20",
+        "quote": "Et Scrum-team er lite, typisk ti personer eller færre, og har tre ansvarsområder"
       },
       {
-        "text": "Gjennomgangen handler om produktet, og retrospektivet handler om prosessen.",
-        "passageId": "p53",
-        "quote": "Gjennomgang = produktet, retrospektiv = prosessen."
+        "text": "Scrum har tidsbegrensede hendelser: sprint, sprintplanlegging, daglig Scrum, sprintgjennomgang og retrospektiv.",
+        "passageId": "p25",
+        "quote": "Alle hendelser i Scrum er **tidsbegrensede** (*timeboxed*)"
       },
       {
-        "text": "Kanban bruker kontinuerlig flyt og WIP-grenser i stedet for sprinter.",
+        "text": "Gjennomgangen ser på produktet, mens retrospektivet ser på prosessen og velger forbedringer.",
+        "passageId": "p30",
+        "quote": "Gjennomgangen handler om *produktet*, retrospektivet om *prosessen*."
+      },
+      {
+        "text": "Scrum-artefaktene er produktkøen, sprintkøen og inkrementet.",
+        "passageId": "p32",
+        "quote": "**Produktkø** (*product backlog*): en ordnet liste over alt som kan trengs i produktet."
+      },
+      {
+        "text": "Et element er bare en del av inkrementet når det oppfyller definisjonen av ferdig.",
+        "passageId": "p34",
+        "quote": "Et element regnes bare som en del av inkrementet når det oppfyller **definisjonen av ferdig**"
+      },
+      {
+        "text": "Brukerhistorier med akseptansekriterier og historiepoeng brukes til å planlegge arbeidet.",
+        "passageId": "p39",
+        "quote": "Mange team estimerer med **historiepoeng** (*story points*) i stedet for timer."
+      },
+      {
+        "text": "Kanban bruker kontinuerlig flyt og WIP-grenser i stedet for sprinter, og måler gjennomløpstid.",
         "passageId": "p41",
-        "quote": "I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner"
-      },
-      {
-        "text": "I IBE160 brukes KI-agenter, og små brukerhistorier med akseptansekriterier gir en avgrenset oppgave.",
-        "passageId": "p48",
-        "quote": "små brukerhistorier med tydelige akseptansekriterier gir agenten en avgrenset oppgave"
+        "quote": "Kanban måler ofte **gjennomløpstid**"
       }
     ],
-    "language": "nb"
+    "language": "nn"
   },
   "simpler": {},
   "model": "anthropic/claude-haiku-5.5",
-  "promptVersion": "2",
-  "generationMs": 28397,
+  "promptVersion": "4",
+  "generationMs": 22343,
   "validated": {
     "concepts": [
       {
-        "name": "Smidig utvikling",
+        "name": "Scrum",
         "centralityRank": 1,
         "flashcards": [
           {
-            "front": "Hva er smidig utvikling?",
-            "back": "Å levere i korte runder, vise fram en fungerende del av produktet, få tilbakemelding og justere planen.",
-            "passageId": "p5",
-            "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
+            "front": "Hva er Scrum?",
+            "back": "Det mest brukte smidige rammeverket, som beskriver roller, hendelser og artefakter.",
+            "passageId": "p15",
+            "quote": "Scrum er det mest brukte smidige rammeverket. Det er bevisst lite"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvordan leverer smidig utvikling?",
+            "question": "Hva beskriver Scrum ifølge Noten?",
             "options": [
-              "I faste faser etter hverandre",
-              "I korte runder med tilbakemelding",
-              "Først i et stort sluttprosjekt",
-              "Etter at hele planen er godkjent"
+              "Hvordan man programmerer og tester",
+              "Roller, hendelser og artefakter",
+              "Kun dokumentasjonskrav",
+              "Detaljerte kodestandarder"
             ],
             "correctIndex": 1,
-            "passageId": "p5",
-            "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
-          }
-        ]
-      },
-      {
-        "name": "Scrum",
-        "centralityRank": 2,
-        "flashcards": [
-          {
-            "front": "Hva beskriver Scrum?",
-            "back": "Roller, hendelser og artefakter, men ikke hvordan teamet programmerer og tester.",
-            "passageId": "p15",
-            "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste."
-          }
-        ],
-        "quizQuestions": [
-          {
-            "question": "Hva beskriver ikke Scrum?",
-            "options": [
-              "Roller",
-              "Hendelser",
-              "Hvordan teamet skal programmere",
-              "Artefakter"
-            ],
-            "correctIndex": 2,
             "passageId": "p15",
             "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste."
           }
@@ -345,39 +636,91 @@
       },
       {
         "name": "Sprint",
-        "centralityRank": 3,
+        "centralityRank": 2,
         "flashcards": [
           {
-            "front": "Hvor lang er en sprint?",
-            "back": "En fast periode på én måned eller kortere, ofte to uker.",
+            "front": "Hva er en sprint?",
+            "back": "En fast periode på én måned eller kortere, ofte to uker; sprintmålet endres ikke underveis.",
             "passageId": "p26",
-            "quote": "en fast periode på én måned eller kortere, ofte to uker"
+            "quote": "En fast periode på én måned eller kortere, ofte to uker."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva endres ikke under sprinten?",
+            "question": "Hva skjer med sprintmålet under sprinten?",
             "options": [
-              "Produktkøen",
-              "Antall utviklere",
-              "Sprintmålet",
-              "Sprintens varighet"
+              "Det endres ukentlig",
+              "Det endres ikke",
+              "Det bestemmes av kunden hver dag",
+              "Det fjernes"
             ],
-            "correctIndex": 2,
+            "correctIndex": 1,
             "passageId": "p26",
             "quote": "Under sprinten endres ikke sprintmålet."
           }
         ]
       },
       {
-        "name": "Det smidige manifestet",
+        "name": "Smidig utvikling",
+        "centralityRank": 3,
+        "flashcards": [
+          {
+            "front": "Hvordan svarer smidig utvikling på fossefallets problemer?",
+            "back": "Ved å levere i korte runder, få tilbakemelding og justere planen; endring ses på som normalt.",
+            "passageId": "p5",
+            "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvordan ser smidig utvikling på endring?",
+            "options": [
+              "Som et avvik fra planen",
+              "Som noe som må unngås",
+              "Som normalt",
+              "Som en feil i prosessen"
+            ],
+            "correctIndex": 2,
+            "passageId": "p5",
+            "quote": "Endring blir sett på som normalt, ikke som et avvik."
+          }
+        ]
+      },
+      {
+        "name": "Scrum-søylene",
         "centralityRank": 4,
         "flashcards": [
           {
-            "front": "Hvor mange verdier har det smidige manifestet?",
-            "back": "Fire verdier.",
-            "passageId": "p7",
-            "quote": "Det består av fire verdier."
+            "front": "Hvilke tre søyler holder Scrum oppe?",
+            "back": "Åpenhet, inspeksjon og tilpasning.",
+            "passageId": "p52",
+            "quote": "Scrum: tre søyler (åpenhet, inspeksjon, tilpasning), tre roller, fem hendelser, tre artefakter."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvilken av disse er en av Scrums tre søyler?",
+            "options": [
+              "Tilpasning",
+              "Hastighet",
+              "Gjennomløpstid",
+              "Kontraktsforhandling"
+            ],
+            "correctIndex": 0,
+            "passageId": "p18",
+            "quote": "Tilpasning – når noe avviker, justerer teamet prosessen eller produktet så raskt som mulig."
+          }
+        ]
+      },
+      {
+        "name": "Det smidige manifestet",
+        "centralityRank": 5,
+        "flashcards": [
+          {
+            "front": "Hvor mange verdier og prinsipper har det smidige manifestet?",
+            "back": "Fire verdier og tolv prinsipper.",
+            "passageId": "p51",
+            "quote": "Manifestet: fire verdier, tolv prinsipper."
           }
         ],
         "quizQuestions": [
@@ -385,39 +728,13 @@
             "question": "Når ble det smidige manifestet skrevet?",
             "options": [
               "1995",
+              "2001",
               "2010",
-              "2015",
-              "2001"
+              "2016"
             ],
-            "correctIndex": 3,
+            "correctIndex": 1,
             "passageId": "p7",
             "quote": "I 2001 skrev sytten utviklere det smidige manifestet."
-          }
-        ]
-      },
-      {
-        "name": "Produkteier",
-        "centralityRank": 5,
-        "flashcards": [
-          {
-            "front": "Hvem prioriterer produktkøen i Scrum?",
-            "back": "Produkteieren (Product Owner).",
-            "passageId": "p21",
-            "quote": "Produkteieren eier og prioriterer produktkøen og bestemmer hva som er viktigst å lage først."
-          }
-        ],
-        "quizQuestions": [
-          {
-            "question": "Hvor mange produkteiere er det i et Scrum-team?",
-            "options": [
-              "Én person",
-              "To personer",
-              "En komité",
-              "Hele teamet"
-            ],
-            "correctIndex": 0,
-            "passageId": "p21",
-            "quote": "Det er én person, ikke en komité."
           }
         ]
       },
@@ -427,154 +744,315 @@
         "flashcards": [
           {
             "front": "Hva kjennetegner fossefallsmodellen?",
-            "back": "Faste faser etter hverandre, der hver fase må være ferdig før neste starter.",
+            "back": "Faste faser etter hverandre: krav, design, implementering, testing og drift, der hver fase må være ferdig før neste starter.",
             "passageId": "p4",
-            "quote": "Hver fase skal være ferdig før neste starter."
+            "quote": "krav, design, implementering, testing og drift kommer etter hverandre i faste faser"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva er et problem med fossefallsmodellen?",
+            "question": "Hvilket problem med fossefallsmodellen nevnes i Noten?",
             "options": [
-              "Feil i kravene oppdages sent",
-              "Den har for mange korte runder",
-              "Den bruker ingen faste faser",
-              "Kunden får aldri vite framdriften"
+              "Den er for dyr å bruke i små team",
+              "Feil i kravene oppdages sent, når de er dyre å rette",
+              "Den krever for mange sprinter",
+              "Den har ingen testfase"
             ],
-            "correctIndex": 0,
+            "correctIndex": 1,
             "passageId": "p4",
-            "quote": "Problemet er at kundens behov endrer seg underveis, og at feil i kravene først oppdages sent, når de er dyre å rette."
+            "quote": "feil i kravene først oppdages sent, når de er dyre å rette"
           }
         ]
       },
       {
-        "name": "Definisjonen av ferdig",
+        "name": "Inkrement og definisjonen av ferdig",
         "centralityRank": 7,
         "flashcards": [
           {
-            "front": "Når regnes et element som en del av inkrementet?",
-            "back": "Når det oppfyller definisjonen av ferdig.",
+            "front": "Når regnes et element som del av inkrementet?",
+            "back": "Når det oppfyller definisjonen av ferdig, for eksempel at koden er testet, gjennomgått og dokumentert.",
             "passageId": "p34",
-            "quote": "Et element regnes bare som en del av inkrementet når det oppfyller"
+            "quote": "Et element regnes bare som en del av inkrementet når det oppfyller **definisjonen av ferdig**"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva må et element oppfylle for å være en del av inkrementet?",
+            "question": "Hva er et eksempel på innholdet i definisjonen av ferdig?",
             "options": [
-              "Å være estimert i timer",
-              "Definisjonen av ferdig",
-              "Å være skrevet som brukerhistorie",
-              "Å være godkjent av Scrum Master"
+              "Koden er testet, gjennomgått og dokumentert",
+              "Kunden har signert kontrakten",
+              "Sprinten har vart i tre måneder",
+              "Teamet har fire medlemmer"
             ],
-            "correctIndex": 1,
+            "correctIndex": 0,
             "passageId": "p34",
-            "quote": "Et element regnes bare som en del av inkrementet når det oppfyller"
+            "quote": "for eksempel at koden er testet, gjennomgått og dokumentert"
           }
         ]
       },
       {
-        "name": "Kanban",
+        "name": "Retrospektiv",
         "centralityRank": 8,
         "flashcards": [
           {
-            "front": "Hva er den viktigste regelen i Kanban?",
-            "back": "Å begrense pågående arbeid med WIP-grenser.",
-            "passageId": "p41",
-            "quote": "en kolonne kan bare ha et visst antall kort samtidig"
+            "front": "Hva handler retrospektivet om?",
+            "back": "Prosessen: samarbeid, verktøy og arbeidsmåte, med valg av forbedringer til neste sprint.",
+            "passageId": "p30",
+            "quote": "Gjennomgangen handler om *produktet*, retrospektivet om *prosessen*."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvilken rytme har Kanban?",
+            "question": "Hva er retrospektivets fokus?",
             "options": [
-              "Faste sprinter",
-              "Daglige møter",
-              "To ukers sykluser",
-              "Kontinuerlig flyt"
+              "Produktet",
+              "Prosessen",
+              "Kundens budsjett",
+              "Kodedekning"
             ],
-            "correctIndex": 3,
-            "passageId": "p41",
-            "quote": "I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner"
+            "correctIndex": 1,
+            "passageId": "p30",
+            "quote": "retrospektivet om *prosessen*"
+          }
+        ]
+      },
+      {
+        "name": "Empirisk prosesskontroll",
+        "centralityRank": 9,
+        "flashcards": [
+          {
+            "front": "Hva bygger Scrum på?",
+            "back": "Empirisk prosesskontroll: beslutninger tas ut fra det man faktisk observerer.",
+            "passageId": "p15",
+            "quote": "Scrum bygger på **empirisk prosesskontroll**, altså at beslutninger tas ut fra det man faktisk observerer."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva betyr empirisk prosesskontroll?",
+            "options": [
+              "Beslutninger tas ut fra det man faktisk observerer",
+              "Planen følges uansett",
+              "Ledelsen bestemmer alt på forhånd",
+              "Kun eksterne konsulenter styrer"
+            ],
+            "correctIndex": 0,
+            "passageId": "p15",
+            "quote": "beslutninger tas ut fra det man faktisk observerer"
           }
         ]
       },
       {
         "name": "Brukerhistorier",
-        "centralityRank": 9,
+        "centralityRank": 10,
         "flashcards": [
           {
             "front": "Hva sier INVEST-huskeregelen om en god brukerhistorie?",
-            "back": "Den bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar.",
+            "back": "At den er uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar.",
             "passageId": "p38",
-            "quote": "Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
+            "quote": "en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvilken egenskap er med i INVEST?",
+            "question": "Hva inneholder en god brukerhistorie ifølge Noten?",
             "options": [
-              "Lang",
-              "Testbar",
-              "Detaljert i timer",
-              "Kostnadsfri"
+              "Akseptansekriterier",
+              "Ferdig kode",
+              "En fast pris",
+              "Ingen testing"
+            ],
+            "correctIndex": 0,
+            "passageId": "p38",
+            "quote": "En god brukerhistorie har **akseptansekriterier** som sier konkret når den er oppfylt."
+          }
+        ]
+      },
+      {
+        "name": "Produkteier",
+        "centralityRank": 11,
+        "flashcards": [
+          {
+            "front": "Hva er produkteierens ansvar?",
+            "back": "Å maksimere verdien av produktet ved å eie og prioritere produktkøen.",
+            "passageId": "p21",
+            "quote": "Produkteier (Product Owner) har ansvar for å maksimere verdien av produktet."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvor mange personer er produkteier?",
+            "options": [
+              "Én person",
+              "To personer",
+              "Et helt utvalg",
+              "Hele teamet"
+            ],
+            "correctIndex": 0,
+            "passageId": "p21",
+            "quote": "Det er én person, ikke en komité."
+          }
+        ]
+      },
+      {
+        "name": "Historiepoeng og planning poker",
+        "centralityRank": 12,
+        "flashcards": [
+          {
+            "front": "Hva måler historiepoeng?",
+            "back": "Relativ størrelse og usikkerhet, ikke tid.",
+            "passageId": "p39",
+            "quote": "Poengene måler relativ størrelse og usikkerhet, ikke tid."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva lar planning poker alle utviklerne gjøre?",
+            "options": [
+              "Vise sitt estimat samtidig",
+              "Vente på produkteieren",
+              "Estimere i timer",
+              "Velge sprintmålet"
+            ],
+            "correctIndex": 0,
+            "passageId": "p39",
+            "quote": "lar alle utviklerne vise sitt estimat samtidig"
+          }
+        ]
+      },
+      {
+        "name": "Scrum Master",
+        "centralityRank": 13,
+        "flashcards": [
+          {
+            "front": "Hva er Scrum Masters rolle?",
+            "back": "Å hjelpe teamet å bruke Scrum, fjerne hindringer og sørge for at hendelser gjennomføres innen tidsrammen.",
+            "passageId": "p22",
+            "quote": "hjelper teamet å forstå og bruke Scrum, fjerner hindringer"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvordan beskrives Scrum Master i Noten?",
+            "options": [
+              "Som en prosjektleder som fordeler oppgaver",
+              "Som en tjenende leder",
+              "Som kunden",
+              "Som kodeeksperten"
             ],
             "correctIndex": 1,
-            "passageId": "p38",
-            "quote": "Huskeregelen INVEST sier at en historie bør være uavhengig, forhandlingsbar, verdifull, estimerbar, liten og testbar."
+            "passageId": "p22",
+            "quote": "Scrum Master er en tjenende leder, ikke en prosjektleder som fordeler oppgaver."
+          }
+        ]
+      },
+      {
+        "name": "Kanban",
+        "centralityRank": 14,
+        "flashcards": [
+          {
+            "front": "Hva kjennetegner Kanban?",
+            "back": "Kontinuerlig flyt av arbeid over en tavle med kolonner, uten sprinter.",
+            "passageId": "p41",
+            "quote": "I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvor kommer Kanban fra?",
+            "options": [
+              "Scrum-rammeverket",
+              "Toyotas produksjonssystem",
+              "Manifestet fra 2001",
+              "Fossefallsmodellen"
+            ],
+            "correctIndex": 1,
+            "passageId": "p41",
+            "quote": "**Kanban** kommer fra Toyotas produksjonssystem."
+          }
+        ]
+      },
+      {
+        "name": "Utviklere",
+        "centralityRank": 15,
+        "flashcards": [
+          {
+            "front": "Hva kjennetegner utviklerne i Scrum?",
+            "back": "De lager inkrementet, planlegger eget arbeid i sprinten og er selvorganiserende.",
+            "passageId": "p23",
+            "quote": "De planlegger sitt eget arbeid i sprinten og er selvorganiserende"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva betyr at utviklerne er selvorganiserende?",
+            "options": [
+              "Ingen utenfra forteller dem hvordan kravene gjøres om til programvare",
+              "De har ingen ansvar",
+              "De jobber alene",
+              "Sjefen gir alle oppgavene"
+            ],
+            "correctIndex": 0,
+            "passageId": "p23",
+            "quote": "ingen utenfra forteller dem hvordan kravene skal gjøres om til fungerende programvare"
           }
         ]
       }
     ],
     "summaryPoints": [
       {
-        "text": "Smidig utvikling leverer i korte runder, viser fram en fungerende del av produktet og justerer planen etter tilbakemelding.",
+        "text": "Smidig utvikling leverer i korte runder med tilbakemelding, i motsetning til fossefallsmodellens faste faser.",
         "passageId": "p5",
-        "quote": "Teamet lager en liten, fungerende del av produktet, viser den fram, får tilbakemelding og justerer planen."
+        "quote": "Smidig utvikling (engelsk: *agile*) svarer på dette ved å levere i korte runder."
       },
       {
-        "text": "Fossefallsmodellen har faste faser etter hverandre, og feil i kravene oppdages ofte sent.",
-        "passageId": "p4",
-        "quote": "Problemet er at kundens behov endrer seg underveis, og at feil i kravene først oppdages sent, når de er dyre å rette."
-      },
-      {
-        "text": "Det smidige manifestet har fire verdier og tolv prinsipper.",
-        "passageId": "p12",
-        "quote": "Bak verdiene ligger tolv prinsipper."
-      },
-      {
-        "text": "Manifestet sier ikke at dokumentasjon er unødvendig, men at fungerende programvare er det viktigste målet på framdrift.",
+        "text": "Det smidige manifestet fra 2001 har fire verdier og tolv prinsipper, med fungerende programvare som hovedmål for framdrift.",
         "passageId": "p13",
-        "quote": "Det sier bare at fungerende programvare er det viktigste målet på framdrift."
+        "quote": "fungerende programvare er det viktigste målet på framdrift."
       },
       {
-        "text": "Scrum beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste.",
+        "text": "Scrum er et bevisst lite rammeverk bygget på empirisk prosesskontroll og tre søyler: åpenhet, inspeksjon og tilpasning.",
         "passageId": "p15",
-        "quote": "det beskriver roller, hendelser og artefakter, men ikke hvordan teamet skal programmere eller teste."
+        "quote": "Scrum bygger på **empirisk prosesskontroll**"
       },
       {
-        "text": "En sprint har fast lengde, og sprintmålet endres ikke underveis.",
-        "passageId": "p26",
-        "quote": "Under sprinten endres ikke sprintmålet."
+        "text": "Scrum-teamet har produkteier, Scrum Master og utviklere, med tydelige ansvarsområder.",
+        "passageId": "p20",
+        "quote": "Et Scrum-team er lite, typisk ti personer eller færre, og har tre ansvarsområder"
       },
       {
-        "text": "Gjennomgangen handler om produktet, og retrospektivet handler om prosessen.",
-        "passageId": "p53",
-        "quote": "Gjennomgang = produktet, retrospektiv = prosessen."
+        "text": "Scrum har tidsbegrensede hendelser: sprint, sprintplanlegging, daglig Scrum, sprintgjennomgang og retrospektiv.",
+        "passageId": "p25",
+        "quote": "Alle hendelser i Scrum er **tidsbegrensede** (*timeboxed*)"
       },
       {
-        "text": "Kanban bruker kontinuerlig flyt og WIP-grenser i stedet for sprinter.",
+        "text": "Gjennomgangen ser på produktet, mens retrospektivet ser på prosessen og velger forbedringer.",
+        "passageId": "p30",
+        "quote": "Gjennomgangen handler om *produktet*, retrospektivet om *prosessen*."
+      },
+      {
+        "text": "Scrum-artefaktene er produktkøen, sprintkøen og inkrementet.",
+        "passageId": "p32",
+        "quote": "**Produktkø** (*product backlog*): en ordnet liste over alt som kan trengs i produktet."
+      },
+      {
+        "text": "Et element er bare en del av inkrementet når det oppfyller definisjonen av ferdig.",
+        "passageId": "p34",
+        "quote": "Et element regnes bare som en del av inkrementet når det oppfyller **definisjonen av ferdig**"
+      },
+      {
+        "text": "Brukerhistorier med akseptansekriterier og historiepoeng brukes til å planlegge arbeidet.",
+        "passageId": "p39",
+        "quote": "Mange team estimerer med **historiepoeng** (*story points*) i stedet for timer."
+      },
+      {
+        "text": "Kanban bruker kontinuerlig flyt og WIP-grenser i stedet for sprinter, og måler gjennomløpstid.",
         "passageId": "p41",
-        "quote": "I stedet for sprinter har Kanban en kontinuerlig flyt av arbeid over en tavle med kolonner"
-      },
-      {
-        "text": "I IBE160 brukes KI-agenter, og små brukerhistorier med akseptansekriterier gir en avgrenset oppgave.",
-        "passageId": "p48",
-        "quote": "små brukerhistorier med tydelige akseptansekriterier gir agenten en avgrenset oppgave"
+        "quote": "Kanban måler ofte **gjennomløpstid**"
       }
     ],
-    "language": "nb",
+    "language": "nn",
     "model": "anthropic/claude-haiku-5.5",
-    "promptVersion": "2"
+    "promptVersion": "4"
   }
 }

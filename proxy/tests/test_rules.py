@@ -110,9 +110,28 @@ def test_concept_without_items_stays():
     assert result.concepts[4].flashcards == [] and result.concepts[4].quiz_questions == []
 
 
-@pytest.mark.parametrize("concepts,points,ok", [(4, 5, False), (5, 5, True), (15, 10, True), (16, 5, False), (5, 4, False)])
+@pytest.mark.parametrize("concepts,points,ok", [(4, 5, False), (5, 5, True), (15, 10, True), (16, 5, True), (5, 4, False)])
 def test_count_rules(concepts, points, ok):
     assert (run(draft(concepts=concepts, points=points)) is not None) is ok
+
+
+def test_more_than_15_concepts_keeps_the_15_best_ranked():
+    """D-43: 17 concepts -> the two worst-ranked are dropped; ties keep the model's order; ranks 1..15."""
+    raw = draft(concepts=0)
+    ranks = [17, 3, 1, 16, 2, 3] + list(range(4, 15))  # rank 3 twice: "B" before "F"
+    names = ["Q", "B", "A", "P", "C", "F"] + [f"K{r}" for r in range(4, 15)]
+    raw["concepts"] = [concept(r, name=n) for r, n in zip(ranks, names, strict=True)]
+    result = run(raw)
+    assert result is not None
+    assert len(result.concepts) == 15
+    kept = [c.name for c in result.concepts]
+    assert "P" not in kept and "Q" not in kept  # ranks 16 and 17 dropped
+    assert kept[:4] == ["A", "C", "B", "F"]  # tie on rank 3 keeps model order
+    assert [c.centrality_rank for c in result.concepts] == list(range(1, 16))
+
+
+def test_four_concepts_are_still_rejected_after_the_trim():
+    assert run(draft(concepts=4)) is None
 
 
 def test_count_rule_applies_after_dropping_long_summary_points():

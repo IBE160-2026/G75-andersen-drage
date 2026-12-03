@@ -138,7 +138,7 @@ CI genererer filen på nytt og feiler hvis den avviker fra det som er committet.
 Innspillingen går i fire steg og trenger Node og uv lokalt (test-imaget har ingen vei ut). Steg 2 kjøres én gang per kandidatmodell og er det eneste steget som trenger nøkkel; den leses bare fra miljøvariabelen `OPENROUTER_API_KEY`. Skriptene skriver bare ut antall og tider.
 
 ```sh
-cd web && npm run export-passages            # 1. avsnitt fra den ekte uttrekkingen -> proxy/recordings/passages.json
+cd web && npm run export-passages            # 1. avsnitt fra den ekte uttrekkingen -> proxy/recordings/passages.json (+ edge-passages.json for injeksjonsnotatet)
 cd ../proxy && uv run --frozen python scripts/record_fixtures.py --model anthropic/claude-haiku-5.5   # 2. ett forsøk per notat; gjenta med --model for hver kandidatmodell
 cd ../web && npm run evaluate                # 3. sammenligning, uten nøkkel og uten nettverk
 cd ../proxy && uv run --frozen python scripts/record_fixtures.py --promote anthropic__claude-haiku-5.5   # 4. vinneren til proxy/fixtures/
@@ -150,7 +150,11 @@ cd ../proxy && uv run --frozen python scripts/record_fixtures.py --simpler   # 6
 
 **Resultat 2026-11-24** (`PROMPT_VERSION` 2): `anthropic/claude-haiku-5.5` er valgt. Den fikk 100 % beståtte sitater og 71 overlevende elementer, og alle tre notatene besto (18–33 s per notat). `google/gemini-3.5-flash-lite` var raskere, men fikk 65 % i snitt, og `nb-smidig-scrum.md` feilet. `openai/gpt-6-luna` fikk tidsavbrudd (40 s) på alle tre. Detaljene står i D-15.
 
-**Steg 5–6** (Story 3.6) fyller `simpler` i Fixturene med Fixturens egen modell; `--promote` nullstiller `simpler`, så de må kjøres igjen etter den, og når `SIMPLER_PROMPT_VERSION` økes. Innspilt 2026-11-30: 50 av 50 elementer, alle består nettleserens sitatkontroll (`web/scripts/export-simpler-items.test.ts` og `proxy/tests/test_fixtures.py` sjekker det).
+**Resultat 2026-12-02** (`PROMPT_VERSION` 4, Story 5.1): Proxy-en slår nå av reasoning (`openrouter_reasoning: {enabled: false}`), og `MAX_OUTPUT_TOKENS` er 8 000 (D-42). Regelen for antall nøkkelbegreper i `prompts/system.md` ber nå om å dekke hele notatet, og Proxy-en beholder de 15 høyest rangerte begrepene i stedet for å avvise et sett med flere (D-43). Fixturene er spilt inn på nytt med `anthropic/claude-haiku-5.5` (steg 1–6). Alle tre notatene besto med 90–100 % beståtte sitater og 110 overlevende elementer, og det tregeste kallet tok 22,3 s (før: 36,2 s av 40). Innholdskvaliteten er målt etter [rubrikken](.docs/quality/rubric.md), og resultatet står i [kvalitetsrapporten](.docs/quality/report.md): begrepsdekningen (SM-1) er i snitt 82–88 % per notat over fire kjøringer, stikkprøven (SM-2) 29 av 30 og sitatkontrollen (SM-3) 90–100 %.
+
+Tid, tokens og injeksjonssjekken måles med `cd proxy && uv run --frozen python scripts/measure_generation.py --model anthropic/claude-haiku-5.5 --runs 3` (nøkkel kreves). Skriptet skriver bare ut tall, tider, feiltyper og ja/nei for markøren. I `proxy/recordings/measurements/<modell>.json` lagrer det i tillegg navnene på begrepene som overlever, for SM-1.
+
+**Steg 5–6** (Story 3.6) fyller `simpler` i Fixturene med Fixturens egen modell; `--promote` nullstiller `simpler`, så de må kjøres igjen etter den, og når `SIMPLER_PROMPT_VERSION` økes. Innspilt 2026-12-02: 95 av 95 elementer, alle består nettleserens sitatkontroll (`web/scripts/export-simpler-items.test.ts` og `proxy/tests/test_fixtures.py` sjekker det).
 
 **Spill inn på nytt** (alle tre stegene, så `--promote`) når `PROMPT_VERSION` økes, når standardmodellen byttes, eller når uttrekkingen endrer avsnittene til et referansenotat. `web/extract/fixtures.test.ts` feiler, med notat og hasher, når Fixtures eller `passages.json` ikke lenger stemmer med referansenotatene, og `proxy/tests/test_fixtures.py` feiler når en Fixture har feil form, feil `promptVersion` eller en annen modell enn standardmodellen.
 

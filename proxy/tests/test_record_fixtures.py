@@ -72,6 +72,7 @@ def test_recording_shape_and_live_setup(recordings, capsys):
     passages = [Passage.model_validate(p) for p in _notes()[0]["passages"]]
     assert first_prompt == llm.render_passages(passages)
     assert stub.infos[0].model_settings["openrouter_provider"] == llm.ROUTING
+    assert stub.infos[0].model_settings["openrouter_reasoning"] == {"enabled": False}
 
     # Only counts and timings are printed, never Note text.
     assert MARKER not in capsys.readouterr().out
@@ -242,6 +243,7 @@ def test_simpler_records_one_call_per_item_into_the_fixture(tmp_path, monkeypatc
     item = _read(recordings / "simpler-items.json")[0]["items"][0]
     assert prompt == llm.render_simpler(Passage.model_validate(item["passage"]), SimplerItem.model_validate(item["item"]))
     assert stub.infos[0].model_settings["openrouter_provider"] == llm.ROUTING
+    assert stub.infos[0].model_settings["openrouter_reasoning"] == {"enabled": False}
 
     out = capsys.readouterr().out
     assert "2/3 recorded, 1 pass validate_simpler, failed: ModelHTTPError x1" in out

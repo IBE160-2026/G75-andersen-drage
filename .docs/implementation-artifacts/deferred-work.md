@@ -35,3 +35,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-4-3-arkiv-archive-restore-and-permanent-delete.md`
   summary: In the story that first bumps `schemaVersion`, make `setArchived` refuse a Note with a newer child record (`refuseNewer`), like `deleteNote`, so older code never archives or restores it.
   evidence: Story 4.3 review (BH, ECH, VG): `setArchived` parses only the `notes` row. Unreachable before a bump (`listNotes` hides skipped Notes); same class as the item-17 entry for `startRound` / `reopenStoredNote`.
+
+- source_spec: `.docs/implementation-artifacts/spec-5-1-measure-content-quality-on-the-reference-notes.md`
+  summary: `web/scripts/export-simpler-items.ts` runs `verifyStudySet` on the Fixture's raw draft without the D-43 concept trim, so Fixtures carry Simpler entries (and `--simpler` makes model calls) for concepts the Proxy drops.
+  evidence: Review of Story 5.1 (verification-gap layer). The committed `nb-smidig-scrum.md` Fixture has 21 raw concepts and 36 `simpler` entries, 10 of them for trimmed concepts; `export-simpler-items.test.ts:59-78` pins the untrimmed behaviour. Harmless today (Demo never asks for them); fix by trimming by `centralityRank` in `simplerItems` as `rules.py` does and testing against the trimmed set.

@@ -6,79 +6,67 @@
         "centralityRank": 1,
         "flashcards": [
           {
-            "front": "Hvem formulerte Moores lov, og når?",
-            "back": "Gordon Moore (medgründer av Intel) i 1965",
-            "passageId": "p3",
-            "quote": "ble formulert av Gordon Moore (medgründer av Intel) i 1965"
-          },
-          {
             "front": "Hva sier Moores lov?",
-            "back": "Antallet transistorer på en integrert krets dobles omtrent annethvert år",
+            "back": "Antallet transistorer på en integrert krets dobles omtrent annethvert år, mens produksjonskostnaden per transistor synker.",
             "passageId": "p4",
-            "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
+            "quote": "Kort fortalt sier loven at antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år, mens produksjonskostnadene per transistor samtidig synker."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvor ofte dobles antallet transistorer ifølge Moores lov?",
+            "question": "Hvem formulerte Moores lov i 1965?",
             "options": [
-              "Hvert år",
-              "Annethvert år",
-              "Hvert tiende år",
-              "Hvert femte år"
+              "Alan Turing",
+              "Gordon Moore",
+              "Brian W. Kernighan",
+              "Claude Shannon"
             ],
             "correctIndex": 1,
-            "passageId": "p4",
-            "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
+            "passageId": "p3",
+            "quote": "Moores lov (Moore's Law) er en berømt observasjon og et empirisk prinsipp som ble formulert av Gordon Moore (medgründer av Intel) i 1965."
           }
         ]
       },
       {
-        "name": "Turingmaskin",
+        "name": "Bit",
         "centralityRank": 2,
         "flashcards": [
           {
-            "front": "Hvem utviklet Turingmaskinen, og når?",
-            "back": "Alan Turing i 1936",
-            "passageId": "p65",
-            "quote": "den britiske matematikeren og logikeren Alan Turing i 1936"
+            "front": "Hva er en bit?",
+            "back": "Ett binært siffer, 0 eller 1, som representerer et elektrisk signal som er av eller på.",
+            "passageId": "p13",
+            "quote": "Alt i en datamaskin lagres og behandles som elektriske signaler som enten er av eller på. Dette representeres med tallene 0 og 1. Én slik 0 eller 1 er en bit."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva er en Turingmaskin?",
+            "question": "Hva er 8 bit samlet kalt?",
             "options": [
-              "En teoretisk matematisk modell av en datamaskin",
-              "En fysisk prosessor",
-              "Et operativsystem",
-              "Et nettverksprotokoll"
+              "Et nibble",
+              "En byte",
+              "Et ord",
+              "Et heksadesimal"
             ],
-            "correctIndex": 0,
-            "passageId": "p65",
-            "quote": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin"
+            "correctIndex": 1,
+            "passageId": "p14",
+            "quote": "samler vi dem i grupper på 8 bit, som kalles en byte."
           }
         ]
       },
       {
-        "name": "Bit og byte",
+        "name": "Byte",
         "centralityRank": 3,
         "flashcards": [
           {
-            "front": "Hva er en byte?",
-            "back": "En gruppe på 8 bit",
-            "passageId": "p14",
-            "quote": "samler vi dem i grupper på 8 bit, som kalles en byte"
-          },
-          {
-            "front": "Hva står ordet bit for?",
-            "back": "Binary digit (binært siffer)",
-            "passageId": "p12",
-            "quote": "Ordet bit kommer fra engelsk binary digit (binært siffer)"
+            "front": "Hvilke verdier kan en byte representere?",
+            "back": "Verdier fra 0 til 255.",
+            "passageId": "p15",
+            "quote": "En byte kan representere ulike verdier (fra 0 til 255)."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvor mange bit er det i en byte?",
+            "question": "Hvor mange bit består en byte av?",
             "options": [
               "4",
               "8",
@@ -87,59 +75,33 @@
             ],
             "correctIndex": 1,
             "passageId": "p14",
-            "quote": "samler vi dem i grupper på 8 bit, som kalles en byte"
+            "quote": "samler vi dem i grupper på 8 bit, som kalles en byte."
           }
         ]
       },
       {
-        "name": "CPU og GPU",
+        "name": "Heksadesimale tall (Hex)",
         "centralityRank": 4,
         "flashcards": [
           {
-            "front": "Hva er en GPU bygget for?",
-            "back": "Massiv parallellprosessering",
-            "passageId": "p82",
-            "quote": "Er bygd for massiv parallellprosessering"
+            "front": "Hvorfor brukes heksadesimale tall?",
+            "back": "Som en kompakt snarvei for lange binære tall, siden de er lettere å lese og skrive.",
+            "passageId": "p18",
+            "quote": "Derfor kan man bruke heksadesimalsystemet (base 16) som en kompakt snarvei."
           },
           {
-            "front": "Hva er CPU-ens rolle i datamaskinen?",
-            "back": "Å håndtere komplekse, generelle oppgaver sekvensielt",
-            "passageId": "p81",
-            "quote": "er bygd for å håndtere komplekse, generelle oppgaver sekvensielt"
-          }
-        ],
-        "quizQuestions": [
-          {
-            "question": "Hvor mange kjerner har en CPU som regel ifølge Noten?",
-            "options": [
-              "Tusenvis",
-              "100 til 200",
-              "1 til 3",
-              "4 til 16"
-            ],
-            "correctIndex": 3,
-            "passageId": "p81",
-            "quote": "Den har som regel et lite antall kjerner (f.eks. 4 til 16 kraftige kjerner)"
-          }
-        ]
-      },
-      {
-        "name": "Heksadesimale tall",
-        "centralityRank": 5,
-        "flashcards": [
-          {
-            "front": "Hvor mange bit tilsvarer ett heksadesimalt siffer?",
-            "back": "4 bit",
+            "front": "Hvor mange binære bit tilsvarer ett heksadesimalt siffer?",
+            "back": "4 bit.",
             "passageId": "p24",
-            "quote": "at én heksadesimal siffer svarer nøyaktig til 4 bit"
+            "quote": "Magien med heksadesimale tall er at én heksadesimal siffer svarer nøyaktig til 4 bit ()."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva er 1111 binært i heksadesimalt?",
+            "question": "Hvilket heksadesimalt siffer tilsvarer binært 1111?",
             "options": [
               "A",
-              "C",
+              "D",
               "F",
               "E"
             ],
@@ -150,128 +112,345 @@
         ]
       },
       {
-        "name": "A/D-omformer",
-        "centralityRank": 6,
+        "name": "Turingmaskin",
+        "centralityRank": 5,
         "flashcards": [
           {
-            "front": "Hva gjør en A/D-omformer?",
-            "back": "Oversetter analoge signaler til digitale verdier",
-            "passageId": "p90",
-            "quote": "oversetter analoge signaler (kontinuerlige fysiske verdier i den virkelige verden) til digitale verdier"
-          },
-          {
-            "front": "Hva er det første trinnet i en A/D-omformer?",
-            "back": "Sampling (prøvetaking)",
-            "passageId": "p95",
-            "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom"
+            "front": "Hva er en Turingmaskin?",
+            "back": "En teoretisk matematisk modell av en datamaskin, laget av Alan Turing i 1936.",
+            "passageId": "p65",
+            "quote": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin, som ble utensjonert av den britiske matematikeren og logikeren Alan Turing i 1936"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvilket trinn måler signalet med jevne tidsmellomrom?",
+            "question": "Hvilke fire hovedkomponenter består en Turingmaskin av?",
             "options": [
-              "Kvantisering",
-              "Sampling",
-              "Dekoding",
-              "Kompilering"
+              "Tape, lese-/skrivehode, tilstandsmaskin og instruksjonstabell",
+              "CPU, RAM, disk og skjerm",
+              "Bit, byte, heks og ASCII",
+              "Kjerne, cache, buss og klokke"
             ],
-            "correctIndex": 1,
-            "passageId": "p95",
-            "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom"
+            "correctIndex": 0,
+            "passageId": "p68",
+            "quote": "Modellen er egentlig veldig enkel og består av fire hovedkomponenter:"
           }
         ]
       },
       {
-        "name": "Asymmetrisk kryptering",
-        "centralityRank": 7,
+        "name": "Universell Turingmaskin",
+        "centralityRank": 6,
         "flashcards": [
           {
-            "front": "Hva er en fordel med asymmetrisk kryptering?",
-            "back": "Den løser problemet med nøkkelutveksling",
-            "passageId": "p43",
-            "quote": "Den løser problemet med nøkkelutveksling, ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst"
+            "front": "Hva viser den universelle Turingmaskinen?",
+            "back": "At én maskin kan lese beskrivelsen av en hvilken som helst annen Turingmaskin og simulere den, som er urmodellen for en programmerbar datamaskin.",
+            "passageId": "p74",
+            "quote": "Turing viste at det går an å lage én spesiell Turingmaskin som kan lese beskrivelsen av hvilken som helst annen Turingmaskin fra tapen og simulere den."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvilken nøkkel kan deles trygt ved asymmetrisk kryptering?",
+            "question": "Hva er grunnen til at den universelle Turingmaskinen er viktig?",
             "options": [
-              "Den private nøkkelen",
-              "Ingen nøkkel",
-              "Den offentlige nøkkelen",
-              "Begge nøklene"
+              "Den kan bygges om fysisk for hver oppgave",
+              "Den kan skifte oppgave ved å laste inn ny programvare",
+              "Den bruker kun ett symbol på tapen",
+              "Den kan løse Halting-problemet"
             ],
-            "correctIndex": 2,
-            "passageId": "p43",
-            "quote": "ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst"
+            "correctIndex": 1,
+            "passageId": "p74",
+            "quote": "en maskin som kan skifte oppgave bare ved å laste inn ny programvare (data), i stedet for å måtte bygges om fysisk."
+          }
+        ]
+      },
+      {
+        "name": "Halting Problem",
+        "centralityRank": 7,
+        "flashcards": [
+          {
+            "front": "Hva er Halting Problem?",
+            "back": "Problemet med å skrive et program som kan avgjøre om et annet vilkårlig program vil kjøre ferdig eller henge seg i en evig løkke.",
+            "passageId": "p75",
+            "quote": "The Halting Problem – det å skrive et program som kan avgjøre om et vilkårlig annet program vil kjøre ferdig eller henge seg i en evig løkke"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva viste Turing med Halting Problem?",
+            "options": [
+              "At alle programmer kan avgjøres av datamaskiner",
+              "At det finnes problemer datamaskiner aldri kan løse",
+              "At algoritmer alltid er raske",
+              "At GPU-er kan løse alt"
+            ],
+            "correctIndex": 1,
+            "passageId": "p75",
+            "quote": "Turing brukte maskinen til å bevise at det finnes matematiske problemer som datamaskiner aldri vil kunne løse"
+          }
+        ]
+      },
+      {
+        "name": "Kompilator",
+        "centralityRank": 8,
+        "flashcards": [
+          {
+            "front": "Hva gjør en kompilator?",
+            "back": "Oversetter hele kildekoden til maskinkode på forhånd, før programmet kjøres.",
+            "passageId": "p37",
+            "quote": "En kompilator oversetter hele kildekoden til maskinkode på forhånd før programmet kjøres"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvordan skiller en tolk seg fra en kompilator?",
+            "options": [
+              "Den oversetter alt på forhånd",
+              "Den leser og utfører koden linje for linje underveis",
+              "Den lager ikke kjørbar kode",
+              "Den brukes kun til webdesign"
+            ],
+            "correctIndex": 1,
+            "passageId": "p37",
+            "quote": "mens en tolk leser og utfører koden linje for linje underveis i kjøringen."
           }
         ]
       },
       {
         "name": "TCP",
-        "centralityRank": 8,
+        "centralityRank": 9,
         "flashcards": [
           {
             "front": "Hva er hovedformålet med TCP?",
-            "back": "Å sikre pålitelig, feilfri og korrekt rekkefølge på datapakker",
+            "back": "Å sikre pålitelig, feilfri og korrekt rekkefølge på datapakker mellom enheter over nettet.",
             "passageId": "p40",
-            "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet"
+            "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet."
           }
         ],
         "quizQuestions": [
           {
             "question": "Hva sørger TCP for?",
             "options": [
-              "Pålitelig, feilfri levering av datapakker",
               "Ruting av pakker mellom nett",
+              "Pålitelig og korrekt levering av pakker",
               "Oversettelse av domenenavn",
-              "Kryptering av e-post"
+              "Kryptering av nøkler"
+            ],
+            "correctIndex": 1,
+            "passageId": "p40",
+            "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker"
+          }
+        ]
+      },
+      {
+        "name": "Asymmetrisk kryptering",
+        "centralityRank": 10,
+        "flashcards": [
+          {
+            "front": "Hva er en fordel med asymmetrisk kryptering?",
+            "back": "Den løser nøkkelutvekslingsproblemet, siden den offentlige nøkkelen kan deles trygt.",
+            "passageId": "p43",
+            "quote": "Den løser problemet med nøkkelutveksling, ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvilket eksempel nevnes på asymmetrisk kryptering?",
+            "options": [
+              "AES",
+              "RSA",
+              "SHA",
+              "ASCII"
+            ],
+            "correctIndex": 1,
+            "passageId": "p44",
+            "quote": "Asymmetrisk kryptering (offentlig/privat nøkkel som RSA for sikker nøkkelutveksling)"
+          }
+        ]
+      },
+      {
+        "name": "Packet switching",
+        "centralityRank": 11,
+        "flashcards": [
+          {
+            "front": "Hva er packet switching?",
+            "back": "Data deles i små pakker som sendes uavhengig gjennom nettet og settes sammen hos mottakeren.",
+            "passageId": "p54",
+            "quote": "deles all data på Internett opp i små pakker. Disse sendes uavhengig gjennom nettet og settes sammen igjen hos mottakeren"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvordan sendes data ved packet switching?",
+            "options": [
+              "Over faste fysiske forbindelser",
+              "Som små pakker sendt uavhengig",
+              "Kun i én stor blokk",
+              "Via telefonlinjer"
+            ],
+            "correctIndex": 1,
+            "passageId": "p54",
+            "quote": "deles all data på Internett opp i små pakker."
+          }
+        ]
+      },
+      {
+        "name": "Von Neumann-arkitekturen",
+        "centralityRank": 12,
+        "flashcards": [
+          {
+            "front": "Hva lagres i samme minne i Von Neumann-arkitekturen?",
+            "back": "Både data og programinstruksjoner.",
+            "passageId": "p48",
+            "quote": "Datamaskiner baserer seg på at både data og programinstruksjoner lagres i det samme minnet."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva er CPU-ens fast rytme kalt?",
+            "options": [
+              "Read-Write-Save",
+              "Fetch-Decode-Execute",
+              "Input-Process-Output",
+              "Load-Store-Jump"
+            ],
+            "correctIndex": 1,
+            "passageId": "p48",
+            "quote": "Fetch-Decode-Execute (hent–dekode–utføre)"
+          }
+        ]
+      },
+      {
+        "name": "GPU",
+        "centralityRank": 13,
+        "flashcards": [
+          {
+            "front": "Hva er en GPU designet for?",
+            "back": "Massiv parallellprosessering, med tusenvis av mindre kjerner, opprinnelig for grafikk.",
+            "passageId": "p82",
+            "quote": "Er bygd for massiv parallellprosessering. Den har tusenvis av mindre, enklere kjerner"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvorfor passer GPU-er godt til AI-trening?",
+            "options": [
+              "De har få, sterke kjerner",
+              "De kan gjøre mange matriseberegninger samtidig",
+              "De lagrer kun tekst",
+              "De bruker ikke strøm"
+            ],
+            "correctIndex": 1,
+            "passageId": "p85",
+            "quote": "krever milliarder av matematiske matriseberegninger i sekundet. Dette egner parallellarkitekturen til en GPU seg perfekt til."
+          }
+        ]
+      },
+      {
+        "name": "A/D-omformer",
+        "centralityRank": 14,
+        "flashcards": [
+          {
+            "front": "Hva gjør en A/D-omformer?",
+            "back": "Oversetter analoge signaler til digitale verdier som datamaskinen kan behandle.",
+            "passageId": "p90",
+            "quote": "oversetter analoge signaler (kontinuerlige fysiske verdier i den virkelige verden) til digitale verdier"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva er de to hovedtrinnene i en A/D-omformer?",
+            "options": [
+              "Sampling og kvantisering",
+              "Kompilering og tolking",
+              "Kryptering og hashing",
+              "Ruting og switching"
             ],
             "correctIndex": 0,
-            "passageId": "p40",
-            "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet"
+            "passageId": "p94",
+            "quote": "For å gjøre om det analoge signalet gjør ADC-en to hovedtrinn:"
+          }
+        ]
+      },
+      {
+        "name": "Algoritmer og binærsøk",
+        "centralityRank": 15,
+        "flashcards": [
+          {
+            "front": "Hvorfor er binærsøk raskere enn lineært søk?",
+            "back": "Det halverer søkeområdet for hver runde, forutsatt at dataene er sortert.",
+            "passageId": "p50",
+            "quote": "hvordan et binærsøk halverer søkeområdet for hver runde og er dramatisk mye raskere enn et lineært søk, så lenge dataene er sortert."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva er en algoritme?",
+            "options": [
+              "Et fysisk minnekort",
+              "En presis oppskrift for å løse et problem",
+              "Et typer av nettverkskabel",
+              "Et heksadesimalt tall"
+            ],
+            "correctIndex": 1,
+            "passageId": "p50",
+            "quote": "En algoritme er en presis oppskrift for å løse et problem."
           }
         ]
       }
     ],
     "summaryPoints": [
       {
-        "text": "Moores lov ble formulert av Gordon Moore i 1965 og beskriver en empirisk observasjon om utviklingen av mikrobrikker.",
-        "passageId": "p3",
-        "quote": "ble formulert av Gordon Moore (medgründer av Intel) i 1965"
-      },
-      {
-        "text": "Antallet transistorer på en integrert krets dobles omtrent annethvert år, mens kostnaden per transistor synker.",
+        "text": "Moores lov sier at antallet transistorer på en brikke dobles omtrent annethvert år, mens kostnaden per transistor synker.",
         "passageId": "p4",
-        "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
+        "quote": "Kort fortalt sier loven at antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
       },
       {
-        "text": "Bit er 0 eller 1, og en byte er en gruppe på 8 bit.",
-        "passageId": "p14",
-        "quote": "samler vi dem i grupper på 8 bit, som kalles en byte"
+        "text": "All data i en datamaskin representeres som bit (0 og 1), samlet i bytes på 8 bit.",
+        "passageId": "p13",
+        "quote": "Alt i en datamaskin lagres og behandles som elektriske signaler som enten er av eller på."
       },
       {
-        "text": "Ett heksadesimalt siffer svarer til 4 bit, noe som gjør oversettelse mellom binært og heksadesimalt enkelt.",
+        "text": "Heksadesimale tall er en kompakt måte å skrive binære tall på, der ett siffer tilsvarer 4 bit.",
         "passageId": "p24",
-        "quote": "at én heksadesimal siffer svarer nøyaktig til 4 bit"
+        "quote": "Magien med heksadesimale tall er at én heksadesimal siffer svarer nøyaktig til 4 bit"
       },
       {
-        "text": "Turingmaskinen er en teoretisk modell av en datamaskin, utviklet av Alan Turing i 1936.",
-        "passageId": "p65",
-        "quote": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin"
+        "text": "En kompilator oversetter hele programmet på forhånd, mens en tolk kjører koden linje for linje.",
+        "passageId": "p37",
+        "quote": "En kompilator oversetter hele kildekoden til maskinkode på forhånd før programmet kjøres"
       },
       {
-        "text": "GPU-er er bygd for massiv parallellprosessering, mens CPU-er håndterer komplekse oppgaver sekvensielt.",
-        "passageId": "p82",
-        "quote": "Er bygd for massiv parallellprosessering"
+        "text": "TCP sikrer at datapakker kommer pålitelig og i riktig rekkefølge, mens IP ruter pakkene.",
+        "passageId": "p56",
+        "quote": "IP sørger for å ruter pakker fra nett til nett, TCP sikrer at alt kommer frem uten feil"
+      },
+      {
+        "text": "Asymmetrisk kryptering løser nøkkelutvekslingsproblemet ved at den offentlige nøkkelen kan deles trygt.",
+        "passageId": "p43",
+        "quote": "Den løser problemet med nøkkelutveksling"
+      },
+      {
+        "text": "Turingmaskinen er en teoretisk modell som ligger til grunn for all moderne datavitenskap og viser hva datamaskiner kan beregne.",
+        "passageId": "p66",
+        "quote": "danner Turingmaskinen selve det matematiske grunnlaget for all moderne datavitenskap."
+      },
+      {
+        "text": "GPU-er er bygd for massiv parallellprosessering og brukes i dag også til AI, simuleringer og annet.",
+        "passageId": "p84",
+        "quote": "har bruksområdene eksplodert de siste årene på grunn av deres enorme regnekraft"
+      },
+      {
+        "text": "En A/D-omformer gjør analoge signaler om til digitale verdier gjennom sampling og kvantisering.",
+        "passageId": "p95",
+        "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom"
       }
     ],
     "language": "nb"
   },
   "simpler": {},
   "model": "anthropic/claude-haiku-5.5",
-  "promptVersion": "2",
-  "generationMs": 32518,
+  "promptVersion": "4",
+  "generationMs": 18945,
   "validated": {
     "concepts": [
       {
@@ -279,79 +458,67 @@
         "centralityRank": 1,
         "flashcards": [
           {
-            "front": "Hvem formulerte Moores lov, og når?",
-            "back": "Gordon Moore (medgründer av Intel) i 1965",
-            "passageId": "p3",
-            "quote": "ble formulert av Gordon Moore (medgründer av Intel) i 1965"
-          },
-          {
             "front": "Hva sier Moores lov?",
-            "back": "Antallet transistorer på en integrert krets dobles omtrent annethvert år",
+            "back": "Antallet transistorer på en integrert krets dobles omtrent annethvert år, mens produksjonskostnaden per transistor synker.",
             "passageId": "p4",
-            "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
+            "quote": "Kort fortalt sier loven at antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år, mens produksjonskostnadene per transistor samtidig synker."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvor ofte dobles antallet transistorer ifølge Moores lov?",
+            "question": "Hvem formulerte Moores lov i 1965?",
             "options": [
-              "Hvert år",
-              "Annethvert år",
-              "Hvert tiende år",
-              "Hvert femte år"
+              "Alan Turing",
+              "Gordon Moore",
+              "Brian W. Kernighan",
+              "Claude Shannon"
             ],
             "correctIndex": 1,
-            "passageId": "p4",
-            "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
+            "passageId": "p3",
+            "quote": "Moores lov (Moore's Law) er en berømt observasjon og et empirisk prinsipp som ble formulert av Gordon Moore (medgründer av Intel) i 1965."
           }
         ]
       },
       {
-        "name": "Turingmaskin",
+        "name": "Bit",
         "centralityRank": 2,
         "flashcards": [
           {
-            "front": "Hvem utviklet Turingmaskinen, og når?",
-            "back": "Alan Turing i 1936",
-            "passageId": "p65",
-            "quote": "den britiske matematikeren og logikeren Alan Turing i 1936"
+            "front": "Hva er en bit?",
+            "back": "Ett binært siffer, 0 eller 1, som representerer et elektrisk signal som er av eller på.",
+            "passageId": "p13",
+            "quote": "Alt i en datamaskin lagres og behandles som elektriske signaler som enten er av eller på. Dette representeres med tallene 0 og 1. Én slik 0 eller 1 er en bit."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva er en Turingmaskin?",
+            "question": "Hva er 8 bit samlet kalt?",
             "options": [
-              "En teoretisk matematisk modell av en datamaskin",
-              "En fysisk prosessor",
-              "Et operativsystem",
-              "Et nettverksprotokoll"
+              "Et nibble",
+              "En byte",
+              "Et ord",
+              "Et heksadesimal"
             ],
-            "correctIndex": 0,
-            "passageId": "p65",
-            "quote": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin"
+            "correctIndex": 1,
+            "passageId": "p14",
+            "quote": "samler vi dem i grupper på 8 bit, som kalles en byte."
           }
         ]
       },
       {
-        "name": "Bit og byte",
+        "name": "Byte",
         "centralityRank": 3,
         "flashcards": [
           {
-            "front": "Hva er en byte?",
-            "back": "En gruppe på 8 bit",
-            "passageId": "p14",
-            "quote": "samler vi dem i grupper på 8 bit, som kalles en byte"
-          },
-          {
-            "front": "Hva står ordet bit for?",
-            "back": "Binary digit (binært siffer)",
-            "passageId": "p12",
-            "quote": "Ordet bit kommer fra engelsk binary digit (binært siffer)"
+            "front": "Hvilke verdier kan en byte representere?",
+            "back": "Verdier fra 0 til 255.",
+            "passageId": "p15",
+            "quote": "En byte kan representere ulike verdier (fra 0 til 255)."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvor mange bit er det i en byte?",
+            "question": "Hvor mange bit består en byte av?",
             "options": [
               "4",
               "8",
@@ -360,59 +527,33 @@
             ],
             "correctIndex": 1,
             "passageId": "p14",
-            "quote": "samler vi dem i grupper på 8 bit, som kalles en byte"
+            "quote": "samler vi dem i grupper på 8 bit, som kalles en byte."
           }
         ]
       },
       {
-        "name": "CPU og GPU",
+        "name": "Heksadesimale tall (Hex)",
         "centralityRank": 4,
         "flashcards": [
           {
-            "front": "Hva er en GPU bygget for?",
-            "back": "Massiv parallellprosessering",
-            "passageId": "p82",
-            "quote": "Er bygd for massiv parallellprosessering"
+            "front": "Hvorfor brukes heksadesimale tall?",
+            "back": "Som en kompakt snarvei for lange binære tall, siden de er lettere å lese og skrive.",
+            "passageId": "p18",
+            "quote": "Derfor kan man bruke heksadesimalsystemet (base 16) som en kompakt snarvei."
           },
           {
-            "front": "Hva er CPU-ens rolle i datamaskinen?",
-            "back": "Å håndtere komplekse, generelle oppgaver sekvensielt",
-            "passageId": "p81",
-            "quote": "er bygd for å håndtere komplekse, generelle oppgaver sekvensielt"
-          }
-        ],
-        "quizQuestions": [
-          {
-            "question": "Hvor mange kjerner har en CPU som regel ifølge Noten?",
-            "options": [
-              "Tusenvis",
-              "100 til 200",
-              "1 til 3",
-              "4 til 16"
-            ],
-            "correctIndex": 3,
-            "passageId": "p81",
-            "quote": "Den har som regel et lite antall kjerner (f.eks. 4 til 16 kraftige kjerner)"
-          }
-        ]
-      },
-      {
-        "name": "Heksadesimale tall",
-        "centralityRank": 5,
-        "flashcards": [
-          {
-            "front": "Hvor mange bit tilsvarer ett heksadesimalt siffer?",
-            "back": "4 bit",
+            "front": "Hvor mange binære bit tilsvarer ett heksadesimalt siffer?",
+            "back": "4 bit.",
             "passageId": "p24",
-            "quote": "at én heksadesimal siffer svarer nøyaktig til 4 bit"
+            "quote": "Magien med heksadesimale tall er at én heksadesimal siffer svarer nøyaktig til 4 bit ()."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hva er 1111 binært i heksadesimalt?",
+            "question": "Hvilket heksadesimalt siffer tilsvarer binært 1111?",
             "options": [
               "A",
-              "C",
+              "D",
               "F",
               "E"
             ],
@@ -423,124 +564,341 @@
         ]
       },
       {
-        "name": "A/D-omformer",
-        "centralityRank": 6,
+        "name": "Turingmaskin",
+        "centralityRank": 5,
         "flashcards": [
           {
-            "front": "Hva gjør en A/D-omformer?",
-            "back": "Oversetter analoge signaler til digitale verdier",
-            "passageId": "p90",
-            "quote": "oversetter analoge signaler (kontinuerlige fysiske verdier i den virkelige verden) til digitale verdier"
-          },
-          {
-            "front": "Hva er det første trinnet i en A/D-omformer?",
-            "back": "Sampling (prøvetaking)",
-            "passageId": "p95",
-            "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom"
+            "front": "Hva er en Turingmaskin?",
+            "back": "En teoretisk matematisk modell av en datamaskin, laget av Alan Turing i 1936.",
+            "passageId": "p65",
+            "quote": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin, som ble utensjonert av den britiske matematikeren og logikeren Alan Turing i 1936"
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvilket trinn måler signalet med jevne tidsmellomrom?",
+            "question": "Hvilke fire hovedkomponenter består en Turingmaskin av?",
             "options": [
-              "Kvantisering",
-              "Sampling",
-              "Dekoding",
-              "Kompilering"
+              "Tape, lese-/skrivehode, tilstandsmaskin og instruksjonstabell",
+              "CPU, RAM, disk og skjerm",
+              "Bit, byte, heks og ASCII",
+              "Kjerne, cache, buss og klokke"
             ],
-            "correctIndex": 1,
-            "passageId": "p95",
-            "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom"
+            "correctIndex": 0,
+            "passageId": "p68",
+            "quote": "Modellen er egentlig veldig enkel og består av fire hovedkomponenter:"
           }
         ]
       },
       {
-        "name": "Asymmetrisk kryptering",
-        "centralityRank": 7,
+        "name": "Universell Turingmaskin",
+        "centralityRank": 6,
         "flashcards": [
           {
-            "front": "Hva er en fordel med asymmetrisk kryptering?",
-            "back": "Den løser problemet med nøkkelutveksling",
-            "passageId": "p43",
-            "quote": "Den løser problemet med nøkkelutveksling, ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst"
+            "front": "Hva viser den universelle Turingmaskinen?",
+            "back": "At én maskin kan lese beskrivelsen av en hvilken som helst annen Turingmaskin og simulere den, som er urmodellen for en programmerbar datamaskin.",
+            "passageId": "p74",
+            "quote": "Turing viste at det går an å lage én spesiell Turingmaskin som kan lese beskrivelsen av hvilken som helst annen Turingmaskin fra tapen og simulere den."
           }
         ],
         "quizQuestions": [
           {
-            "question": "Hvilken nøkkel kan deles trygt ved asymmetrisk kryptering?",
+            "question": "Hva er grunnen til at den universelle Turingmaskinen er viktig?",
             "options": [
-              "Den private nøkkelen",
-              "Ingen nøkkel",
-              "Den offentlige nøkkelen",
-              "Begge nøklene"
+              "Den kan bygges om fysisk for hver oppgave",
+              "Den kan skifte oppgave ved å laste inn ny programvare",
+              "Den bruker kun ett symbol på tapen",
+              "Den kan løse Halting-problemet"
             ],
-            "correctIndex": 2,
-            "passageId": "p43",
-            "quote": "ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst"
+            "correctIndex": 1,
+            "passageId": "p74",
+            "quote": "en maskin som kan skifte oppgave bare ved å laste inn ny programvare (data), i stedet for å måtte bygges om fysisk."
+          }
+        ]
+      },
+      {
+        "name": "Halting Problem",
+        "centralityRank": 7,
+        "flashcards": [
+          {
+            "front": "Hva er Halting Problem?",
+            "back": "Problemet med å skrive et program som kan avgjøre om et annet vilkårlig program vil kjøre ferdig eller henge seg i en evig løkke.",
+            "passageId": "p75",
+            "quote": "The Halting Problem – det å skrive et program som kan avgjøre om et vilkårlig annet program vil kjøre ferdig eller henge seg i en evig løkke"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva viste Turing med Halting Problem?",
+            "options": [
+              "At alle programmer kan avgjøres av datamaskiner",
+              "At det finnes problemer datamaskiner aldri kan løse",
+              "At algoritmer alltid er raske",
+              "At GPU-er kan løse alt"
+            ],
+            "correctIndex": 1,
+            "passageId": "p75",
+            "quote": "Turing brukte maskinen til å bevise at det finnes matematiske problemer som datamaskiner aldri vil kunne løse"
+          }
+        ]
+      },
+      {
+        "name": "Kompilator",
+        "centralityRank": 8,
+        "flashcards": [
+          {
+            "front": "Hva gjør en kompilator?",
+            "back": "Oversetter hele kildekoden til maskinkode på forhånd, før programmet kjøres.",
+            "passageId": "p37",
+            "quote": "En kompilator oversetter hele kildekoden til maskinkode på forhånd før programmet kjøres"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvordan skiller en tolk seg fra en kompilator?",
+            "options": [
+              "Den oversetter alt på forhånd",
+              "Den leser og utfører koden linje for linje underveis",
+              "Den lager ikke kjørbar kode",
+              "Den brukes kun til webdesign"
+            ],
+            "correctIndex": 1,
+            "passageId": "p37",
+            "quote": "mens en tolk leser og utfører koden linje for linje underveis i kjøringen."
           }
         ]
       },
       {
         "name": "TCP",
-        "centralityRank": 8,
+        "centralityRank": 9,
         "flashcards": [
           {
             "front": "Hva er hovedformålet med TCP?",
-            "back": "Å sikre pålitelig, feilfri og korrekt rekkefølge på datapakker",
+            "back": "Å sikre pålitelig, feilfri og korrekt rekkefølge på datapakker mellom enheter over nettet.",
             "passageId": "p40",
-            "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet"
+            "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet."
           }
         ],
         "quizQuestions": [
           {
             "question": "Hva sørger TCP for?",
             "options": [
-              "Pålitelig, feilfri levering av datapakker",
               "Ruting av pakker mellom nett",
+              "Pålitelig og korrekt levering av pakker",
               "Oversettelse av domenenavn",
-              "Kryptering av e-post"
+              "Kryptering av nøkler"
+            ],
+            "correctIndex": 1,
+            "passageId": "p40",
+            "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker"
+          }
+        ]
+      },
+      {
+        "name": "Asymmetrisk kryptering",
+        "centralityRank": 10,
+        "flashcards": [
+          {
+            "front": "Hva er en fordel med asymmetrisk kryptering?",
+            "back": "Den løser nøkkelutvekslingsproblemet, siden den offentlige nøkkelen kan deles trygt.",
+            "passageId": "p43",
+            "quote": "Den løser problemet med nøkkelutveksling, ettersom man trygt kan dele sin offentlige nøkkel med hvem som helst"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvilket eksempel nevnes på asymmetrisk kryptering?",
+            "options": [
+              "AES",
+              "RSA",
+              "SHA",
+              "ASCII"
+            ],
+            "correctIndex": 1,
+            "passageId": "p44",
+            "quote": "Asymmetrisk kryptering (offentlig/privat nøkkel som RSA for sikker nøkkelutveksling)"
+          }
+        ]
+      },
+      {
+        "name": "Packet switching",
+        "centralityRank": 11,
+        "flashcards": [
+          {
+            "front": "Hva er packet switching?",
+            "back": "Data deles i små pakker som sendes uavhengig gjennom nettet og settes sammen hos mottakeren.",
+            "passageId": "p54",
+            "quote": "deles all data på Internett opp i små pakker. Disse sendes uavhengig gjennom nettet og settes sammen igjen hos mottakeren"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvordan sendes data ved packet switching?",
+            "options": [
+              "Over faste fysiske forbindelser",
+              "Som små pakker sendt uavhengig",
+              "Kun i én stor blokk",
+              "Via telefonlinjer"
+            ],
+            "correctIndex": 1,
+            "passageId": "p54",
+            "quote": "deles all data på Internett opp i små pakker."
+          }
+        ]
+      },
+      {
+        "name": "Von Neumann-arkitekturen",
+        "centralityRank": 12,
+        "flashcards": [
+          {
+            "front": "Hva lagres i samme minne i Von Neumann-arkitekturen?",
+            "back": "Både data og programinstruksjoner.",
+            "passageId": "p48",
+            "quote": "Datamaskiner baserer seg på at både data og programinstruksjoner lagres i det samme minnet."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva er CPU-ens fast rytme kalt?",
+            "options": [
+              "Read-Write-Save",
+              "Fetch-Decode-Execute",
+              "Input-Process-Output",
+              "Load-Store-Jump"
+            ],
+            "correctIndex": 1,
+            "passageId": "p48",
+            "quote": "Fetch-Decode-Execute (hent–dekode–utføre)"
+          }
+        ]
+      },
+      {
+        "name": "GPU",
+        "centralityRank": 13,
+        "flashcards": [
+          {
+            "front": "Hva er en GPU designet for?",
+            "back": "Massiv parallellprosessering, med tusenvis av mindre kjerner, opprinnelig for grafikk.",
+            "passageId": "p82",
+            "quote": "Er bygd for massiv parallellprosessering. Den har tusenvis av mindre, enklere kjerner"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hvorfor passer GPU-er godt til AI-trening?",
+            "options": [
+              "De har få, sterke kjerner",
+              "De kan gjøre mange matriseberegninger samtidig",
+              "De lagrer kun tekst",
+              "De bruker ikke strøm"
+            ],
+            "correctIndex": 1,
+            "passageId": "p85",
+            "quote": "krever milliarder av matematiske matriseberegninger i sekundet. Dette egner parallellarkitekturen til en GPU seg perfekt til."
+          }
+        ]
+      },
+      {
+        "name": "A/D-omformer",
+        "centralityRank": 14,
+        "flashcards": [
+          {
+            "front": "Hva gjør en A/D-omformer?",
+            "back": "Oversetter analoge signaler til digitale verdier som datamaskinen kan behandle.",
+            "passageId": "p90",
+            "quote": "oversetter analoge signaler (kontinuerlige fysiske verdier i den virkelige verden) til digitale verdier"
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva er de to hovedtrinnene i en A/D-omformer?",
+            "options": [
+              "Sampling og kvantisering",
+              "Kompilering og tolking",
+              "Kryptering og hashing",
+              "Ruting og switching"
             ],
             "correctIndex": 0,
-            "passageId": "p40",
-            "quote": "Å sørge for en pålitelig, feilfri og korrekt rekkefølge på datapakker som sendes mellom enheter over nettet"
+            "passageId": "p94",
+            "quote": "For å gjøre om det analoge signalet gjør ADC-en to hovedtrinn:"
+          }
+        ]
+      },
+      {
+        "name": "Algoritmer og binærsøk",
+        "centralityRank": 15,
+        "flashcards": [
+          {
+            "front": "Hvorfor er binærsøk raskere enn lineært søk?",
+            "back": "Det halverer søkeområdet for hver runde, forutsatt at dataene er sortert.",
+            "passageId": "p50",
+            "quote": "hvordan et binærsøk halverer søkeområdet for hver runde og er dramatisk mye raskere enn et lineært søk, så lenge dataene er sortert."
+          }
+        ],
+        "quizQuestions": [
+          {
+            "question": "Hva er en algoritme?",
+            "options": [
+              "Et fysisk minnekort",
+              "En presis oppskrift for å løse et problem",
+              "Et typer av nettverkskabel",
+              "Et heksadesimalt tall"
+            ],
+            "correctIndex": 1,
+            "passageId": "p50",
+            "quote": "En algoritme er en presis oppskrift for å løse et problem."
           }
         ]
       }
     ],
     "summaryPoints": [
       {
-        "text": "Moores lov ble formulert av Gordon Moore i 1965 og beskriver en empirisk observasjon om utviklingen av mikrobrikker.",
-        "passageId": "p3",
-        "quote": "ble formulert av Gordon Moore (medgründer av Intel) i 1965"
-      },
-      {
-        "text": "Antallet transistorer på en integrert krets dobles omtrent annethvert år, mens kostnaden per transistor synker.",
+        "text": "Moores lov sier at antallet transistorer på en brikke dobles omtrent annethvert år, mens kostnaden per transistor synker.",
         "passageId": "p4",
-        "quote": "antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
+        "quote": "Kort fortalt sier loven at antallet transistorer som kan plasseres på en integrert krets (mikrobrikke), dobles omtrent annethvert år"
       },
       {
-        "text": "Bit er 0 eller 1, og en byte er en gruppe på 8 bit.",
-        "passageId": "p14",
-        "quote": "samler vi dem i grupper på 8 bit, som kalles en byte"
+        "text": "All data i en datamaskin representeres som bit (0 og 1), samlet i bytes på 8 bit.",
+        "passageId": "p13",
+        "quote": "Alt i en datamaskin lagres og behandles som elektriske signaler som enten er av eller på."
       },
       {
-        "text": "Ett heksadesimalt siffer svarer til 4 bit, noe som gjør oversettelse mellom binært og heksadesimalt enkelt.",
+        "text": "Heksadesimale tall er en kompakt måte å skrive binære tall på, der ett siffer tilsvarer 4 bit.",
         "passageId": "p24",
-        "quote": "at én heksadesimal siffer svarer nøyaktig til 4 bit"
+        "quote": "Magien med heksadesimale tall er at én heksadesimal siffer svarer nøyaktig til 4 bit"
       },
       {
-        "text": "Turingmaskinen er en teoretisk modell av en datamaskin, utviklet av Alan Turing i 1936.",
-        "passageId": "p65",
-        "quote": "En Turingmaskin (Turing machine) er en teoretisk matematisk modell av en datamaskin"
+        "text": "En kompilator oversetter hele programmet på forhånd, mens en tolk kjører koden linje for linje.",
+        "passageId": "p37",
+        "quote": "En kompilator oversetter hele kildekoden til maskinkode på forhånd før programmet kjøres"
       },
       {
-        "text": "GPU-er er bygd for massiv parallellprosessering, mens CPU-er håndterer komplekse oppgaver sekvensielt.",
-        "passageId": "p82",
-        "quote": "Er bygd for massiv parallellprosessering"
+        "text": "TCP sikrer at datapakker kommer pålitelig og i riktig rekkefølge, mens IP ruter pakkene.",
+        "passageId": "p56",
+        "quote": "IP sørger for å ruter pakker fra nett til nett, TCP sikrer at alt kommer frem uten feil"
+      },
+      {
+        "text": "Asymmetrisk kryptering løser nøkkelutvekslingsproblemet ved at den offentlige nøkkelen kan deles trygt.",
+        "passageId": "p43",
+        "quote": "Den løser problemet med nøkkelutveksling"
+      },
+      {
+        "text": "Turingmaskinen er en teoretisk modell som ligger til grunn for all moderne datavitenskap og viser hva datamaskiner kan beregne.",
+        "passageId": "p66",
+        "quote": "danner Turingmaskinen selve det matematiske grunnlaget for all moderne datavitenskap."
+      },
+      {
+        "text": "GPU-er er bygd for massiv parallellprosessering og brukes i dag også til AI, simuleringer og annet.",
+        "passageId": "p84",
+        "quote": "har bruksområdene eksplodert de siste årene på grunn av deres enorme regnekraft"
+      },
+      {
+        "text": "En A/D-omformer gjør analoge signaler om til digitale verdier gjennom sampling og kvantisering.",
+        "passageId": "p95",
+        "quote": "Sampling (Prøvetaking): Den måler det analoge signalet med jevne og svært korte tidsmellomrom"
       }
     ],
     "language": "nb",
     "model": "anthropic/claude-haiku-5.5",
-    "promptVersion": "2"
+    "promptVersion": "4"
   }
 }

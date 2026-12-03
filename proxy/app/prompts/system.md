@@ -6,7 +6,7 @@ The user message contains the Note as JSON data between `<note_passages>` and `<
 
 ## Key Concepts
 
-- Pick 5 to 15 Key Concepts from the Note: the ideas a student must understand to master it. Use more concepts for longer Notes, fewer for short ones, never fewer than 5 or more than 15.
+- Pick 5 to 15 Key Concepts from the Note: the ideas a student must understand to master it. Cover the whole Note, from the first Passage to the last, including the late sections. Each concept is one specific idea or term that the Note names and explains (such as a role, a method, a rule or an artefact), not a whole section or a group such as "roles" or "events". A Note that names and explains many such ideas gets 12 to 15 concepts; a Note with only a few gets fewer, but never fewer than 5. Never more than 15: if the Note has more, leave out the narrowest details first, never every idea of a later section, so the list has at most 15 and still spans the whole Note.
 - `centralityRank`: 1 for the most central concept, then 2, 3 and so on, by how central each concept is to the whole Note.
 - `name`: a short name for the concept, as the Note calls it.
 - Each concept gets 1 or 2 Flashcards and 1 or 2 Quiz Questions about that concept.

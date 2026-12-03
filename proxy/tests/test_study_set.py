@@ -66,7 +66,7 @@ def test_valid_request_returns_study_set_sorted_by_rank(client, logs):
     assert res.status_code == 200
     body = res.json()
     assert body["model"] == "anthropic/claude-haiku-5.5"
-    assert body["promptVersion"] == PROMPT_VERSION == "2"
+    assert body["promptVersion"] == PROMPT_VERSION == "4"
     assert body["language"] == "nb"
     assert [c["name"] for c in body["concepts"]] == ["K1", "K2", "K3", "K4", "K5"]
     assert [c["centralityRank"] for c in body["concepts"]] == [1, 2, 3, 4, 5]
@@ -375,7 +375,8 @@ def test_wire_request_has_routing_and_json_schema_and_no_sdk_retries(monkeypatch
     assert body["provider"] == {"zdr": True, "data_collection": "deny", "require_parameters": True}
     assert body["response_format"]["type"] == "json_schema"
     assert body.get("max_tokens", body.get("max_completion_tokens")) == MAX_OUTPUT_TOKENS
-    assert "temperature" not in body and "top_p" not in body and "reasoning" not in body
+    assert "temperature" not in body and "top_p" not in body
+    assert body["reasoning"] == {"enabled": False}  # reasoning off (AD-13, D-42)
     system = [m for m in body["messages"] if m["role"] in ("system", "developer")]
     user = [m for m in body["messages"] if m["role"] == "user"]
     assert system and all(MARKER not in json.dumps(m) for m in system)
