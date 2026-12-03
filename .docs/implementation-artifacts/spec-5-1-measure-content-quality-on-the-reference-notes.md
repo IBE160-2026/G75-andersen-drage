@@ -75,7 +75,7 @@ context:
 - [x] `.docs/quality/report.md` -- per note: SM-1, SM-3, SM-2 with sample size; the three carried checks; model, prompt version, date, judges.
 - [x] `.docs/deviations.md` -- D-40: reasoning off, `PROMPT_VERSION` 3, cap 8 000, with the measured numbers. (Done as D-42 and D-43.)
 - [x] `README.md` -- update "Fixtures og modellvalg" result, link rubric and report.
-- [ ] SM-6 -- Tor writes a short self-test log in `.logs/lysebo/` (no threshold).
+- [x] SM-6 -- Tor writes a short self-test log in `.logs/lysebo/` (no threshold). (Done 2026-12-03: `923-2026-12-03-08-48-14-sm-6-selvtest.md`.)
 
 **Acceptance Criteria:**
 - Given the re-recorded Fixtures, when the full test suite runs, then it is green with Fixtures at `promptVersion` "3".

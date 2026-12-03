@@ -199,4 +199,10 @@ SM-1 and SM-2 follow the [rubric](rubric.md) on the committed Fixtures and the p
 
 ## SM-6: time saved
 
-Qualitative self-test log by Tor in `.logs/lysebo/` (no threshold): _pending_.
+Qualitative self-test by Tor, 2026-12-03, no threshold: [`.logs/lysebo/923-2026-12-03-08-48-14-sm-6-selvtest.md`](../../.logs/lysebo/923-2026-12-03-08-48-14-sm-6-selvtest.md).
+
+| | By hand | With the app |
+|---|---|---|
+| Time to the first self-test | about 20 min (20 Flashcards, Word table) | about 30–60 s (8 Flashcards) |
+
+The app is far faster. Making the cards by hand helps Tor remember the material, and Tor chooses how many cards to make. With the app, 8 cards felt too few. Tor would use both. Letting the student choose the number of cards is recorded as further work, not built (Tor, 2026-12-03): the cap is deliberate (SM-C1), and a prompt change would void this report's measurements.
