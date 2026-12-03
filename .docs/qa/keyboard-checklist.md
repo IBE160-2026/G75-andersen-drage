@@ -41,85 +41,85 @@ Mark each cell **P** (pass) or **F** (fail). Note every F under *Findings*.
 
 | # | Do | Expected | C | C320 | CZ | CF | F | FZ |
 |---|---|---|---|---|---|---|---|---|
-| 1.1 | Open <http://localhost:3000> | The Consent dialog "Før du starter" shows "Notatet ditt sendes til OpenRouter … for å lage kort og quiz."; focus is on 'Les mer' with a visible focus ring |P|P|P|P| | |
-| 1.2 | Tab, Shift+Tab around the dialog | Focus stays in the dialog: 'Les mer' → 'Nei takk, vis demo' → 'Jeg forstår, fortsett' → back to 'Les mer'. The page behind cannot be reached |P|P|P|P| | |
-| 1.3 | Esc | Nothing happens. The gate cannot be closed without a choice |P|P|P|P| | |
-| 1.4 | Enter on 'Les mer', then again | The four points open, then close; focus stays on 'Les mer' |P|P|P|P| | |
-| 1.5 | Enter on 'Jeg forstår, fortsett' | The dialog closes; focus is on the `h1` "Dine notater: ingen ennå"; the page title starts "Dine notater" |P|P|P|P| | |
-| 1.6 | Layout | The dialog fits and its buttons wrap; no horizontal scroll; the buttons are at least 44 px high |P|P|P|P| | |
+| 1.1 | Open <http://localhost:3000> | The Consent dialog "Før du starter" shows "Notatet ditt sendes til OpenRouter … for å lage kort og quiz."; focus is on 'Les mer' with a visible focus ring |P|P|P|P|P| |
+| 1.2 | Tab, Shift+Tab around the dialog | Focus stays in the dialog: 'Les mer' → 'Nei takk, vis demo' → 'Jeg forstår, fortsett' → back to 'Les mer'. The page behind cannot be reached |P|P|P|P|P| |
+| 1.3 | Esc | Nothing happens. The gate cannot be closed without a choice |P|P|P|P|P| |
+| 1.4 | Enter on 'Les mer', then again | The four points open, then close; focus stays on 'Les mer' |P|P|P|P|P| |
+| 1.5 | Enter on 'Jeg forstår, fortsett' | The dialog closes; focus is on the `h1` "Dine notater: ingen ennå"; the page title starts "Dine notater" |P|P|P|P|P| |
+| 1.6 | Layout | The dialog fits and its buttons wrap; no horizontal scroll; the buttons are at least 44 px high |P|P|P|P|P| |
 
 ## 2. Start and upload (UJ-1 steps 2–3)
 
 | # | Do | Expected | C | C320 | CZ | CF | F | FZ |
 |---|---|---|---|---|---|---|---|---|
-| 2.1 | Tab once from the `h1` | Focus is on the skip link 'Gå til hovedinnhold', which is visible |P|P|P|P| | |
-| 2.2 | Enter on the skip link, then Tab on | Focus goes back to the `h1`; Tab then reaches the drop zone's 'velg fil', the 'Lim inn tekst' text area, 'Lag kort og quiz' and 'Prøv demomodus', in visual order |P|P|P|P| | |
-| 2.3 | Shift+Tab back to the top bar | The brand link, then the theme toggle (icon only: sun in light mode, moon in dark) and 'Innstillinger' (desktop), or 'Mer' (320 px and zoom), each show a focus ring |P|P|P|P| | |
-| 2.4 | Enter on 'velg fil' | The system file dialog opens |P|P|P|P| | |
-| 2.5 | Pick the test file with the keyboard (type the path in the file-name box, then Enter) | Genererer starts at once (step 3) |P|P|P|P| | |
+| 2.1 | Tab once from the `h1` | Focus is on the skip link 'Gå til hovedinnhold', which is visible |P|P|P|P|P| |
+| 2.2 | Enter on the skip link, then Tab on | Focus goes back to the `h1`; Tab then reaches the drop zone's 'velg fil', the 'Lim inn tekst' text area, 'Lag kort og quiz' and 'Prøv demomodus', in visual order |P|P|P|P|P| |
+| 2.3 | Shift+Tab back to the top bar | The brand link, then the theme toggle (icon only: sun in light mode, moon in dark) and 'Innstillinger' (desktop), or 'Mer' (320 px and zoom), each show a focus ring |P|P|P|P|P| |
+| 2.4 | Enter on 'velg fil' | The system file dialog opens |P|P|P|P|P| |
+| 2.5 | Pick the test file with the keyboard (type the path in the file-name box, then Enter) | Genererer starts at once (step 3) |P|P|P|P|P| |
 
 ## 3. Genererer (UJ-1 step 4) and failure
 
 | # | Do | Expected | C | C320 | CZ | CF | F | FZ |
 |---|---|---|---|---|---|---|---|---|
-| 3.1 | Wait after 2.5 | Focus is on the `h1` "Lager kort og quiz"; the status goes "Finner nøkkelbegreper …" → "Lager kort …" → "Sjekker kildene …"; the progress bar and text fit |P|P|P|P| | |
-| 3.2 | Generation done | Notatoversikt opens (step 4); focus is on the `h1` (the Note title) |P|P|P|P| | |
-| 3.3 | *Run once per column, after section 8:* Tab to the brand link in the top bar, Enter (Start opens), go offline, then 'velg fil' with a **different** reference note | "Feil: Det gikk ikke å lage kort og quiz nå." is shown and focused (not `body`) |P|P|P|P| | |
-| 3.4 | Tab | 'Prøv igjen' first, then 'Tilbake til start' |P|P|P|P| | |
-| 3.5 | Still offline, Enter on 'Prøv igjen' | Focus moves to the `h1` "Lager kort og quiz", then to the error message again when it fails |P|P|P|P| | |
-| 3.6 | Enter on 'Tilbake til start', then **go back online** (Network › *No throttling*; Firefox: untick Work Offline) | Start is back, and focus is not on `body` |P|P|P|P| | |
+| 3.1 | Wait after 2.5 | Focus is on the `h1` "Lager kort og quiz"; the status goes "Finner nøkkelbegreper …" → "Lager kort …" → "Sjekker kildene …"; the progress bar and text fit |P|P|P|P|P| |
+| 3.2 | Generation done | Notatoversikt opens (step 4); focus is on the `h1` (the Note title) |P|P|P|P|P| |
+| 3.3 | *Run once per column, after section 8:* Tab to the brand link in the top bar, Enter (Start opens), go offline, then 'velg fil' with a **different** reference note | "Feil: Det gikk ikke å lage kort og quiz nå." is shown and focused (not `body`) |P|P|P|P|P| |
+| 3.4 | Tab | 'Prøv igjen' first, then 'Tilbake til start' |P|P|P|P|P| |
+| 3.5 | Still offline, Enter on 'Prøv igjen' | Focus moves to the `h1` "Lager kort og quiz", then to the error message again when it fails |P|P|P|P|P| |
+| 3.6 | Enter on 'Tilbake til start', then **go back online** (Network › *No throttling*; Firefox: untick Work Offline) | Start is back, and focus is not on `body` |P|P|P|P|P| |
 
 ## 4. Notatoversikt (UJ-1 step 5)
 
 | # | Do | Expected | C | C320 | CZ | CF | F | FZ |
 |---|---|---|---|---|---|---|---|---|
-| 4.1 | Tab from the `h1` (after the skip link and the top bar) | *Desktop:* 'Start runde', 'Eksamen om en time', the Summary Points' "Kilde: Pn", then the source region as **one** Tab stop. *Tabs:* 'Studier' / 'Kilde' first, then the same study-panel order |P|P|P|P| | |
-| 4.2 | *Desktop:* in the source region, arrow keys or Page Down | The region scrolls; its focus ring is drawn inside the region |P|—|—|P| | — |
-| 4.3 | *Tabs:* Tab to the tabs, → , then Enter | Focus moves to 'Kilde' without switching; Enter switches; the hidden panel is not reachable by Tab |—|P|P|—| — | |
-| 4.4 | Layout | "Klar for eksamen 0 %" and the gap note, 'Start runde' with its hint, long concept names and Passages wrap; no horizontal scroll |P|P|P|P| | |
-| 4.5 | Mastery chips | Each Key Concept shows the word 'ny', not only a color |P|P|P|P| | |
+| 4.1 | Tab from the `h1` (after the skip link and the top bar) | *Desktop:* 'Start runde', 'Eksamen om en time', the Summary Points' "Kilde: Pn", then the source region as **one** Tab stop. *Tabs:* 'Studier' / 'Kilde' first, then the same study-panel order |P|P|P|P|P| |
+| 4.2 | *Desktop:* in the source region, arrow keys or Page Down | The region scrolls; its focus ring is drawn inside the region |P|—|—|P|P| — |
+| 4.3 | *Tabs:* Tab to the tabs, → , then Enter | Focus moves to 'Kilde' without switching; Enter switches; the hidden panel is not reachable by Tab |—|P|P|—|—| |
+| 4.4 | Layout | "Klar for eksamen 0 %" and the gap note, 'Start runde' with its hint, long concept names and Passages wrap; no horizontal scroll |P|P|P|P|P| |
+| 4.5 | Mastery chips | Each Key Concept shows the word 'ny', not only a color |P|P|P|P|P| |
 
 ## 5. Flashcards (UJ-1 step 6)
 
 | # | Do | Expected | C | C320 | CZ | CF | F | FZ |
 |---|---|---|---|---|---|---|---|---|
-| 5.1 | Enter on 'Start runde' | Focus is on the `h1` "Runde 1"; the page title starts "Runde 1 ·"; "Kort 1 av y" is shown beside it |P|P|P|P| | |
-| 5.2 | Space (with focus still on the `h1`) | The card turns; focus is on the answer; the page does not scroll |P|P|P|P| | |
-| 5.3 | 2 | The card is marked 'Kunne det'; focus is on the new `h2` "Kort 2 av y" |P|P|P|P| | |
-| 5.4 | Space, then 1 | Same loop with 'Kunne det ikke'; no Tab needed |P|P|P|P| | |
-| 5.5 | Tab through a turned card | "Kilde: Pn" in the Quote, 'Kunne det ikke' ("1" hint), 'Kunne det' ("2" hint), 'Forklar enklere'; each shows a focus ring |P|P|P|P| | |
-| 5.6 | Enter on 'Forklar enklere' | While it waits, "Lager en enklere forklaring …" and the button keep focus; then the simpler text with its Quote is shown and announced |P|P|P|P| | |
-| 5.7 | Space on a turned card; 1 or 2 on an unturned card | Nothing happens |P|P|P|P| | |
+| 5.1 | Enter on 'Start runde' | Focus is on the `h1` "Runde 1"; the page title starts "Runde 1 ·"; "Kort 1 av y" is shown beside it |P|P|P|P|P| |
+| 5.2 | Space (with focus still on the `h1`) | The card turns; focus is on the answer; the page does not scroll |P|P|P|P|P| |
+| 5.3 | 2 | The card is marked 'Kunne det'; focus is on the new `h2` "Kort 2 av y" |P|P|P|P|P| |
+| 5.4 | Space, then 1 | Same loop with 'Kunne det ikke'; no Tab needed |P|P|P|P|P| |
+| 5.5 | Tab through a turned card | "Kilde: Pn" in the Quote, 'Kunne det ikke' ("1" hint), 'Kunne det' ("2" hint), 'Forklar enklere'; each shows a focus ring |P|P|P|P|P| |
+| 5.6 | Enter on 'Forklar enklere' | While it waits, "Lager en enklere forklaring …" and the button keep focus; then the simpler text with its Quote is shown and announced |P|P|P|P|P| |
+| 5.7 | Space on a turned card; 1 or 2 on an unturned card | Nothing happens |P|P|P|P|P| |
 
 ## 6. Quiz (UJ-1 step 7)
 
 | # | Do | Expected | C | C320 | CZ | CF | F | FZ |
 |---|---|---|---|---|---|---|---|---|
-| 6.1 | Mark the last card | Focus is on the `h2` "Spørsmål 1 av y"; the page title starts "Runde 1, quiz" |P|P|P|P| | |
-| 6.2 | With focus still on the `h2`, press the number of an option you think is **wrong** (if it turns out right, use the next question; section 7 needs one wrong answer) | Focus is on the chosen option; "Feil. Rett svar er X." is announced; the chosen option shows "✗" and the correct one "✓"; then the Quote. The 1–4 hints are gone |P|P|P|P| | |
-| 6.3 | Press another number | Nothing happens; the answer stays |P|P|P|P| | |
-| 6.4 | Tab to 'Neste spørsmål', Enter | Focus is on the `h2` "Spørsmål 2 av y" |P|P|P|P| | |
-| 6.5 | Tab | "Kilde: Pn" under the stem, then options A–D with the hints 1–4; Enter on an option answers it, focus stays on it |P|P|P|P| | |
-| 6.6 | Answer the rest; Enter on 'Se resultatet' | Resultat opens (step 7) |P|P|P|P| | |
+| 6.1 | Mark the last card | Focus is on the `h2` "Spørsmål 1 av y"; the page title starts "Runde 1, quiz" |P|P|P|P|P| |
+| 6.2 | With focus still on the `h2`, press the number of an option you think is **wrong** (if it turns out right, use the next question; section 7 needs one wrong answer) | Focus is on the chosen option; "Feil. Rett svar er X." is announced; the chosen option shows "✗" and the correct one "✓"; then the Quote. The 1–4 hints are gone |P|P|P|P|P| |
+| 6.3 | Press another number | Nothing happens; the answer stays |P|P|P|P|P| |
+| 6.4 | Tab to 'Neste spørsmål', Enter | Focus is on the `h2` "Spørsmål 2 av y" |P|P|P|P|P| |
+| 6.5 | Tab | "Kilde: Pn" under the stem, then options A–D with the hints 1–4; Enter on an option answers it, focus stays on it |P|P|P|P|P| |
+| 6.6 | Answer the rest; Enter on 'Se resultatet' | Resultat opens (step 7) |P|P|P|P|P| |
 
 ## 7. Resultat and reference jump (UJ-1 step 8)
 
 | # | Do | Expected | C | C320 | CZ | CF | F | FZ |
 |---|---|---|---|---|---|---|---|---|
-| 7.1 | Arrive | Focus is on the `h1` "Resultat"; the page title starts "Resultat ·"; the score "n av m riktige" is read with the `h1` |P|P|P|P| | |
-| 7.2 | Tab (after the skip link and the top bar) | *Tabs:* the tabs first. Then 'Tilbake til oversikten' → 'Ny runde' → the first row's "Kilde: Pn" |P|P|P|P| | |
-| 7.3 | Enter on "Kilde: Pn" of the question you got wrong | *Tabs:* 'Kilde' activates. Both: Pn scrolls into view, the Quote has a ring and "Sitat start" / "Sitat slutt" markers (heard in NVDA), focus is on Pn, and "Viser Pn fra resultatet" is shown |P|P|P|P| | |
-| 7.4 | Esc | Focus is back on the same "Kilde: Pn" (*tabs:* 'Studier' is active again) |P|P|P|P| | |
-| 7.5 | Jump again, Tab to 'Tilbake til resultatet', Enter | Same result as 7.4 |P|P|P|P| | |
-| 7.6 | *Tabs:* after a jump, scroll the 'Kilde' panel down | The return control stays at the top and does not cover the highlighted text |—|P|P|—| — | |
+| 7.1 | Arrive | Focus is on the `h1` "Resultat"; the page title starts "Resultat ·"; the score "n av m riktige" is read with the `h1` |P|P|P|P|P| |
+| 7.2 | Tab (after the skip link and the top bar) | *Tabs:* the tabs first. Then 'Tilbake til oversikten' → 'Ny runde' → the first row's "Kilde: Pn" |P|P|P|P|P| |
+| 7.3 | Enter on "Kilde: Pn" of the question you got wrong | *Tabs:* 'Kilde' activates. Both: Pn scrolls into view, the Quote has a ring and "Sitat start" / "Sitat slutt" markers (heard in NVDA), focus is on Pn, and "Viser Pn fra resultatet" is shown |P|P|P|P|P| |
+| 7.4 | Esc | Focus is back on the same "Kilde: Pn" (*tabs:* 'Studier' is active again) |P|P|P|P|P| |
+| 7.5 | Jump again, Tab to 'Tilbake til resultatet', Enter | Same result as 7.4 |P|P|P|P|P| |
+| 7.6 | *Tabs:* after a jump, scroll the 'Kilde' panel down | The return control stays at the top and does not cover the highlighted text |—|P|P|—|—| |
 
 ## 8. Next Round (UJ-1 step 9)
 
 | # | Do | Expected | C | C320 | CZ | CF | F | FZ |
 |---|---|---|---|---|---|---|---|---|
-| 8.1 | Enter on 'Tilbake til oversikten' | Notatoversikt; focus is on the `h1`; the readiness score is above 0 %; missed concepts show 'usikker'; the hint reads "Usikre begreper kommer først." |P|P|P|P| | |
-| 8.2 | Enter on 'Start runde' | Focus is on the `h1` "Runde 2"; the first card is from a concept marked 'usikker' |P|P|P|P| | |
-| 8.3 | In Round 2, repeat 7.3–7.4 from a Flashcard and from a Quiz Question | The return control reads "Viser Pn fra kort x" / "… fra spørsmål x"; Esc returns to the same "Kilde: Pn" and the Item is unchanged |P|P|P|P| | |
+| 8.1 | Enter on 'Tilbake til oversikten' | Notatoversikt; focus is on the `h1`; the readiness score is above 0 %; missed concepts show 'usikker'; the hint reads "Usikre begreper kommer først." |P|P|P|P|P| |
+| 8.2 | Enter on 'Start runde' | Focus is on the `h1` "Runde 2"; the first card is from a concept marked 'usikker' |P|P|P|P|P| |
+| 8.3 | In Round 2, repeat 7.3–7.4 from a Flashcard and from a Quiz Question | The return control reads "Viser Pn fra kort x" / "… fra spørsmål x"; Esc returns to the same "Kilde: Pn" and the Item is unchanged |P|P|P|P|P| |
 
 ## 9. Non-color cues (forced colors and normal colors)
 
