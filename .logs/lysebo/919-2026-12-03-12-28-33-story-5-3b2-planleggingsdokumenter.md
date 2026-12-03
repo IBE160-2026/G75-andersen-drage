@@ -24,4 +24,12 @@ Starte 5.3b-2 når PR #73 (5.3b-1) var merget. PRD-en, arkitektur-spine og `epic
 - **Commit:** `f9b3894`, ikke pushet.
 
 ### Åpne punkter
-- Tors gjennomlesing av D-18, D-20, D-22 og D-23 og avsnittene i spine og epics som er skrevet om fra dem (manuell sjekk, P/F). Punktet står allerede åpent i `issues.md` (2026-11-25, story-2-1, 2-2, 2-3 og 2-4).
+- Ingen. Den manuelle sjekken er gjort (se under).
+
+### Manuell sjekk (etter merge av PR #74, `4423214`)
+- `deviations.md` D-18, D-20, D-22 og D-23: **P**
+- Spine AD-21 (`rounds`-raden, Starting a Round, Answering, Showing a Round): **P**
+- `epics.md` Story 2.2 (siste Flashcard): **P**
+- `epics.md` Story 2.4 (`h1` «Resultat» med poengsummen i eget avsnitt, runden er `complete` ved siste svar): **P**
+
+De fire «les gjennom D-n»-punktene i `issues.md` er lukket.
