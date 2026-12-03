@@ -43,3 +43,10 @@
 - source_spec: `.docs/implementation-artifacts/spec-5-3-complete-readme.md`
   summary: Story 5.3b: update the PRD, EXPERIENCE.md, DESIGN.md, the architecture spine and `epics.md` for every `done` row in `.docs/deviations.md` (D-1 to D-43) and set them `reconciled`; fill "Should-feature cuts" (none cut, all six flags `true`, flag-off e2e tests skipped in CI per epic-4 retro V1, flags kept by Tor's decision 2026-12-03); reconcile the D-37 export-list order; add the README line that the planning documents match the app.
   evidence: Split from Story 5.3 by Tor (2026-12-03): 41 of 43 deviations still `done`, about 43 000 words of planning documents; independent of the README. Carries `issues.md` items for D-2/D-34, D-23 read-through, D-36, D-37, D-38, D-39 and epic-4 retro V1.
+- source_spec: `.docs/implementation-artifacts/spec-5-3b1-reconcile-ux-docs.md`
+  summary: Story 5.3b-2: reconcile the PRD, the architecture spine and `epics.md` with every `done` deviation that names them (style: update the text with a `(D-n)` marker; PRD keeps dated notes), set rows `reconciled` when their last document is done, fill "Should-feature cuts" (none cut, six flags `true`, flags kept by Tor 2026-12-03, flag-off e2e tests skipped in CI per epic-4 retro V1, flag practice), add the AD-20 note from `deferred-work.md`, and add the README line that the planning documents match the app.
+  evidence: Split from 5.3b by Tor (2026-12-03): two PRs, UX documents first (5.3b-1), then PRD, spine and epics (about 36 edits).
+
+- source_spec: `.docs/implementation-artifacts/spec-5-3b1-reconcile-ux-docs.md`
+  summary: The doc comment in `web/components/StorageSettings/StorageSettings.tsx:34-36` says the export picker lists "each group in the order of 'Dine notater' (`sortNotes`)"; the order is `sortNotes`, which differs from 'Dine notater' when importance is on (the D-37/D-41 wording fixed in 5.3b-1).
+  evidence: Blind Hunter on 5.3b-1; 5.3b-1 forbids code changes. Fix the comment in the next code PR (bug fixes are allowed after the freeze).
