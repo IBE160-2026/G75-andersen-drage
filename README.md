@@ -219,3 +219,4 @@ GitHub Actions (`.github/workflows/ci.yml`) kjører testkommandoen og kontraktsj
 - **Manuelle testpass:** [.docs/qa/](.docs/qa/).
 - **Innholdskvalitet:** [rubrikken](.docs/quality/rubric.md) og [kvalitetsrapporten](.docs/quality/report.md).
 - **Tester:** Vitest ved siden av koden i [web/](web/) (`web/**/*.test.ts` og `*.test.tsx`), pytest i [proxy/tests/](proxy/tests/) og Playwright i [e2e/](e2e/). Alle kjøres med `docker compose run --rm test`.
+- **QA-logg:** [.docs/qa-log.md](.docs/qa-log.md), feil i KI-generert kode som review, manuelle testpass og fiks-PR-er fant. Feil med alvorlighet high og medium er beskrevet hver for seg (hva som var galt, hvordan den ble funnet og hvordan den ble rettet); low er talt opp per spec.
