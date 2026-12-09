@@ -482,7 +482,7 @@ These requirements exist because the app is graded under the IBE160 Part 1 guide
 - **DR-6: Repository hygiene (Repository, 5%).** `.gitignore` excludes dependencies, build output and `.env`. There are no stray files in the root.
 - **DR-7: Workflow (Process, 30%).** Each story is built on its own branch and merged through a pull request whose title or description names the story ID and its FR-IDs. Commits are small, scoped to one change, and have descriptive messages. Work is spread over the period up to the deadline, not concentrated in a few large commits. Open items and bugs are tracked as GitHub issues.
 - **DR-8: Code review of AI-generated code (QA, 15%).** Every pull request is reviewed before merge (`bmad-code-review` at a minimum, because the project is solo). The review findings and how they were resolved are visible in the pull request. Defects found in AI-generated code are recorded in a QA log (`.docs/qa-log.md`) with what was wrong, how it was found, and how it was fixed.
-- **DR-9: Pre-delivery check (all criteria).** No later than 12 December 2026:
+- **DR-9: Pre-delivery check (all criteria).** No later than 13 December 2026:
   - a fresh clone of `main` is installed and run in a clean environment by following only the README, and the result is logged;
   - the PRD, UX, architecture and epics are updated to match the delivered app;
   - every feature that was dropped or changed from this PRD is listed with a reason.
@@ -627,3 +627,5 @@ Decision and review-fix IDs resolve in `.memlog.md` (in this folder). **Decision
 **2026-11-21: Should cutoff moved by Tor.** §8.2 cutoff moved from 2026-12-01 to 2026-12-06, since implementation had not started on 2026-11-21. Tiers, cut order and the 2026-12-15 deadline are unchanged.
 
 **2026-12-03: Notes for the delivered app (DR-9, Story 5.3b-2).** Dated notes in place record what the app does where it departs from the text, each citing its row in `.docs/deviations.md`: FR-4 cache lookup before the send gate (D-30); FR-6 more than 15 Key Concepts trimmed (D-43); FR-7 at most 2 Quiz Questions per concept (D-6); FR-20 message keys and selection (D-2, D-34); FR-22 Rounds in the file, import un-archives (D-37, D-41); DR-2 merge on green CI by convention (D-10); SM-1 judged as a mean over 4 Study Sets (D-43); Open Question 1 resolved (D-15). No requirement values or thresholds changed.
+
+**2026-12-09: Pre-delivery dates moved by Tor (D-45).** DR-9's pre-delivery check moved from 12 to 13 December 2026, and the feature freeze in `epics.md` from 2026-12-09 to 2026-12-11. The 2026-12-15 deadline, tiers and cut order are unchanged.

@@ -72,7 +72,7 @@ Tier per PRD §8.1: **Core** / **Then** / **Should** (Should cutoff 2026-12-06).
 - DR-6: Repository hygiene — `.gitignore` covers dependencies, build output, `.env`; no stray root files.
 - DR-7: Workflow — one branch + PR per story naming story ID and FR-IDs; small scoped commits spread over time; open items as GitHub issues.
 - DR-8: Every PR reviewed (`bmad-code-review` minimum); findings visible in the PR; AI-code defects logged in `.docs/qa-log.md`.
-- DR-9: Pre-delivery check by 2026-12-12 — fresh-clone run per README logged; planning docs updated to match delivered app; dropped/changed features listed with reason.
+- DR-9: Pre-delivery check by 2026-12-13 — fresh-clone run per README logged; planning docs updated to match delivered app; dropped/changed features listed with reason.
 
 ### Additional Requirements
 
@@ -193,7 +193,7 @@ Independent, cuttable stories, each behind its own flag in `web/features.ts` (AD
 **FRs covered:** (shortcuts: UX-DR16), FR-27, FR-26, (dark mode: UX-DR34), FR-22, FR-20
 
 ### Epic 5: Ready for delivery
-The examiner can verify the delivery: content quality measured on the reference notes, accessibility verified by hand, README complete, and a fresh-clone run logged before 2026-12-12. No new FRs.
+The examiner can verify the delivery: content quality measured on the reference notes, accessibility verified by hand, README complete, and a fresh-clone run logged by 2026-12-13. No new FRs.
 **Requirements covered:** DR-1, DR-3, DR-9, NFR-6, SM-1–SM-4
 
 ---
@@ -218,7 +218,7 @@ The plan fits only without Epic 4 and at mid-range estimates; there is no slack 
 - **M2 — 2026-12-04:** Epic 2 done; Core loop for UJ-1 and UJ-3 complete. A rehearsal of Story 5.4 (fresh-clone run) follows the same day.
 - **Should cut — 2026-12-06 (PRD §8.1, fixed):** Epic 4 stories not done by this date keep their flags `false`. Expected outcome at 5 h/day: Epic 4 is cut; a story is started only if M2 was reached early.
 - **M3 — 2026-12-08:** Epic 3 done (in its build order; cut items recorded).
-- **Feature freeze — 2026-12-09:** after this date only Epic 5 and bug fixes; Epic 5 runs 2026-12-09 to 2026-12-11, final fresh-clone log by 2026-12-12 (DR-9).
+- **Feature freeze — 2026-12-11:** after this date only Epic 5 and bug fixes; Epic 5 runs 2026-12-11 to 2026-12-12, final fresh-clone log by 2026-12-13 (DR-9). Moved by Tor 2026-12-09 from 2026-12-09 / 2026-12-12 (D-45); the 2026-12-15 deadline is unchanged.
 - **Cut order (whenever behind):** Epic 4 → 3.6 → 3.4 → Story 1.13 reduced to one model → Story 1.5 PDF header/footer removal simplified. Core stories (Epic 1–2) and Epic 5 are never cut.
 - **Re-plan rule:** at each milestone, compare done stories with the milestone date; if behind, cut in the stated order and record each cut in `.docs/deviations.md` (DR-4, DR-9). Hours are not logged: the budget table above is the pre-mortem's estimate, kept to explain the milestone dates and the cut order, not a ledger to compare against (decided by Tor 2026-11-25, D-17).
 
@@ -1304,7 +1304,7 @@ So that I spend my last hour on what matters most.
 
 ## Epic 5: Ready for delivery
 
-The examiner can verify the delivery: content quality measured on the reference notes, accessibility verified by hand, README complete, and a fresh-clone run logged before 2026-12-12. No new FRs.
+The examiner can verify the delivery: content quality measured on the reference notes, accessibility verified by hand, README complete, and a fresh-clone run logged by 2026-12-13. No new FRs.
 
 ### Story 5.1: Measure content quality on the reference notes
 
@@ -1413,4 +1413,4 @@ So that I know my own attempt will work.
 
 **Given** the run
 **When** it is finished
-**Then** a log in `.logs/` records the date (no later than 2026-12-12), environment, timings, every README step that was unclear or wrong, and the fixes made; any fix triggers a re-run of the affected steps
+**Then** a log in `.logs/` records the date (no later than 2026-12-13), environment, timings, every README step that was unclear or wrong, and the fixes made; any fix triggers a re-run of the affected steps
