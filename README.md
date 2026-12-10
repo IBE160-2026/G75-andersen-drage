@@ -29,8 +29,10 @@ Prosjektet gjennomføres solo. Lasse S. Drage trakk seg fra emnet før prosjektb
 
 Slik prøver du hele løkka i demomodus, uten nøkkel. Det tar noen få minutter.
 
-1. Hent koden. Med Git: `git clone https://github.com/IBE160-2026/G75-andersen-drage.git`, deretter `cd G75-andersen-drage`. Uten Git: på GitHub velger du **Code › Download ZIP**, pakker ut og åpner en terminal i mappen.
-2. Start Docker Desktop og kjør `docker compose up`. Første gang bygges imagene, og det tar et par minutter. Appen er klar når en linje fra `web-1` i loggen viser `✓ Ready`. Port 3000 må være ledig.
+1. Hent koden og åpne en terminal (PowerShell på Windows, Terminal på macOS) i prosjektmappen, altså mappen med `compose.yaml`.
+   - Med Git: åpne en terminal, kjør `git clone https://github.com/IBE160-2026/G75-andersen-drage.git` og deretter `cd G75-andersen-drage`.
+   - Uten Git: på GitHub velger du **Code › Download ZIP** og pakker ut filen. Åpne mappen `G75-andersen-drage-main` som inneholder `compose.yaml`; utpakkingen kan legge en ytre mappe med samme navn rundt den. På Windows 11: høyreklikk inne i mappen og velg **«Åpne i Terminal»** (engelsk: «Open in Terminal»). Ellers: åpne en terminal, skriv `cd` og et mellomrom, dra mappen inn i vinduet og trykk Enter.
+2. Start Docker Desktop og kjør `docker compose up` i terminalen fra steg 1. Terminalen må stå åpen så lenge appen kjører. Første gang bygges imagene, og det tar et par minutter. Appen er klar når en linje fra `web-1` i loggen viser `✓ Ready`. Port 3000 må være ledig.
 3. Åpne <http://localhost:3000>. Samtykkedialogen vises: trykk **«Nei takk, vis demo»**.
 4. Under *Velg et eksempelnotat* velger du for eksempel **«Smidig utvikling og Scrum»**. Kort og quiz lages fra et innspilt svar på noen sekunder, og *Notatoversikt* åpnes.
 5. Trykk **«Start runde»**. For hvert kort: **«Snu kortet»**, deretter **«Kunne det»** eller **«Kunne det ikke»**. I quizen velger du et svar og trykker **«Neste spørsmål»**, og etter siste spørsmål **«Se resultatet»**.
