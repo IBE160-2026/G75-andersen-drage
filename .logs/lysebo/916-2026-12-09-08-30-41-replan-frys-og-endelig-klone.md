@@ -40,6 +40,8 @@ Tor ba om push av loggcommiten og merge av PR #78.
 - PR #78 var allerede merget av Tor (2026-12-10 07:12 UTC, merge-commit 843429f), så det ble ingen ny merge herfra.
 - Lokal `main` er spolt frem til 843429f. Punktet om PR #78 er lukket i issues.md.
 
+- Loggcommit 3d47d58 pushet til `main` (Tor ba om det).
+- `.claude/settings.json` ble avklart: fila hadde bare personlige godkjenninger (`Skill(update-config)` og to engangsregler for den mergede branchen). `Skill(update-config)` er flyttet til `.claude/settings.local.json`, og `settings.json` er slettet. Arbeidskopien er ren.
+
 ### Åpne punkter
-- Usporet `.claude/settings.json`: står fortsatt åpen i issues.md.
 - Story 5.4: endelig klonekjøring senest 13.12 (`/bmad-build 5.4`).
