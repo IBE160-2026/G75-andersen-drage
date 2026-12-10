@@ -4,7 +4,7 @@
 
 ## Goal
 
-Make the delivery verifiable by the examiner without guesswork. Epic 5 adds no new features. It measures content quality on the reference notes, verifies accessibility by hand, completes the README and brings the planning documents in line with what was actually built, and logs a fresh-clone run before 2026-12-12. Epic 5 runs after the feature freeze (2026-12-09, through 2026-12-11) and is never cut. After the freeze only Epic 5 work and bug fixes are allowed.
+Make the delivery verifiable by the examiner without guesswork. Epic 5 adds no new features. It measures content quality on the reference notes, verifies accessibility by hand, completes the README and brings the planning documents in line with what was actually built, and logs a fresh-clone run by 2026-12-13. Epic 5 runs after the feature freeze (2026-12-11, through 2026-12-12; moved by Tor 2026-12-09, D-45) and is never cut. After the freeze only Epic 5 work and bug fixes are allowed.
 
 ## Stories
 
@@ -41,7 +41,7 @@ Make the delivery verifiable by the examiner without guesswork. Epic 5 adds no n
 
 The README must also state these limitations: Word equations (OMML) are lost, last write wins across tabs, and deleting browser storage deletes progress.
 
-**Pre-delivery (no later than 2026-12-12):**
+**Pre-delivery (no later than 2026-12-13):**
 - A fresh clone of `main` is run in a clean environment by following only the README. A Demo Mode Round must be completed within 15 minutes of cloning.
 - The documented test command passes with no API key, and the latest CI run on `main` is green.
 - The PRD, UX, architecture spine and epics are updated to match the delivered app.
