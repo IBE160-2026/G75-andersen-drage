@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-22-2026 13:13
-last_updated: '12-10-2026 14:45'
+last_updated: '12-10-2026 15:03'
 project: G75-andersen-drage
 project_key: NOKEY
 tracking_system: file-system
@@ -79,12 +79,12 @@ development_status:
   4-6-panic-mode-eksamen-om-en-time: done
   epic-4-retrospective: done
 
-  epic-5: in-progress
+  epic-5: done
   5-1-measure-content-quality-on-the-reference-notes: done
   5-2-manual-keyboard-and-accessibility-check: done
   5-3-complete-readme-and-planning-documents-that-match-the-app: done
   5-4-fresh-clone-run-before-delivery: done
-  epic-5-retrospective: optional
+  epic-5-retrospective: done
 action_items:
   - id: "epic-1-retro-item-1-approve-or-edit-the-draft-microcopy-keys"
     epic: 1
@@ -269,3 +269,11 @@ action_items:
     owner: "Tor (dev loop)"
     status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-02.md"
+  - id: "epic-5-retro-item-24-pre-delivery-housekeeping-check-off-issu"
+    epic: 5
+    action: "Pre-delivery housekeeping: check off issues.md:203 (F7, checklist row
+      11.4 P), mark 5.2 and 5.4 done and fix the date sentence in epic-5-context.md,
+      and give README Kom i gang a realistic time (13 min measured on a clean machine)"
+    owner: "Tor"
+    status: done
+    ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-10.md"

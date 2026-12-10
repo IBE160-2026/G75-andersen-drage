@@ -27,7 +27,7 @@ Prosjektet gjennomføres solo. Lasse S. Drage trakk seg fra emnet før prosjektb
 
 ## Kom i gang
 
-Slik prøver du hele løkka i demomodus, uten nøkkel. Det tar noen få minutter.
+Slik prøver du hele løkka i demomodus, uten nøkkel. Første gang tar det omtrent et kvarter, mest fordi imagene må bygges: på en ren maskin tok det 13 minutter fra nedlasting til resultatet av den første runden.
 
 1. Hent koden og åpne en terminal (PowerShell på Windows, Terminal på macOS) i prosjektmappen, altså mappen med `compose.yaml`.
    - Med Git: åpne en terminal, kjør `git clone https://github.com/IBE160-2026/G75-andersen-drage.git` og deretter `cd G75-andersen-drage`.

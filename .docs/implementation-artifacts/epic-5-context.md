@@ -4,14 +4,14 @@
 
 ## Goal
 
-Make the delivery verifiable by the examiner without guesswork. Epic 5 adds no new features. It measures content quality on the reference notes, verifies accessibility by hand, completes the README and brings the planning documents in line with what was actually built, and logs a fresh-clone run by 2026-12-13. Epic 5 runs after the feature freeze (2026-12-11, through 2026-12-12; moved by Tor 2026-12-09, D-45) and is never cut. After the freeze only Epic 5 work and bug fixes are allowed.
+Make the delivery verifiable by the examiner without guesswork. Epic 5 adds no new features. It measures content quality on the reference notes, verifies accessibility by hand, completes the README and brings the planning documents in line with what was actually built, and logs a fresh-clone run by 2026-12-13. Epic 5 was planned to run after the feature freeze (2026-12-11, through 2026-12-12; moved by Tor 2026-12-09, D-45) and is never cut. It ran from 2026-12-02 to 2026-12-10, before the freeze, and its retrospective is `epic-5-retro-2026-12-10.md`. After the freeze only Epic 5 work and bug fixes are allowed.
 
 ## Stories
 
 - Story 5.1: Measure content quality on the reference notes (done)
-- Story 5.2: Manual keyboard and accessibility check
+- Story 5.2: Manual keyboard and accessibility check (done)
 - Story 5.3: Complete README and planning documents that match the app (done)
-- Story 5.4: Fresh-clone run before delivery
+- Story 5.4: Fresh-clone run before delivery (done)
 
 ## Requirements & Constraints
 
@@ -60,7 +60,7 @@ The README must also state these limitations: Word equations (OMML) are lost, la
 - The model is set by `OPENROUTER_MODEL`. Candidates are Haiku 5.5 (the provisional default), gpt-6-luna and Gemini Flash-Lite. OpenRouter is called with ZDR and data collection denied. The Consent text names the provider and model, so it must change if the model changes.
 - Should features are gated by flags in `web/features.ts`. A flag left `false` hides that feature's entry point and must be recorded as a deviation.
 - Epic 5 produces these artifacts: `.docs/quality/rubric.md`, `.docs/quality/report.md`, `.docs/qa/keyboard-checklist.md`, `.docs/deviations.md`, and logs in `.logs/`.
-- Fixes found during verification go in story-scoped PRs on their own branches. Every PR names its story and FR-IDs, has a `bmad-code-review`, and records any AI-code defects in `.docs/qa-log.md`. Open items become GitHub issues.
+- Fixes found during verification go in story-scoped PRs on their own branches. Every PR names its story and FR-IDs, has a `bmad-code-review`, and records any AI-code defects in `.docs/qa-log.md`. Open items go in `.logs/lysebo/issues.md`, not GitHub issues (D-46).
 
 ## UX & Interaction Patterns
 
