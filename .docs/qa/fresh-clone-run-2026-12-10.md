@@ -61,7 +61,12 @@ Latest CI run on `main` (7b576c1): success, run 48497038734, 4 min 49 s.
 
 ## Re-run after the fix
 
-**Pending.** Decision (Tor, 2026-12-10): after the README fix is merged, Tor downloads the ZIP of `main` again on the clean PC and follows only the new steps 1–2 up to `✓ Ready`, before the deadline of 2026-12-13. The follow-up commit records the result, the new `main` commit and its CI run (`main` moves past 7b576c1 when this fix merges), and sets Story 5.4 to `done`.
+Decision (Tor, 2026-12-10): after the README fix is merged, Tor downloads the ZIP of `main` again on the clean PC and follows only the new steps 1–2 up to `✓ Ready`.
+
+- **Commit:** `main`, b28017f (merge of PR #79, which holds the README fix).
+- **Run (Tor, 2026-12-10):** ZIP download started 14:36, and the app was open in the browser at 14:41, so 5 min. The images from run 2 were still cached.
+- **Result:** Tor found the new steps 1–2 easy to follow, so there are no new findings.
+- **CI on `main` (b28017f):** success, run 48557368076, 4 min 47 s.
 
 ## Result
 
@@ -69,4 +74,4 @@ Latest CI run on `main` (7b576c1): success, run 48497038734, 4 min 49 s.
 - [x] Test command green with no API key and no `.env` (Vitest 1105, pytest 231, Playwright 234; SM-5, AC 3)
 - [x] Latest CI on `main` green (run 48497038734; AC 3)
 - [x] README finding F1 fixed (AC 4)
-- [ ] Affected steps 1–2 re-run after the fix (pending, see above)
+- [x] Affected steps 1–2 re-run after the fix (b28017f, 5 min, no new findings; AC 4)

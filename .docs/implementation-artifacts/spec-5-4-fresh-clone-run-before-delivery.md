@@ -56,8 +56,8 @@ context:
 - [x] `.docs/qa/fresh-clone-run-2026-12-10.md` -- write the log from the run data: environment, both runs with timings, the reset, test counts, CI run, finding F1 and its fix, re-run per the Open Question decision, and the result against AC 2–4.
 - [x] `README.md` -- steps 1–2: say that commands are typed in a terminal (PowerShell on Windows, Terminal on macOS) opened in the project folder, the folder that holds `compose.yaml`. For ZIP: unzip, open `G75-andersen-drage-main`, the one with `compose.yaml`, then right-click › «Åpne i Terminal». Say the terminal must stay open while the app runs.
 - [x] `.docs/qa/fresh-clone-rehearsal-2026-11-28.md` -- tick the last Result box and link the new log.
-- [ ] `.docs/implementation-artifacts/sprint-status.yaml` -- set 5.4 to `review` in this PR; `done` in the follow-up commit after the re-run.
-- [ ] `.logs/lysebo/issues.md:155` -- tick in the follow-up commit, citing Story 5.4 and the new log.
+- [x] `.docs/implementation-artifacts/sprint-status.yaml` -- set 5.4 to `review` in this PR; `done` in the follow-up commit after the re-run.
+- [x] `.logs/lysebo/issues.md:155` -- tick in the follow-up commit, citing Story 5.4 and the new log.
 
 **Acceptance Criteria:**
 - Given the new log, when it is read, then it states the date, environment, the clone-to-Resultat time of 13 min, test results with no key, the green CI run on `main`, and finding F1 with its fix (Story 5.4 AC 2–4).

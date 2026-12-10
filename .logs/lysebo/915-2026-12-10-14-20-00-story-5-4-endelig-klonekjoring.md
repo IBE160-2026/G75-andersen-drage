@@ -19,7 +19,10 @@ Tor ba om en oppskrift for Story 5.4, kjørte den på en annen PC som aldri hadd
 - README-funn F1: steg 2 sa ikke hvor `docker compose up` skal skrives. Steg 1–2 i «Kom i gang» er skrevet om, med ett punkt for Git og ett for ZIP (mappa `G75-andersen-drage-main`, «Åpne i Terminal», eller `cd` + dra mappa inn for andre systemer). Steg 2 sier nå at terminalen må stå åpen.
 - Review med tre lag: 15 funn. 12 ble rettet (blant annet macOS-veien, kilde for tidspunktet 14:09, og at kjøring 2 var Tors andre gjennomgang), og 3 ble avvist. Alle står i Review Triage Log i specen.
 - Sprint-status: 5.4 er satt til `review`. Prøvekjøringsloggen fra 28.11 lenker til den nye loggen.
-- Commit 4ed72f4 på branch `docs/story-5-4-fresh-clone-run`, pushet. PR #79 (https://github.com/IBE160-2026/G75-andersen-drage/pull/79).
+- Commit 4ed72f4 på branch `docs/story-5-4-fresh-clone-run`, pushet. PR #79 (https://github.com/IBE160-2026/G75-andersen-drage/pull/79): CI grønn (4m18s), merget av Claude på Tors beskjed, `main` er nå b28017f.
+
+- Ny kjøring etter merge: Tor lastet ned ZIP av `main` (b28017f) på den rene PC-en kl. 14:36 og hadde nettsiden åpen 14:41. De nye stegene 1–2 var lette å følge. CI på b28017f: grønn, run 48557368076.
+- Oppfølging på branch `docs/story-5-4-rerun-done`: seksjonen Re-run i QA-loggen er fylt ut, 5.4 er `done` i sprint-status, og begge punktene for 5.4 i issues.md er krysset av.
 
 ### Åpne punkter
-- Etter merge: Tor laster ned ZIP av `main` på nytt på den rene PC-en og følger bare de nye stegene 1–2 til `✓ Ready`, senest 13.12. Deretter kommer en oppfølgings-commit med Re-run-seksjonen, ny `main`-commit og CI-kjøring, 5.4 satt til `done` og punktet for 2026-11-28 krysset av i issues.md.
+Ingen.
