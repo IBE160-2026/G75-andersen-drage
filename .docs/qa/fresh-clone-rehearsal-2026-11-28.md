@@ -41,4 +41,4 @@ Rehearsal of Story 5.4 at milestone M2 (`epics.md` › Story 5.4, AC 1): clone `
 - [x] Demo Mode Round finished within 15 minutes from clone (about 9 min)
 - [x] Test command green with no API key and no `.env`; latest CI on `main` green
 - [x] README findings R1–R5 fixed and the affected steps re-run (Story 5.4 AC 1)
-- [x] Story 5.4 itself: run on a clean machine (Windows Sandbox, new user account or another PC) by 2026-12-13. Run 2026-12-10 on another PC; the re-run after the README fix is pending: [fresh-clone-run-2026-12-10.md](fresh-clone-run-2026-12-10.md)
+- [x] Story 5.4 itself: run on a clean machine (Windows Sandbox, new user account or another PC) by 2026-12-13. Run 2026-12-10 on another PC, re-run of steps 1–2 after the README fix done the same day: [fresh-clone-run-2026-12-10.md](fresh-clone-run-2026-12-10.md)
