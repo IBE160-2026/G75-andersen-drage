@@ -17,3 +17,21 @@ Tor kjørte `bmad-help` for å se hva som var neste steg, og ba deretter om et f
 
 ### Åpne punkter
 - Fyll inn [TOR]-merknadene i refleksjonsrapporten (personlig refleksjon, etikk, vurdering av avhengighet), sett dato, og avgjør hvordan promptene for «alle steg» skal vises (vedlegg eller henvisning til `.logs/`).
+
+## 2026-12-12 — Tor Lysebo Andersen
+
+### Oppgave
+Vise to måter å dokumentere «alle steg og prompter» på: en tabell i vedlegget og en henvisning til loggene. Tor valgte å kombinere dem: henvisningen i kapittel 2.4 og en kort tabell i vedlegget.
+
+### Plan
+- Sjekket loggene. De gjengir oppgaven med egne ord, ikke promptene ordrett.
+- Hentet første brukerprompt fra hvert av de 83 Claude Code-transkriptene på denne PC-en (fra 13.11) med et skript i scratchpad.
+- Viste begge variantene i chatten, og la dem inn i rapporten da Tor hadde valgt.
+
+### Resultat
+- `refleksjonsrapport.md` kapittel 2.4: [TOR]-merknaden er erstattet med et avsnitt om sesjonslogger og `.memlog.md`, og om at promptene var korte kommandoer mens styringen skjedde i dialogen etterpå. Den gamle påstanden om at promptene sto i loggene, er rettet.
+- Kapittel 8: nytt «Vedlegg A: Steg og prompter» med 10 rader, én per fase. Prompter som ikke finnes ordrett, er merket ¹ og gjengitt etter sesjonsloggen.
+- Det første forsøket stoppet med EPERM fordi fila var åpen i Word (låsefila `~$fleksjonsrapport.md`). Tor lukket Word, og endringene ble lagt inn.
+
+### Åpne punkter
+- Prompter fra før 13.11 (brief, research, PRD, UX) og noen senere økter (story 1.1–1.6, 5.1) finnes ikke ordrett på denne PC-en. Ligger transkriptene på den andre PC-en, kan de hentes derfra.
