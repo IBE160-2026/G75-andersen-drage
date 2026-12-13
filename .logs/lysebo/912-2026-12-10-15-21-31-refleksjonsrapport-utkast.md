@@ -35,3 +35,21 @@ Vise to måter å dokumentere «alle steg og prompter» på: en tabell i vedlegg
 
 ### Åpne punkter
 - Prompter fra før 13.11 (brief, research, PRD, UX) og noen senere økter (story 1.1–1.6, 5.1) finnes ikke ordrett på denne PC-en. Ligger transkriptene på den andre PC-en, kan de hentes derfra.
+
+## 2026-12-13 kl. 20:27 — Tor Lysebo Andersen
+
+### Oppgave
+Tor har skrevet sin egen versjon av rapporten (`.docs/tilbakemeldinger/reflection-report3.md.txt`) og ba om tilbakemeldinger i en egen rapport med navnet «tilbakemeldinger fra KI».
+
+### Plan
+- Leste rapporten og kontrollerte påstandene mot retroene, faglærers PRD-tilbakemelding, logg 923 og 989 og `AGENTS.md`.
+- Skrev tilbakemeldingene i en egen fil. Tors rapport er ikke endret.
+
+### Resultat
+- Ny fil: `.docs/tilbakemeldinger/tilbakemeldinger-fra-KI.md` (ikke committet, fordi mappa er usporet).
+- **Må fikses:** 5.4 er uferdig; 6.2 er tom; 7.4 mangler; vedlegg A er nevnt i 2.4, men finnes ikke; Markdown er ødelagt etter kopiering fra Word (fet skrift uten avslutning, «o»/«•» som punkttegn, rester av malen, filendelsen `.md.txt`).
+- **Faktafeil:** escape-teksten i 3.1 er gjort om (samme feil som utfordringen beskriver); kuttrekkefølgen kom i PRD-en, ikke i briefen; PR #44 ble merget mens CI kjørte; 5.5 er upresis om hva Claude Code sender; vedlegget sier at loggene har prompter.
+- Anbefalt en setning om at førsteutkastet ble skrevet av KI, i tråd med Tors eget argument i 5.2.
+
+### Åpne punkter
+- Tor retter rapporten etter tilbakemeldingene (7.4, 5.4, 6.2, vedlegg A, formatering, faktafeil) før levering 15.12.
