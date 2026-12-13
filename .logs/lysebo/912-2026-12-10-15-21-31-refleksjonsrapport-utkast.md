@@ -71,3 +71,18 @@ Legge inn vedlegg A og rette Markdown-formateringen i `reflection-report3.md.txt
 
 ### Åpne punkter
 - Det som står i forrige seksjon (2026-12-13 kl. 20:27), unntatt vedlegg A og formateringen, gjenstår.
+
+## 2026-12-13 kl. 20:50 — Tor Lysebo Andersen
+
+### Oppgave
+Rette skrivefeilene fra tilbakemeldingen og gi fila endelsen `.md`.
+
+### Plan
+- Rettet ordene fra tabellen i `tilbakemeldinger-fra-KI.md` del 5, og ga fila nytt navn.
+
+### Resultat
+- Rettet: «emne» → «emnet» (fire steder), «produckt» → «product», «eom» → «om», «idèer» → «idéer», «selg selv» → «seg selv», «automatiser» → «automatisere», «Fri gjøre» → «Frigjøre», «(en) Sensorveiledningen IBE160» → «sensorveiledningen i IBE160» (to steder), og to kommaer fjernet i 7.1.
+- Fila heter nå `.docs/tilbakemeldinger/reflection-report3.md` (ikke sporet i git).
+
+### Åpne punkter
+- 7.4, 5.4 og 6.2 og faktafeilene (del 2 og 3 i tilbakemeldingen) gjenstår.
