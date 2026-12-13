@@ -53,3 +53,21 @@ Tor har skrevet sin egen versjon av rapporten (`.docs/tilbakemeldinger/reflectio
 
 ### Åpne punkter
 - Tor retter rapporten etter tilbakemeldingene (7.4, 5.4, 6.2, vedlegg A, formatering, faktafeil) før levering 15.12.
+
+## 2026-12-13 kl. 20:40 — Tor Lysebo Andersen
+
+### Oppgave
+Legge inn vedlegg A og rette Markdown-formateringen i `reflection-report3.md.txt`. Teksten skulle ellers stå som den var.
+
+### Plan
+- Sjekket først at fila ikke hadde noen Word-låsefil.
+- Skrev fila på nytt med samme tekst: `-` og innrykkede `-` i stedet for «o»/«•», `**` lukket, etiketter som «Problem:» og «Effektivitet og produktivitet:» satt i fet skrift, tomme punkter fjernet.
+- Kopierte vedlegg A fra `refleksjonsrapport.md` og la de gamle lenkene under «Øvrige vedlegg».
+
+### Resultat
+- Rettet: fet skrift uten avslutning (gruppeinfo, Fase 1/2, Dokumentasjon, Ordantall), den ekstra `**` i Epic 2-linja, `[` foran navnet og malteksten i 7.1.
+- Små tegnsettingsrettelser underveis: «Fordi» → «fordi» og punktum til slutt i 6.1, punktum etter «… Arbeidsmetodikk» i 3.2, mellomrom foran datoene i parentes i 2.3.
+- Ikke endret: innhold, faktafeil, skrivefeil, de uferdige 5.4, 6.2 og 7.4, og filnavnet `.md.txt`.
+
+### Åpne punkter
+- Det som står i forrige seksjon (2026-12-13 kl. 20:27), unntatt vedlegg A og formateringen, gjenstår.
