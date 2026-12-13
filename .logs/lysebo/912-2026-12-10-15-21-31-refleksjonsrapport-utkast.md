@@ -105,3 +105,18 @@ Rette faktafeilene i `reflection-report3.md` (tabellen i del 2 i tilbakemeldinge
 
 ### Åpne punkter
 - 7.4, 5.4 og 6.2 gjenstår, i tillegg til setningen om at førsteutkastet ble laget av KI (del 3 i tilbakemeldingen).
+
+## 2026-12-13 kl. 21:10 — Tor Lysebo Andersen
+
+### Oppgave
+Legge inn setningen om at KI ble brukt til å skrive rapporten (del 3 i tilbakemeldingen).
+
+### Plan
+- Nytt punkt sist under «Hvordan jeg brukte KI» i 2.2, formulert slik at det stemmer med det som faktisk er gjort.
+
+### Resultat
+- Punktet «KI i denne rapporten» sier at Claude Code laget førsteutkastet, at Tor har gått gjennom og skrevet om teksten, at kapittel 5 i hovedsak er Tors egne refleksjoner, og at Claude Code har gitt tilbakemeldinger og rettet formatering, skrivefeil og faktafeil.
+- 7.4 er ikke nevnt i punktet, fordi den ikke er skrevet ennå.
+
+### Åpne punkter
+- 7.4, 5.4 og 6.2 gjenstår. Når 7.4 er skrevet, kan punktet i 2.2 også nevne den.
