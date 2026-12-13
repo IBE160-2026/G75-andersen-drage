@@ -86,3 +86,22 @@ Rette skrivefeilene fra tilbakemeldingen og gi fila endelsen `.md`.
 
 ### Åpne punkter
 - 7.4, 5.4 og 6.2 og faktafeilene (del 2 og 3 i tilbakemeldingen) gjenstår.
+
+## 2026-12-13 kl. 21:00 — Tor Lysebo Andersen
+
+### Oppgave
+Rette faktafeilene i `reflection-report3.md` (tabellen i del 2 i tilbakemeldingen).
+
+### Plan
+- Én rettelse per rad i tabellen. Escapen i 3.1 er beskrevet med ord, ikke skrevet som en escape (fallgruven i `AGENTS.md`).
+
+### Resultat
+- **3.1:** escapene er nå beskrevet som «escapes av typen backslash-u (backslash, u og en kode som 003c)».
+- **3.2:** kuttrekkefølgen kom i PRD-en; funksjonsflagg og kuttdato «kom senere».
+- **2.2:** «Regelen var å merge bare når CI var grønn. Den ble brutt én gang (PR #44 …)».
+- **5.5:** hva Claude Code sender (hele samtalen, filene og utdataene agenten leser, og instruksfilene), at `.env` er git-ignorert, og et nytt punkt om SM-6-selvtesten med Tors eget notat.
+- **4.3:** «Jeg ville kunne kode mye bedre» → «Jeg ville lært mer programmering selv» (min tolkning).
+- **Vedlegg:** «Sesjonslogger med oppgave, plan og resultat per økt».
+
+### Åpne punkter
+- 7.4, 5.4 og 6.2 gjenstår, i tillegg til setningen om at førsteutkastet ble laget av KI (del 3 i tilbakemeldingen).
