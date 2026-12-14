@@ -196,3 +196,28 @@ Rette innlimingsfeilene fra del 8.1 i tilbakemeldinger-fra-KI.md i selve rapport
 
 ### Åpne punkter
 - 5.4 og 7.4 står fortsatt, i tillegg til 8.2 og 8.3. Punktet i issues.md er oppdatert.
+
+## 2026-12-14 — Tor Lysebo Andersen (8.2 og 8.3)
+
+### Oppgave
+Rette formateringen i 6.2 og punktene i del 8.3 i tilbakemeldinger-fra-KI.md.
+
+### Plan
+- Bare formatering og rettingene som er listet. Ingen nytt innhold.
+
+### Resultat
+- reflection-report3.md:
+  - 6.2: tomme linjer mellom spørsmål og svar.
+  - 4.3: «Bedre uten KI», «lært mer programmering selv», «mye lengre tid», og punktum etter parentesen («i stedet»).
+  - 3.2: «Jeg fikk …» og «Jeg tok …».
+  - 4.1: «3–4» og kolon.
+  - 5.1: «appen», «personvern» og «brukt kode».
+  - 2.2: to setninger.
+  - 2.3: etiketten «Tilbakemeldinger:» og punktum.
+  - 7.2: «flashcards».
+  - 7.3: malresten er fjernet.
+  - Dato: 15.12.2026.
+- Forslagene til nytt innhold i 6.2 (del 8.2) er ikke lagt inn.
+
+### Åpne punkter
+- 5.4 og 7.4 gjenstår. Punktet i issues.md er oppdatert.
