@@ -238,3 +238,22 @@ Legge inn forslagene fra del 8.2 i 6.2.
 
 ### Åpne punkter
 - 5.4 og 7.4 gjenstår (allerede i issues.md).
+
+## 2026-12-14 — Tor Lysebo Andersen (fjerde gjennomlesning)
+
+### Oppgave
+Lese rapporten på nytt etter at Tor skrev 7.4 og karrieresvaret i 5.4.
+
+### Plan
+- Føre funnene i del 9 i tilbakemeldinger-fra-KI.md. Ikke endre rapporten.
+
+### Resultat
+- Del 9 i tilbakemeldinger-fra-KI.md:
+  - 7.4: «Neste gang mer planlegging og mindre steg» motsier kapittel 2. «På den andre siden» mangler. Spørsmålene og svarene smelter sammen i Markdown. «Neste gang» står to ganger.
+  - 5.4: Fire halve setninger står fortsatt. Rollelista har feil innrykk. Det mangler en tom linje, og ordtaket og en setning har språkfeil.
+  - 5.1: «åpne» skal være «åpen». Det var min feil fra forrige runde.
+  - 2.2: Åpenhetssetningen kan nå nevne 7.4.
+  - Ordantallet: Tors telling er 4 973, min er 4 680. Grensen på 5 000 er nær, og det er foreslått kutt.
+
+### Åpne punkter
+- Skriv ferdig 5.4 og rett del 9. Punktet i issues.md er oppdatert.
