@@ -175,3 +175,24 @@ Ta en ny titt på reflection-report3.md etter Tors rettinger, og før funnene i 
 
 ### Åpne punkter
 - 5.4 og 7.4 står fortsatt. Punktet i issues.md er oppdatert.
+
+## 2026-12-14 — Tor Lysebo Andersen (innlimingsfeil)
+
+### Oppgave
+Rette innlimingsfeilene fra del 8.1 i tilbakemeldinger-fra-KI.md i selve rapporten.
+
+### Plan
+- Rette de sju radene i 8.1 og ikke noe annet.
+
+### Resultat
+- reflection-report3.md:
+  - 5.1: «Ha en fast regel» er fjernet.
+  - 5.2: «for en eller annen grunn» er fjernet fra overskriften.
+  - 4.2: «fikk meg», og den doble nektelsen er borte.
+  - 3.2: «Se også 2.2 Arbeidsmetodikk.»
+  - 5.5: «ved at usikre kodeforslag tas inn ukritisk».
+  - 7.2: Den gamle regelsetningen er fjernet, og punktum er satt.
+- Formateringen i 6.2 (del 8.2) og punktene i 8.3 er ikke rørt.
+
+### Åpne punkter
+- 5.4 og 7.4 står fortsatt, i tillegg til 8.2 og 8.3. Punktet i issues.md er oppdatert.
