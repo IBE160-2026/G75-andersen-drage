@@ -257,3 +257,29 @@ Lese rapporten på nytt etter at Tor skrev 7.4 og karrieresvaret i 5.4.
 
 ### Åpne punkter
 - Skriv ferdig 5.4 og rett del 9. Punktet i issues.md er oppdatert.
+
+## 2026-12-14 — Tor Lysebo Andersen (formatering og språk i 5.4 og 7.4)
+
+### Oppgave
+Rette formateringen og språkfeilene i 5.4 og 7.4 (del 9.1–9.2).
+
+### Plan
+- Bare formatering og språk. Innholdet (de halve setningene i 5.4, motsigelsen om «neste gang» og «på den andre siden») er Tors å skrive.
+
+### Resultat
+- 5.4:
+  - Rollelista har fått riktig innrykk.
+  - Tom linje etter karrierespørsmålet.
+  - Karrieresvaret er rettet, og ordtaket er nå «når én dør lukkes, åpnes to andre».
+  - «f.eks.»
+- 7.4:
+  - Spørsmålene står med fet skrift og tom linje rundt.
+  - «Neste gang» står ikke lenger to ganger.
+  - «fra en idé til».
+  - «skrive koden og testene».
+  - Komma-skjøten er delt i to setninger.
+  - «Neste gang vil jeg også samarbeide med andre.»
+  - Mellomrom på slutten av linjene er fjernet.
+
+### Åpne punkter
+- Innholdspunktene i 9.1 og 9.2, «åpne» → «åpen» i 5.1 og «og 7.4» i 2.2 står fortsatt (allerede i issues.md).
