@@ -335,3 +335,21 @@ Gi `reflection-report3.md` det nye navnet `reflection-report.md`.
 
 ### Åpne punkter
 - Ingen nye.
+
+## 2026-12-14 — Tor Lysebo Andersen (7.4)
+
+### Oppgave
+Rette 7.4 etter siste gjennomlesning. Tor hadde fjernet «neste gang»-svaret, så setningen om samarbeid sto alene under «Hva er du fornøyd med?».
+
+### Plan
+- Gi Tors egen setning en overskrift igjen, uten å skrive nytt innhold i den personlige refleksjonen.
+
+### Resultat
+- reflection-report.md 7.4:
+  - Overskriften «Hva vil du gjøre neste gang du lager noe med KI?» er satt inn igjen.
+  - Svaret er nå «Neste gang vil jeg samarbeide med andre.» («også» er fjernet).
+  - Den doble tomme linja er borte.
+- Svaret om «krevende» hadde Tor allerede skrevet selv. Motsigelsen med kapittel 2 er dermed borte.
+
+### Åpne punkter
+- Ingen. Punktet om 7.4 i issues.md er lukket.
