@@ -300,3 +300,23 @@ Ny titt på rapporten etter at Tor skrev ferdig 5.4 og endret 7.4.
 
 ### Åpne punkter
 - Rette del 10 før levering 15.12. Punktet i issues.md er oppdatert.
+
+## 2026-12-14 — Tor Lysebo Andersen (skrivefeil og småfeil, del 10)
+
+### Oppgave
+Rette skrivefeilene og småfeilene i del 10.1 og 10.2.
+
+### Plan
+- Bare de listede rettingene. Innholdspunktene i 7.4 er Tors.
+
+### Resultat
+- reflection-report3.md:
+  - 5.4: «manuell», setningen om jobber er skrevet om, og «automatisert».
+  - 7.4: «fascinerende».
+  - 5.1: «åpen».
+  - 2.2: «kapittel 5 og 7.4».
+  - 7.2: «flashcards».
+  - 4.3: komma før «og».
+
+### Åpne punkter
+- I 7.4 gjenstår motsigelsen om «neste gang» og hva som var «krevende». Punktet i issues.md er oppdatert.
