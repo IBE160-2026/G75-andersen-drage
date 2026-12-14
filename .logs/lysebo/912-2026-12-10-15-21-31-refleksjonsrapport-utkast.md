@@ -221,3 +221,20 @@ Rette formateringen i 6.2 og punktene i del 8.3 i tilbakemeldinger-fra-KI.md.
 
 ### Åpne punkter
 - 5.4 og 7.4 gjenstår. Punktet i issues.md er oppdatert.
+
+## 2026-12-14 — Tor Lysebo Andersen (6.2-forslag)
+
+### Oppgave
+Legge inn forslagene fra del 8.2 i 6.2.
+
+### Plan
+- Bytte de tre «se 3.3 og 4.2»-svarene med én konkret setning hver, med henvisningene beholdt.
+
+### Resultat
+- reflection-report3.md 6.2:
+  - Beste praksis: faste ventetider og tester som besto uansett.
+  - Dårlige forslag: omtrentlige treff i sitatkontrollen ble avvist.
+  - Validering: tre review-agenter, manuelle sjekker og `AGENTS.md`.
+
+### Åpne punkter
+- 5.4 og 7.4 gjenstår (allerede i issues.md).
