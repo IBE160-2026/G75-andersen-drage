@@ -283,3 +283,20 @@ Rette formateringen og språkfeilene i 5.4 og 7.4 (del 9.1–9.2).
 
 ### Åpne punkter
 - Innholdspunktene i 9.1 og 9.2, «åpne» → «åpen» i 5.1 og «og 7.4» i 2.2 står fortsatt (allerede i issues.md).
+
+## 2026-12-14 — Tor Lysebo Andersen (femte gjennomlesning)
+
+### Oppgave
+Ny titt på rapporten etter at Tor skrev ferdig 5.4 og endret 7.4.
+
+### Plan
+- Føre funnene i del 10 i tilbakemeldinger-fra-KI.md. Ikke endre rapporten.
+
+### Resultat
+- Del 10:
+  - Nye skrivefeil i 5.4 («maunell», «automatisere», setningsbygning) og 7.4 («fasinerende»).
+  - Står fortsatt: motsigelsen om «neste gang» i 7.4, hva som var «krevende», «åpen» i 5.1, «og 7.4» i 2.2, «flashcards» i 7.2 og et komma i 4.3.
+  - Ordantallet er 4 977.
+
+### Åpne punkter
+- Rette del 10 før levering 15.12. Punktet i issues.md er oppdatert.
