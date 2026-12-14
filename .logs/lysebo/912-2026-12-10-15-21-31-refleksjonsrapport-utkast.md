@@ -155,3 +155,23 @@ Lese reflection-report3.md på nytt og føre nye feil i tilbakemeldinger-fra-KI.
 
 ### Åpne punkter
 - Ingen nye. 5.4, 6.2 og 7.4 står allerede i issues.md.
+
+## 2026-12-14 — Tor Lysebo Andersen (tredje gjennomlesning)
+
+### Oppgave
+Ta en ny titt på reflection-report3.md etter Tors rettinger, og før funnene i tilbakemeldinger-fra-KI.md.
+
+### Plan
+- Sammenligne rapporten med del 7 og finne det som er rettet, det som står igjen, og nye feil.
+
+### Resultat
+- Ny del 8 i tilbakemeldinger-fra-KI.md:
+  - Nye innlimingsfeil i 5.1 («Ha en fast regel»), 5.2 («for en eller annen grunn» i overskriften), 4.2 (dobbel nektelse) og 3.2.
+  - Markdown i 6.2 slår spørsmål og svar sammen til ett avsnitt.
+  - Punktene som står igjen fra del 7.
+  - Ordantallet: Tors telling er 4 706, min er 4 430.
+  - Merknad om at et forslag i del 7.2 ble avkortet da Tor kopierte fra fila.
+- Rapporten er ikke endret.
+
+### Åpne punkter
+- 5.4 og 7.4 står fortsatt. Punktet i issues.md er oppdatert.
