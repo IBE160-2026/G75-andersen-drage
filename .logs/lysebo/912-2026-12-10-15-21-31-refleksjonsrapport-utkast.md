@@ -320,3 +320,18 @@ Rette skrivefeilene og småfeilene i del 10.1 og 10.2.
 
 ### Åpne punkter
 - I 7.4 gjenstår motsigelsen om «neste gang» og hva som var «krevende». Punktet i issues.md er oppdatert.
+
+## 2026-12-14 — Tor Lysebo Andersen (nytt filnavn)
+
+### Oppgave
+Gi `reflection-report3.md` det nye navnet `reflection-report.md`.
+
+### Plan
+- Flytte fila i `.docs/tilbakemeldinger/`. Mappa er utenfor git (`.git/info/exclude`), så `git mv` ble ikke brukt.
+
+### Resultat
+- Fila heter nå `.docs/tilbakemeldinger/reflection-report.md`, og issues.md er oppdatert.
+- Før omdøpingen lå bare `reflection-report-template.md` og `reflection-report3.md` i mappa. `refleksjonsrapport.md` og `tilbakemeldinger-fra-KI.md` var borte, og det var ikke jeg som fjernet dem.
+
+### Åpne punkter
+- Ingen nye.
