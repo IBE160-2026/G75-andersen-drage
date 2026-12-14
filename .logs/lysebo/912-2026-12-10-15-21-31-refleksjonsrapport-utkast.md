@@ -120,3 +120,18 @@ Legge inn setningen om at KI ble brukt til å skrive rapporten (del 3 i tilbakem
 
 ### Åpne punkter
 - 7.4, 5.4 og 6.2 gjenstår. Når 7.4 er skrevet, kan punktet i 2.2 også nevne den.
+
+## 2026-12-14 kl. 06:48 — Tor Lysebo Andersen
+
+### Oppgave
+Rapportene i `.docs/tilbakemeldinger/` skal ikke pushes til git.
+
+### Plan
+- Ignorere mappa lokalt i `.git/info/exclude` (ikke `.gitignore`, som selv må committes og pushes).
+
+### Resultat
+- `.docs/tilbakemeldinger/` er lagt i `.git/info/exclude`. `git status` viser ikke lenger mappa, så den blir ikke med ved `git add .`.
+- Gjelder bare denne klonen. Sesjonsloggene nevner filnavnene, men inneholder ikke rapportteksten.
+
+### Åpne punkter
+- Ingen nye.
